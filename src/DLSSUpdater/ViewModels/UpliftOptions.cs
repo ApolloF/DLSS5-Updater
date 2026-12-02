@@ -41,6 +41,7 @@ public static partial class SettingsOptions
             Number(Loc.T("Tone"), Loc.T("Local_tone_strength_0_1"), "LocalTone", Unit()),
             Number(Loc.T("Skin_structure"), Loc.T("Skin_structure_strength_0_1_1"), "SkinStructure", [-1, .. Unit()]),
             Enum(Loc.T("UI_correction"), Loc.T("Auto_disable_or_enable_UI_correction"), "UICorrection", Loc.T("Auto"), Loc.T("Off"), Loc.T("On")),
+            Bool(Loc.T("Hide_HUD_less_image"), Loc.T("Opt_hide_hudless_hint"), "HideHudless"),
             Enum(Loc.T("Motion_vectors"), Loc.T("Motion_vector_source_for_NR"), "MotionVectors", Loc.T("Auto"), "DLSS", Loc.T("Launchpad"), Loc.T("None_2"), Loc.T("Lumenite")),
             Enum(Loc.T("Upsampling"), Loc.T("Classic_or_edge_aware_upsampling"), "Upsampling", Loc.T("Classic"), Loc.T("Edge_aware")),
             Bool(Loc.T("Present_with_frame_generation"), Loc.T("Runs_NR_on_generated_frames_too"), "PresentWithFrameGen"),

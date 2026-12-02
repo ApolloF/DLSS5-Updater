@@ -37,6 +37,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         LecramOptions = SettingsOptions.Lecram(ReShadeOverrides);
         UpliftOptions = SettingsOptions.Uplift(ReShadeOverrides);
         NrOptions = SettingsOptions.Nr(Overrides);
+        PictureOptions = SettingsOptions.Picture(Overrides);
+        OverlayOptions = SettingsOptions.Overlay(Overrides);
         TonemapOptions = SettingsOptions.Tonemap(Overrides);
         HdrOptions = SettingsOptions.HdrOutput(Overrides);
 
@@ -66,9 +68,11 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<IniOptionViewModel> LecramOptions { get; }
     public IReadOnlyList<IniOptionViewModel> UpliftOptions { get; }
     public IReadOnlyList<IniOptionViewModel> NrOptions { get; }
+    public IReadOnlyList<IniOptionViewModel> PictureOptions { get; }
+    public IReadOnlyList<IniOptionViewModel> OverlayOptions { get; }
     public IReadOnlyList<IniOptionViewModel> TonemapOptions { get; }
     public IReadOnlyList<IniOptionViewModel> HdrOptions { get; }
-    public IEnumerable<IniOptionViewModel> AllOptions => ReShadeOptions.Concat(MfgOptions).Concat(RenoDxOptions).Concat(LecramOptions).Concat(UpliftOptions).Concat(NrOptions).Concat(TonemapOptions).Concat(HdrOptions);
+    public IEnumerable<IniOptionViewModel> AllOptions => ReShadeOptions.Concat(MfgOptions).Concat(RenoDxOptions).Concat(LecramOptions).Concat(UpliftOptions).Concat(NrOptions).Concat(PictureOptions).Concat(OverlayOptions).Concat(TonemapOptions).Concat(HdrOptions);
     public IReadOnlyList<OptionChoice> IniModes => SettingsOptions.IniModes;
 
     public OptionChoice IniMode
@@ -323,8 +327,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         // Newest follows the latest release; unknown before the first check, which means the tested build.
         var tag = Settings.OptiTag ?? _main.S.Store.Opti?.Tag;
         var source = OptiSources.OfTag(tag);
-        var shared = GameOptionViewModel.Definitions.Nr.Concat(GameOptionViewModel.Definitions.Tonemap).Concat(GameOptionViewModel.Definitions.HdrOutput);
-        foreach (var o in NrOptions.Concat(TonemapOptions).Concat(HdrOptions).Concat(shared))
+        var shared = GameOptionViewModel.Definitions.Nr.Concat(GameOptionViewModel.Definitions.Picture).Concat(GameOptionViewModel.Definitions.Overlay)
+            .Concat(GameOptionViewModel.Definitions.Tonemap).Concat(GameOptionViewModel.Definitions.HdrOutput);
+        foreach (var o in NrOptions.Concat(PictureOptions).Concat(OverlayOptions).Concat(TonemapOptions).Concat(HdrOptions).Concat(shared))
             o.ApplySource(source, tag);
     }
 

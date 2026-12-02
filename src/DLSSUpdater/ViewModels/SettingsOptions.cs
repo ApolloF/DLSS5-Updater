@@ -440,6 +440,17 @@ public static partial class SettingsOptions
             C(Loc.T("On"), "true", Loc.T("Always_mask_characters")),
             C(Loc.T("Off"), "false", Loc.T("No_character_mask"))).About("nr-automask"),
         IniOptionViewModel.Toggle(Loc.T("Apply_to_finished_picture"), Loc.T("Apply_after_the_game_s_lighting"), "DlssNr", "FinishedPicture", "true", o).About("nr-finished"),
+        // From the F5 build OptiSources.F5's VersionedKeys name (0.1.40).
+        new IniOptionViewModel(Loc.T("Opt_motion_source_nr"), Loc.T("Opt_motion_source_nr_hint"), "DlssNr", "MotionSource", o,
+            C(Loc.T("Opt_default_game_vectors"), null, Loc.T("Opt_motion_default_desc")),
+            C(Loc.T("Game"), "game", Loc.T("Opt_motion_game_desc")),
+            C(Loc.T("Optical"), "optical", Loc.T("Opt_motion_optical_nr_desc"))).About("f5-motion"),
+        new IniOptionViewModel(Loc.T("Opt_gpu_wait"), Loc.T("Opt_gpu_wait_hint"), "DlssNr", "FinishedGpuWait", o,
+            C(Loc.T("Opt_default_2_settle"), null, Loc.T("Opt_gpu_wait_default_desc")),
+            C(Loc.T("Opt_gpu_wait_0"), "0", Loc.T("Opt_gpu_wait_0_desc")),
+            C(Loc.T("Opt_gpu_wait_1"), "1", Loc.T("Opt_gpu_wait_1_desc")),
+            C(Loc.T("Opt_gpu_wait_2"), "2", Loc.T("Opt_gpu_wait_default_desc")),
+            C(Loc.T("Opt_gpu_wait_3"), "3", Loc.T("Opt_gpu_wait_3_desc"))).About("f5-gpu-wait"),
         new IniOptionViewModel(Loc.T("Passes"), Loc.T("Model_layers_per_frame"), "DlssNr", "Passes", o,
             C(Loc.T("Default_1"), null, Loc.T("One_model_pass_Normal")),
             C("1", "1", Loc.T("One_model_pass_Normal")),
@@ -486,6 +497,10 @@ public static partial class SettingsOptions
             C(Loc.T("XeFG_tensor_cores"), "xefg_tensor", Loc.T("F5_s_own_XeFG_frame_generation")),
             C(Loc.T("DLSS_G"), "dlssg", Loc.T("NVIDIA_s_DLSS_G_run_by")),
             C(Loc.T("Intel_XeFG"), "intel", Loc.T("Intel_s_XeFG_libxess_fg_dll"))).About("f5-framegen"),
+        new IniOptionViewModel(Loc.T("Opt_motion_source_fg"), Loc.T("Opt_motion_source_fg_hint"), "FrameGen", "MotionSource", o,
+            C(Loc.T("Opt_default_game_vectors"), null, Loc.T("Opt_motion_default_desc")),
+            C(Loc.T("Game"), "game", Loc.T("Opt_motion_game_desc")),
+            C(Loc.T("Optical"), "optical", Loc.T("Opt_motion_optical_fg_desc"))).About("f5-motion"),
         new IniOptionViewModel(Loc.T("Keep_the_game_s_DLSS_G"), Loc.T("With_DLSS_G_as_the_frame"), "F5Low", "KeepGameDlssg", o,
             C(Loc.T("Default_auto_2"), null, Loc.T("Off_the_game_s_own_nvngx")),
             C(Loc.T("On"), "true", Loc.T("Let_the_game_s_DLSS_G")),
@@ -556,6 +571,40 @@ public static partial class SettingsOptions
             C(Loc.T("Default_on"), null, Loc.T("OptiScaler_takes_the_scene_depth_and")),
             C(Loc.T("On"), "true", Loc.T("OptiScaler_takes_the_scene_depth_and")),
             C(Loc.T("Off"), "false", Loc.T("Leave_the_plugin_s_data_alone"))).About("f5-unreal-xess"),
+    ];
+
+    /// <summary>F5 0.1.40's picture adjustments ([DlssNr] PostLut*): each is neutral at 0, so the choices step away from it.</summary>
+    public static IniOptionViewModel[] Picture(ObservableCollection<IniOverride> o)
+    {
+        static string Step(double v) => v.ToString("+0.##;-0.##", CultureInfo.InvariantCulture);
+        IniOptionViewModel Grade(string name, params double[] steps) =>
+            new(Loc.T($"Opt_postlut_{name}"), Loc.T($"Opt_postlut_{name}_hint"), "DlssNr", "PostLut" + char.ToUpperInvariant(name[0]) + name[1..], o,
+                [C(Loc.T("Opt_default_0_neutral"), null, Loc.T("Opt_postlut_neutral_desc")),
+                 .. steps.Select(v => C(Step(v), F(v), Loc.T(v < 0 ? $"Opt_postlut_{name}_lower" : $"Opt_postlut_{name}_higher")))]);
+        double[] Unit = [-1, -0.5, -0.25, 0.25, 0.5, 1];
+        return
+        [
+            Grade("exposure", -2, -1, -0.5, 0.5, 1, 2).About("f5-postlut"),
+            Grade("brightness", Unit).About("f5-postlut"),
+            Grade("gamma", Unit).About("f5-postlut"),
+            Grade("blacks", Unit).About("f5-postlut"),
+            Grade("whites", Unit).About("f5-postlut"),
+            Grade("contrast", Unit).About("f5-postlut"),
+            Grade("temperature", Unit).About("f5-postlut"),
+            Grade("saturation", Unit).About("f5-postlut"),
+        ];
+    }
+
+    /// <summary>F5 0.1.40's temperature, power and load rows of the FPS overlay ([Menu] FpsOverlayShow*, all off by default).</summary>
+    public static IniOptionViewModel[] Overlay(ObservableCollection<IniOverride> o) =>
+    [
+        IniOptionViewModel.Toggle(Loc.T("Opt_overlay_gpu_temp"), Loc.T("Opt_overlay_gpu_temp_hint"), "Menu", "FpsOverlayShowGpuTemp", "true", o).About("f5-overlay"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_overlay_gpu_hotspot"), Loc.T("Opt_overlay_gpu_hotspot_hint"), "Menu", "FpsOverlayShowGpuHotspot", "true", o).About("f5-overlay"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_overlay_gpu_power"), Loc.T("Opt_overlay_gpu_power_hint"), "Menu", "FpsOverlayShowGpuPower", "true", o).About("f5-overlay"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_overlay_gpu_usage"), Loc.T("Opt_overlay_gpu_usage_hint"), "Menu", "FpsOverlayShowGpuUsage", "true", o).About("f5-overlay"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_overlay_cpu_temp"), Loc.T("Opt_overlay_cpu_temp_hint"), "Menu", "FpsOverlayShowCpuTemp", "true", o).About("f5-overlay"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_overlay_cpu_hotspot"), Loc.T("Opt_overlay_cpu_hotspot_hint"), "Menu", "FpsOverlayShowCpuHotspot", "true", o).About("f5-overlay"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_overlay_cpu_usage"), Loc.T("Opt_overlay_cpu_usage_hint"), "Menu", "FpsOverlayShowCpuUsage", "true", o).About("f5-overlay"),
     ];
 
     public static IniOptionViewModel[] Tonemap(ObservableCollection<IniOverride> o) =>

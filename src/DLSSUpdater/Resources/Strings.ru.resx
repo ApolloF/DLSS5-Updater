@@ -68,13 +68,13 @@
     <value>НОВОЕ</value>
   </data>
   <data name="More_in_the_full_release_notes" xml:space="preserve">
-    <value>Подробнее в полных примечаниях к выпуску.</value>
+    <value>Подробнее в полном описании релиза.</value>
   </data>
   <data name="No_summary_for_this_release_The" xml:space="preserve">
-    <value>Для этого выпуска нет краткого описания. Подробности есть в полных примечаниях к выпуску.</value>
+    <value>Для этого релиза нет краткого описания. Подробности — в полном описании релиза.</value>
   </data>
   <data name="Full_release_notes" xml:space="preserve">
-    <value>Полные примечания к выпуску</value>
+    <value>Полное описание релиза</value>
   </data>
   <data name="Reset" xml:space="preserve">
     <value>Сбросить</value>
@@ -179,7 +179,7 @@
     <value>Применить пресет</value>
   </data>
   <data name="Add_the_packs_it_needs" xml:space="preserve">
-    <value>Добавить нужные ему наборы</value>
+    <value>Добавить нужные наборы</value>
   </data>
   <data name="Tick_the_packs_that_hold_the" xml:space="preserve">
     <value>Отметить наборы с недостающими для этой игры шейдерами и установить их</value>
@@ -215,7 +215,7 @@
     <value>Что нового</value>
   </data>
   <data name="Release_notes_of_the_new_DLSS5" xml:space="preserve">
-    <value>Примечания к выпуску новой версии DLSS5 Updater</value>
+    <value>Описание релиза новой версии DLSS5 Updater</value>
   </data>
   <data name="Downloads_and_checks_the_new_version" xml:space="preserve">
     <value>Скачивает и проверяет новую версию, после чего DLSS5 Updater перезапускается</value>
@@ -239,7 +239,7 @@
     <value>Скрыть</value>
   </data>
   <data name="Hide_this_for_now" xml:space="preserve">
-    <value>Скрыть пока что</value>
+    <value>Скрыть на время</value>
   </data>
   <data name="How_to_make_a_token" xml:space="preserve">
     <value>Как создать токен</value>
@@ -251,10 +251,10 @@
     <value>Добавить токен GitHub</value>
   </data>
   <data name="Show_component_releases" xml:space="preserve">
-    <value>Показать выпуски компонентов</value>
+    <value>Показать релизы компонентов</value>
   </data>
   <data name="Show_or_hide_the_component_versions" xml:space="preserve">
-    <value>Показать или скрыть версии компонентов и примечания к выпускам</value>
+    <value>Показать или скрыть версии компонентов и описания релизов</value>
   </data>
   <data name="DLSS" xml:space="preserve">
     <value>DLSS</value>
@@ -359,7 +359,7 @@
     <value>Аддоны и шейдеры</value>
   </data>
   <data name="No_executable_found_for_this_game" xml:space="preserve">
-    <value>Для этой игры не найден исполняемый файл, поэтому нет профиля драйвера, с которым можно сопоставить.</value>
+    <value>Для этой игры не найден исполняемый файл, поэтому невозможно сопоставить профиль драйвера.</value>
   </data>
   <data name="Written_only_to_this_game_s" xml:space="preserve">
     <value>Записывается только в профиль драйвера NVIDIA этой игры (сопоставление по её exe); глобальный профиль никогда не меняется. Вариант «Как глобально» показывает глобальное значение в скобках.</value>
@@ -527,7 +527,7 @@
     <value>Отметить как рабочую</value>
   </data>
   <data name="Mark_as_crashed" xml:space="preserve">
-    <value>Отметить как вызывающую вылет</value>
+    <value>Отметить как сбойную</value>
   </data>
   <data name="NR_RUNTIME_VERSION" xml:space="preserve">
     <value>ВЕРСИЯ NR RUNTIME</value>
@@ -560,7 +560,7 @@
     <value>в</value>
   </data>
   <data name="No_DLSS_files_in_this_game" xml:space="preserve">
-    <value>В этой игре нет файлов DLSS. В режиме OptiScaler при включённом параметре «Добавлять nvngx_dlss.dll в игры, где его нет» установка кладёт nvngx_dlss.dll рядом с .exe игры.</value>
+    <value>В этой игре нет файлов DLSS. В режиме OptiScaler при включённом параметре «Настройки → Добавлять nvngx_dlss.dll в игры, где его нет» установка добавляет nvngx_dlss.dll рядом с .exe игры.</value>
   </data>
   <data name="DETECTION" xml:space="preserve">
     <value>ОПРЕДЕЛЕНИЕ</value>
@@ -623,7 +623,7 @@
     <value>Импортировать свой HDR-аддон</value>
   </data>
   <data name="Use_a_addon64_or_addon32_you" xml:space="preserve">
-    <value>Использовать имеющийся у вас .addon64 или .addon32 (более новый снимок, тестовую сборку) для этой игры</value>
+    <value>Использовать имеющийся у вас .addon64 или .addon32 (более свежий снапшот, тестовую сборку) для этой игры</value>
   </data>
   <data name="BUILD_FOR_THIS_GAME" xml:space="preserve">
     <value>СБОРКА ДЛЯ ЭТОЙ ИГРЫ</value>
@@ -752,10 +752,10 @@
     <value>DGVOODOO2</value>
   </data>
   <data name="dgVoodoo2_releases" xml:space="preserve">
-    <value>Выпуски dgVoodoo2</value>
+    <value>Релизы dgVoodoo2</value>
   </data>
   <data name="Open_the_dgVoodoo2_releases_page" xml:space="preserve">
-    <value>Открыть страницу выпусков dgVoodoo2</value>
+    <value>Открыть страницу релизов dgVoodoo2</value>
   </data>
   <data name="Remove_the_Luma_mod" xml:space="preserve">
     <value>Удалить мод Luma</value>
@@ -764,10 +764,10 @@
     <value>Удалить файлы Luma и отменить сделанные ими изменения конфигурации</value>
   </data>
   <data name="HSF_PREVIEW" xml:space="preserve">
-    <value>HSF (ПРЕДВАРИТЕЛЬНО)</value>
+    <value>HSF (ПРЕВЬЮ)</value>
   </data>
   <data name="About_HSF" xml:space="preserve">
-    <value>О HSF</value>
+    <value>Об HSF</value>
   </data>
   <data name="Remove_HSF" xml:space="preserve">
     <value>Удалить HSF</value>
@@ -803,13 +803,13 @@
     <value>Ограничение кадров в секунду</value>
   </data>
   <data name="Show_the_ReLimiter_on_screen_display" xml:space="preserve">
-    <value>Показывать экранную индикацию ReLimiter; прочерк оставляет собственную настройку аддона</value>
+    <value>Показывать OSD ReLimiter; прочерк оставляет собственную настройку аддона</value>
   </data>
   <data name="Writes_osd_enabled_to_relimiter_ini" xml:space="preserve">
     <value>Записывает osd_enabled в relimiter.ini. Прочерк оставляет собственную настройку аддона без изменений.</value>
   </data>
   <data name="Show_the_ReLimiter_on_screen_display_2" xml:space="preserve">
-    <value>Показывать экранную индикацию ReLimiter</value>
+    <value>Показывать OSD ReLimiter</value>
   </data>
   <data name="Frame_limiter_build_for_this_game" xml:space="preserve">
     <value>Сборка ограничителя кадров для этой игры</value>
@@ -851,7 +851,7 @@
     <value>«По умолчанию» следует «Настройки → DXVK»; выберите самую новую сборку канала или одну сборку из библиотеки для этой игры</value>
   </data>
   <data name="Reset_to_default" xml:space="preserve">
-    <value>Сбросить на значение по умолчанию</value>
+    <value>Сбросить по умолчанию</value>
   </data>
   <data name="Reset_the_DXVK_build_to_the" xml:space="preserve">
     <value>Сбросить сборку DXVK на значение по умолчанию</value>
@@ -869,13 +869,13 @@
     <value>Начните с варианта по умолчанию и спускайтесь по списку, только если игра выглядит неправильно</value>
   </data>
   <data name="Set_the_NVIDIA_present_method_for" xml:space="preserve">
-    <value>Задать метод present NVIDIA для этой игры</value>
+    <value>Задать метод представления NVIDIA для этой игры</value>
   </data>
   <data name="Writes_two_settings_to_this_game" xml:space="preserve">
-    <value>Записывает две настройки в профиль драйвера NVIDIA этой игры; при удалении DXVK они возвращаются</value>
+    <value>Записывает две настройки в профиль драйвера NVIDIA этой игры; при удалении DXVK они возвращаются к прежним значениям</value>
   </data>
   <data name="Set_the_NVIDIA_present_method_in" xml:space="preserve">
-    <value>Задать метод present NVIDIA в профиле драйвера этой игры</value>
+    <value>Задать метод представления NVIDIA в профиле драйвера этой игры</value>
   </data>
   <data name="EXTRA_DXVK_CONF_LINES" xml:space="preserve">
     <value>ДОПОЛНИТЕЛЬНЫЕ СТРОКИ DXVK.CONF</value>
@@ -947,7 +947,7 @@
     <value>Сбросить настройки модов</value>
   </data>
   <data name="Resets_every_tab_s_OptiScaler_and" xml:space="preserve">
-    <value>Сбрасывает настройки OptiScaler и ReShade и клавиши на всех вкладках, а не только на этой, до значений, с которыми их поставляет каждый проект. Сохранённые пресеты остаются.</value>
+    <value>Сбрасывает настройки и клавиши OptiScaler и ReShade на всех вкладках, а не только на этой, до исходных значений каждого проекта. Сохранённые пресеты остаются.</value>
   </data>
   <data name="Components_2" xml:space="preserve">
     <value>Компоненты</value>
@@ -1013,7 +1013,7 @@
     <value>NR runtime по умолчанию</value>
   </data>
   <data name="Restore_previous_default" xml:space="preserve">
-    <value>Вернуть прежнее значение по умолчанию</value>
+    <value>Вернуть прежний выбор</value>
   </data>
   <data name="Download_ShortFuse_s_DLSS_add_on" xml:space="preserve">
     <value>Скачивать аддон DLSS от ShortFuse из каталога</value>
@@ -1076,7 +1076,7 @@
     <value>Версия OptiScaler</value>
   </data>
   <data name="Newest_follows_each_release_Pick_a" xml:space="preserve">
-    <value>«Новейшая» следует каждому выпуску. Выберите сохранённую сборку, чтобы остаться на ней; каждая игра может выбрать свою.</value>
+    <value>«Новейшая» обновляется с каждым релизом. Выберите сохранённую сборку, чтобы остаться на ней; каждая игра может выбрать свою.</value>
   </data>
   <data name="Default_OptiScaler_version" xml:space="preserve">
     <value>Версия OptiScaler по умолчанию</value>
@@ -1088,7 +1088,7 @@
     <value>Версия GITC Uplift по умолчанию</value>
   </data>
   <data name="Include_pre_releases" xml:space="preserve">
-    <value>Включать предварительные выпуски</value>
+    <value>Включать пререлизы</value>
   </data>
   <data name="Install_ReShade" xml:space="preserve">
     <value>Установить ReShade</value>
@@ -1148,7 +1148,7 @@
     <value>АДДОНЫ-ОГРАНИЧИТЕЛИ</value>
   </data>
   <data name="A_limiter_add_on_file_or" xml:space="preserve">
-    <value>Файл аддона-ограничителя или .zip выпуска</value>
+    <value>Файл аддона-ограничителя или .zip релиза</value>
   </data>
   <data name="Import_the_add_on" xml:space="preserve">
     <value>Импортировать аддон</value>
@@ -1193,7 +1193,7 @@
     <value>Устанавливать обновления автоматически</value>
   </data>
   <data name="Downloads_in_the_background_checks_it" xml:space="preserve">
-    <value>Скачивает в фоне, сверяет с SHA256SUMS выпуска и устанавливает при закрытии DLSS5 Updater. Никогда не во время выполняющейся задачи.</value>
+    <value>Скачивает в фоне, сверяет с SHA256SUMS релиза и устанавливает при закрытии DLSS5 Updater. Никогда не во время выполняющейся задачи.</value>
   </data>
   <data name="GITHUB_TOKEN_OPTIONAL" xml:space="preserve">
     <value>ТОКЕН GITHUB (НЕОБЯЗАТЕЛЬНО)</value>
@@ -1334,16 +1334,16 @@
     <value>СБОРКИ DXVK</value>
   </data>
   <data name="Follow_the_newest_Stable_release_again" xml:space="preserve">
-    <value>Снова следовать новейшему стабильному выпуску</value>
+    <value>Снова следовать новейшему стабильному релизу</value>
   </data>
   <data name="Default_DXVK_build" xml:space="preserve">
     <value>Сборка DXVK по умолчанию</value>
   </data>
   <data name="Games_without_their_own_pick_install_2" xml:space="preserve">
-    <value>Игры без собственного выбора устанавливают это: «Авто» — новейший стабильный выпуск</value>
+    <value>Игры без собственного выбора устанавливают это: «Авто» — новейший стабильный релиз</value>
   </data>
   <data name="Add_a_DXVK_release_tar_gz" xml:space="preserve">
-    <value>Добавить выпуск DXVK (.tar.gz, .zip или .7z) в библиотеку</value>
+    <value>Добавить релиз DXVK (.tar.gz, .zip или .7z) в библиотеку</value>
   </data>
   <data name="Add_an_extracted_DXVK_folder_with" xml:space="preserve">
     <value>Добавить распакованную папку DXVK (с x32 и x64) в библиотеку</value>
@@ -1352,7 +1352,7 @@
     <value>Канал DXVK для загрузки</value>
   </data>
   <data name="Stable_doitsujin_dxvk_releases_Development_n" xml:space="preserve">
-    <value>Stable: выпуски doitsujin/dxvk. Development: новейшая сборка master. Lilium HDR: форк с HDR.</value>
+    <value>Stable: релизы doitsujin/dxvk. Development: новейшая сборка master. Lilium HDR: форк с HDR.</value>
   </data>
   <data name="Download_newest" xml:space="preserve">
     <value>Скачать новейшую</value>
@@ -1376,16 +1376,16 @@
     <value>Zip Luma в библиотеке</value>
   </data>
   <data name="Add_the_HSF_release_zip_or" xml:space="preserve">
-    <value>Добавить в библиотеку .zip выпуска HSF или hsf.addon64</value>
+    <value>Добавить в библиотеку .zip релиза HSF или hsf.addon64</value>
   </data>
   <data name="Add_the_extracted_HSF_release_folder" xml:space="preserve">
-    <value>Добавить распакованную папку выпуска HSF</value>
+    <value>Добавить распакованную папку релиза HSF</value>
   </data>
   <data name="Remove_the_selected_release_from_the" xml:space="preserve">
-    <value>Удалить выбранный выпуск из библиотеки</value>
+    <value>Удалить выбранный релиз из библиотеки</value>
   </data>
   <data name="HSF_release_in_the_library" xml:space="preserve">
-    <value>Выпуск HSF в библиотеке</value>
+    <value>Релиз HSF в библиотеке</value>
   </data>
   <data name="VULKAN_LAYER" xml:space="preserve">
     <value>СЛОЙ VULKAN</value>
@@ -1415,7 +1415,7 @@
     <value>Открывает файл в вашем текстовом редакторе</value>
   </data>
   <data name="Put_the_shipped_template_back" xml:space="preserve">
-    <value>Вернуть шаблон из поставки</value>
+    <value>Вернуть исходный шаблон</value>
   </data>
   <data name="SHOW_DEFAULTS_FOR" xml:space="preserve">
     <value>ПОКАЗАТЬ ЗНАЧЕНИЯ ПО УМОЛЧАНИЮ</value>
@@ -1454,7 +1454,7 @@
     <value>Произвольные тройки раздел / ключ / значение; их также меняют вкладки «Клавиши», «Аддоны ReShade» и OptiScaler. Значение, которое игра уже задала сама, сохраняется; значения, записанные этим приложением, следуют вашим изменениям.</value>
   </data>
   <data name="Reset_to_defaults" xml:space="preserve">
-    <value>Сбросить на значения по умолчанию</value>
+    <value>Сбросить по умолчанию</value>
   </data>
   <data name="Back" xml:space="preserve">
     <value>Назад</value>
@@ -1496,7 +1496,7 @@
     <value>Нейронный рендеринг DLSS 5 не встроен в приложение. Он скачивается и устанавливается автоматически; свою копию можно импортировать в «Настройки → Компоненты → Локальные компоненты».</value>
   </data>
   <data name="What_a_new_install_puts_into" xml:space="preserve">
-    <value>Что новая установка кладёт в игру. Каждая игра по-прежнему может выбрать своё.</value>
+    <value>Что добавляется в игру при новой установке. Каждая игра по-прежнему может выбрать своё.</value>
   </data>
   <data name="NR_ADD_ON" xml:space="preserve">
     <value>АДДОН NR</value>
@@ -1562,7 +1562,7 @@
     <value> кладёт отмеченные компоненты рядом с .exe игры и обновляет DLSS до выбранной версии.</value>
   </data>
   <data name="Usage_updateall_text" xml:space="preserve">
-    <value> заново применяет всё после нового выпуска или патча игры.</value>
+    <value> заново применяет всё после нового релиза или патча игры.</value>
   </data>
   <data name="Usage_dlssonly_text" xml:space="preserve">
     <value> обновляет файлы DLSS и не добавляет модов (безопасно с античитом).</value>
@@ -1574,7 +1574,7 @@
     <value> возвращает только оригинальные файлы DLSS и Streamline. Резервные копии лежат в папке .dlssupdater\backup игры.</value>
   </data>
   <data name="Usage_keep_configs" xml:space="preserve">
-    <value>Настройки, которые игра уже имеет в OptiScaler.ini или ReShade.ini, сохраняются при обновлении, если для «Существующих конфигов» выбрано «Сохранять настройки игры».</value>
+    <value>Настройки, которые уже есть у игры в OptiScaler.ini или ReShade.ini, сохраняются при обновлении, если для «Существующих конфигов» выбрано «Сохранять настройки игры».</value>
   </data>
   <data name="Credit_OptiScaler_F5" xml:space="preserve">
     <value>janblade · форк OptiScaler с DLSSNR</value>
@@ -1595,7 +1595,7 @@
     <value>ShortFuse · фреймворк аддонов ReShade (импортируется renodx-dlss.addon64)</value>
   </data>
   <data name="Credit_DLSS5_Updater" xml:space="preserve">
-    <value>Это приложение · исходный код и выпуски</value>
+    <value>Это приложение · исходный код и релизы</value>
   </data>
   <data name="Reset_to_its_default_key_fmt" xml:space="preserve">
     <value>Вернуть клавишу по умолчанию для «{0}»</value>
@@ -1622,7 +1622,7 @@
     <value>Использовать {0}</value>
   </data>
   <data name="Also_on_fmt" xml:space="preserve">
-    <value>Также на: {0}</value>
+    <value>Также включено: {0}</value>
   </data>
   <data name="Show_or_hide_the_details_of_fmt" xml:space="preserve">
     <value>Показать или скрыть подробности: {0}</value>
@@ -1658,13 +1658,13 @@
     <value>Сколько новейших сборок хранить: {0}</value>
   </data>
   <data name="Lecram_s_v11_and_newer_builds" xml:space="preserve">
-    <value>Сборки Lecram v11 и новее скачиваются с публичного канала автора на MediaFire во время проверок обновлений, как обычные выпуски, так и Early Access (побеждает самая новая). В «Локальных компонентах» можно включить или отключить автоматические проверки, воспользоваться кнопкой «Проверить сейчас» и увидеть последний результат. Более старые сборки по-прежнему можно импортировать. </value>
+    <value>Сборки Lecram v11 и новее скачиваются с публичного канала автора на MediaFire во время проверок обновлений, как обычные релизы, так и Early Access (побеждает самая новая). В «Локальных компонентах» можно включить или отключить автоматические проверки, воспользоваться кнопкой «Проверить сейчас» и увидеть последний результат. Более старые сборки по-прежнему можно импортировать. </value>
   </data>
   <data name="Lecram_s_builds_are_import_only" xml:space="preserve">
     <value>Сборки Lecram только импортируются: берите новые на странице автора и импортируйте их в «Локальных компонентах» (dlss5-nr.addon64 или renodx-dlss5.addon64 либо установщик DLSS5 NR или zip с аддоном от автора, из которых приложение берёт dlss5-nr.addon64 и, начиная с v12.9, 32-битный аддон и хост NR); по самому файлу видно, v10 это или v11. </value>
   </data>
   <data name="The_public_MediaFire_folders_are_the" xml:space="preserve">
-    <value>Публичные папки MediaFire — те же источники, что используют установщик автора DLSS5-NR-Setup и его Early Access DLSS5-NR-Dev-Setup. Побеждает самая новая загрузка среди обычной и Early Access папок; при равенстве предпочтение отдаётся чистому аддону, затем ZIP, затем установщику EXE. Каждая загрузка сверяется с SHA-256 из листинга. Извлекается только dlss5-nr.addon64, а также 32-битный аддон и хост NR, если они есть в пакете (v12.9 и новее); скачанные установщики никогда не запускаются и потом удаляются. Переносы канала отслеживаются один раз. Сборки попадают в существующую библиотеку, и по умолчанию становится только более новая сборка. Игры сохраняют установленную сборку, пока вы сами не решите её сменить. При отсутствии сети или неудачной проверке библиотека остаётся как есть. В новых сборках могут быть параметры, которых нет в этом приложении; настраивайте их в оверлее ReShade.</value>
+    <value>Публичные папки MediaFire — те же источники, что используют установщик автора DLSS5-NR-Setup и его Early Access DLSS5-NR-Dev-Setup. Побеждает самая новая загрузка среди обычной папки и папки Early Access; при равенстве предпочтение отдаётся чистому аддону, затем ZIP, затем установщику EXE. Каждая загрузка сверяется с SHA-256 из списка. Извлекается только dlss5-nr.addon64, а также 32-битный аддон и хост NR, если они есть в пакете (v12.9 и новее); скачанные установщики никогда не запускаются и потом удаляются. Переносы канала отслеживаются один раз. Сборки попадают в существующую библиотеку, и по умолчанию становится только более новая сборка. Игры сохраняют установленную сборку, пока вы сами не решите её сменить. При отсутствии сети или неудачной проверке библиотека остаётся как есть. В новых сборках могут быть параметры, которых нет в этом приложении; настраивайте их в оверлее ReShade.</value>
   </data>
   <data name="Lecram_s_builds_are_import_only_2" xml:space="preserve">
     <value>Сборки Lecram только импортируются: приложение их не скачивает. Возьмите новую сборку на странице автора и импортируйте её в «Локальных компонентах» (файл аддона, установщик автора или его zip с аддоном; из последних двух приложение берёт dlss5-nr.addon64 и, начиная с v12.9, 32-битный аддон и хост NR). Сборки попадают в существующую библиотеку, и по умолчанию становится только более новая сборка. Игры сохраняют установленную сборку, пока вы сами не решите её сменить. Уже имеющиеся в библиотеке сборки продолжают работать. В новых сборках могут быть параметры, которых нет в этом приложении; настраивайте их в оверлее ReShade.</value>
@@ -1676,7 +1676,7 @@
     <value>Аддон ReShade с открытым исходным кодом, запускающий нейронный рендеринг DLSS на изображении игры; только для одиночных игр.</value>
   </data>
   <data name="GITC_Uplift_is_an_open_source" xml:space="preserve">
-    <value>GITC Uplift — аддон ReShade с открытым исходным кодом (лицензия MIT), который запускает DLSS-NR на изображении игры. Только для одиночных игр: внедрение может сработать на античит. Используйте его вместо ShortFuse, Lecram или собственного NR OptiScaler; эти маршруты NR не могут сосуществовать. Он работает и в играх без собственного DLSS (там нет апскейла, поэтому прироста FPS нет). Приложение устанавливает 64-битный аддон, его помощник и эффекты Uplift. Требуется ReShade с полной поддержкой аддонов; для Vulkan и OpenGL нужен ReShade 6.8+. Используется NR runtime из вашей библиотеки (скачивается автоматически; можно импортировать другой). Он кладётся в GITC-Uplift рядом с аддоном, потому что Uplift блокирует runtime, подгруженный из папки игры (NVIDIA DLSS может сначала загрузить ту копию на RTX 50). Приложение записывает Enabled=1. Начиная с 2.0.0, Uplift всё равно запускает каждую игровую сессию с выключенным NR, если не включён параметр «Запускать включённым»: в игре нажмите Home, откройте вкладку GITC Uplift и отметьте Enable (или используйте горячую клавишу). Проверено на 2.0.0; более новые теги выдают предупреждение в журнале. Пресету B нужен NR 310.9.16. Present с генерацией кадров запускает NR и на каждом сгенерированном кадре, поэтому при генерации кадров 3x/4x каждый проход Present выполняется 3–4 раза за кадр игры; «После DLSS» этого избегает. Проходы между очередями (только 64-бит DX12, экспериментально, по умолчанию выключено) позволяют проходу стадии DLSS и позднейшему проходу Present использовать разные очереди GPU, возможно, ценой FPS и задержки. «Хуки NGX: выкл.» — безопасный режим, только Present. «Use D3D9Ex» меняет эксклюзивный полноэкранный режим на безрамочный. Значения Mask blend не задокументированы.</value>
+    <value>GITC Uplift — аддон ReShade с открытым исходным кодом (лицензия MIT), который запускает DLSS-NR на изображении игры. Только для одиночных игр: внедрение может вызвать срабатывание античита. Используйте его вместо ShortFuse, Lecram или собственного NR OptiScaler; эти маршруты NR не могут сосуществовать. Он работает и в играх без собственного DLSS (там нет апскейла, поэтому прироста FPS нет). Приложение устанавливает 64-битный аддон, его вспомогательный модуль и эффекты Uplift. Требуется ReShade с полной поддержкой аддонов; для Vulkan и OpenGL нужен ReShade 6.8+. Используется NR runtime из вашей библиотеки (скачивается автоматически; можно импортировать другой). Он кладётся в GITC-Uplift рядом с аддоном, потому что Uplift блокирует runtime, подгруженный из папки игры (NVIDIA DLSS может сначала загрузить ту копию на RTX 50). Приложение записывает Enabled=1. Начиная с 2.0.0, Uplift всё равно запускает каждую игровую сессию с выключенным NR, если не включён параметр «Запускать включённым»: в игре нажмите Home, откройте вкладку GITC Uplift и отметьте Enable (или используйте горячую клавишу). Проверено на 2.1.0; более новые теги выдают предупреждение в журнале. Автор отозвал 2.0.0. В 2.1.0 появился параметр «Скрывать изображение без HUD» (по умолчанию включён: при Before Framegen он прячет от генерации кадров изображение игры без HUD, когда NR не может его использовать, — это убирает дёрганье), а коррекция интерфейса теперь работает и при Before Framegen. Пресету B нужен NR 310.9.16. Present с генерацией кадров запускает NR и на каждом сгенерированном кадре, поэтому при генерации кадров 3x/4x каждый проход Present выполняется 3–4 раза за кадр игры; «После DLSS» этого избегает. Проходы между очередями (только 64-бит DX12, экспериментально, по умолчанию выключено) позволяют проходу стадии DLSS и последующему проходу Present использовать разные очереди GPU, возможно, ценой FPS и задержки. «Хуки NGX: выкл.» — безопасный режим, только Present. «Использовать D3D9Ex» меняет эксклюзивный полноэкранный режим на безрамочный. Значения Mask blend не задокументированы.</value>
   </data>
   <data name="General" xml:space="preserve">
     <value>Общие</value>
@@ -1709,25 +1709,25 @@
     <value>Приложение устанавливает OptiScaler F5 (janblade) — его форк OptiScaler с DLSSNR.</value>
   </data>
   <data name="The_app_installs_OptiScaler_F5_janblade_2" xml:space="preserve">
-    <value>Приложение устанавливает OptiScaler F5 (janblade) — форк OptiScaler с нейронным рендерингом DLSS. В прежних версиях был ещё OptiScaler-NR (ShyVortex); настройки, где он был выбран, теперь следуют F5, а игра, в которой всё ещё стоит OptiScaler-NR, получит F5 при следующем обновлении (удаление по-прежнему восстанавливает игру). F5 экспериментальный и выходит часто; ему нужен собственный открытый переходник NGX (nvngx.dll_dlssnr.dll), который устанавливается рядом с OptiScaler и удаляется вместе с ним. Параметры, которые есть только в некоторых версиях F5, в других скрыты. Игры сохраняют имеющуюся сборку, пока вы их не обновите. Каждая игра может выбрать свою сборку — в строке OptiScaler на вкладке «Установка» или вверху «Настроек игры»; оба места показывают один и тот же выбор. Снимите отметку со строки, чтобы установить ReShade + аддоны без OptiScaler. Начиная с 0.1.33, zip F5 содержит файлы генерации кадров DLSS и Streamline от NVIDIA в OptiScaler\streamline; они устанавливаются вместе с ним, используются только когда генератором кадров служит DLSS-G и никогда не считаются собственными файлами DLSS или Streamline игры. Начиная с 0.1.36, вывод генерации кадров OptiScaler по умолчанию — F5Low (FGOutput=f5low, чего приложение никогда не записывает), его создаёт OptiScaler\plugins\f5low.dll; параметр «Генератор кадров» выбирает, что работает: XeFG на тензорных ядрах, DLSS-G или XeFG от Intel. RTX 30: в руководстве F5 по устранению неполадок сообщается о зависании GPU («device hung») через секунды после запуска игры, когда включена собственная генерация кадров DLSS игры и в папке OptiScaler лежит nvngx_dlssg.dll. Решение: удалить этот файл из папки OptiScaler или выключить DLSS Frame Generation в игре и вместо этого использовать собственную генерацию кадров OptiScaler с выводом F5Low по умолчанию (не DLSS-G).</value>
+    <value>Приложение устанавливает OptiScaler F5 (janblade) — форк OptiScaler с нейронным рендерингом DLSS. В прежних версиях был ещё OptiScaler-NR (ShyVortex); настройки, где он был выбран, теперь следуют F5, а игра, в которой всё ещё стоит OptiScaler-NR, получит F5 при следующем обновлении (удаление по-прежнему восстанавливает игру). F5 экспериментальный и выходит часто; ему нужен собственный открытый NGX-форвардер (nvngx.dll_dlssnr.dll), который устанавливается рядом с OptiScaler и удаляется вместе с ним. Параметры, которые есть только в некоторых версиях F5, в других скрыты. Вместо F5 можно выбрать OptiScaler (основную версию) — оригинальную сборку без нейронного рендеринга; см. её отдельную тему. Игры сохраняют имеющуюся сборку, пока вы их не обновите. Каждая игра может выбрать свою сборку — в строке OptiScaler на вкладке «Установка» или вверху «Настроек игры»; оба места показывают один и тот же выбор. Снимите отметку со строки, чтобы установить ReShade + аддоны без OptiScaler. Начиная с 0.1.33, zip F5 содержит файлы генерации кадров DLSS и Streamline от NVIDIA в OptiScaler\streamline; они устанавливаются вместе с ним, используются только когда генератором кадров служит DLSS-G и никогда не считаются собственными файлами DLSS или Streamline игры. Начиная с 0.1.36, вывод генерации кадров OptiScaler по умолчанию — F5Low (FGOutput=f5low, чего приложение никогда не записывает), за него отвечает OptiScaler\plugins\f5low.dll; параметр «Генератор кадров» выбирает, что работает: XeFG на тензорных ядрах, DLSS-G или XeFG от Intel. RTX 30: в руководстве F5 по устранению неполадок сообщается о зависании GPU («device hung») через секунды после запуска игры, когда включена собственная генерация кадров DLSS игры и в папке OptiScaler лежит nvngx_dlssg.dll. Решение: удалить этот файл из папки OptiScaler или выключить DLSS Frame Generation в игре и вместо этого использовать собственную генерацию кадров OptiScaler с выводом F5Low по умолчанию (не DLSS-G).</value>
   </data>
   <data name="Include_prereleases" xml:space="preserve">
-    <value>Включать предварительные выпуски</value>
+    <value>Включать пререлизы</value>
   </data>
   <data name="Include_prerelease_builds_in_update_checks" xml:space="preserve">
-    <value>Включать предварительные сборки в проверки обновлений.</value>
+    <value>Включать пререлизные сборки в проверки обновлений.</value>
   </data>
   <data name="Include_releases_their_authors_mark_as" xml:space="preserve">
-    <value>Включать в проверки обновлений выпуски, которые их авторы помечают как предварительные. Относится ко всем источникам, публикующим их на GitHub.</value>
+    <value>Включать в проверки обновлений релизы, которые их авторы помечают как пререлизы. Относится ко всем источникам, публикующим их на GitHub.</value>
   </data>
   <data name="Replace_Streamline_files" xml:space="preserve">
     <value>Заменять файлы Streamline</value>
   </data>
   <data name="Replaces_the_game_s_sl_dll" xml:space="preserve">
-    <value>Заменяет файлы sl.*.dll игры одним подписанным выпуском Streamline; нужно для Dynamic MFG.</value>
+    <value>Заменяет файлы sl.*.dll игры одним подписанным релизом Streamline; нужно для Dynamic MFG.</value>
   </data>
   <data name="Streamline_sl_dll_is_NVIDIA_s" xml:space="preserve">
-    <value>Streamline (sl.*.dll) — прослойка NVIDIA между игрой и DLSS Frame Generation. Dynamic MFG работает только с FG 310.9.1 и полным набором Streamline 2.14.1 либо FG 310.9.16 и 2.14.16. Эта опция заменяет все sl.*.dll, которые уже есть в игре, подписанными файлами из одного выпуска SDK, никогда не смешивая версии и не добавляя плагины. «Восстановить DLSS» возвращает оригиналы. По умолчанию выключено: необычная конфигурация игры может сломать генерацию кадров до восстановления.</value>
+    <value>Streamline (sl.*.dll) — прослойка NVIDIA между игрой и DLSS Frame Generation. Dynamic MFG работает только с FG 310.9.1 и полным набором Streamline 2.14.1 либо FG 310.9.16 и 2.14.16. Эта опция заменяет все sl.*.dll, которые уже есть в игре, подписанными файлами из одного релиза SDK, никогда не смешивая версии и не добавляя плагины. «Восстановить DLSS» возвращает оригиналы. По умолчанию выключено: необычная конфигурация игры может сломать генерацию кадров до восстановления.</value>
   </data>
   <data name="Add_nvngx_dlss_dll_when_missing" xml:space="preserve">
     <value>Добавлять nvngx_dlss.dll, если его нет</value>
@@ -1736,13 +1736,13 @@
     <value>Добавляет nvngx_dlss.dll в игры, где его нет, чтобы OptiScaler мог использовать DLSS.</value>
   </data>
   <data name="Games_without_DLSS_FSR_XeSS_only" xml:space="preserve">
-    <value>В играх без DLSS (только FSR/XeSS) нет nvngx_dlss.dll. OptiScaler нужен он, чтобы использовать DLSS как апскейлер, поэтому в режиме OptiScaler он кладётся рядом с .exe игры.</value>
+    <value>В играх без DLSS (только FSR/XeSS) нет nvngx_dlss.dll. Он нужен OptiScaler для использования DLSS в качестве апскейлера, поэтому в режиме OptiScaler файл копируется рядом с .exe игры.</value>
   </data>
   <data name="Keep_the_game_s_config_values" xml:space="preserve">
     <value>Сохранять значения конфига игры, применять настройки этого приложения или собрать конфиг заново.</value>
   </data>
   <data name="The_app_remembers_which_config_values" xml:space="preserve">
-    <value>Приложение помнит, какие значения конфига записало само. «Новый конфиг» пересобирает конфиг каждого установленного мода из его значений по умолчанию и ваших настроек: OptiScaler.ini из выпуска, разделы аддона в ReShade.ini и deep-fried-chicken.cfg из импорта. Собственные настройки ReShade остаются. Старые файлы сначала сохраняются в резервную копию, а «Удалить» их восстанавливает.</value>
+    <value>Приложение помнит, какие значения конфига записало само. «Новый конфиг» пересобирает конфиг каждого установленного мода из его значений по умолчанию и ваших настроек: OptiScaler.ini из релиза, разделы аддона в ReShade.ini и deep-fried-chicken.cfg из импорта. Собственные настройки ReShade остаются. Старые файлы сначала сохраняются в резервную копию, а «Удалить» их восстанавливает.</value>
   </data>
   <data name="Presets_and_defaults" xml:space="preserve">
     <value>Пресеты и значения по умолчанию</value>
@@ -1751,7 +1751,7 @@
     <value>«Из коробки» настройки — это значения по умолчанию исходных проектов; свои варианты сохраняйте как пресеты.</value>
   </data>
   <data name="Out_of_the_box_every_setting" xml:space="preserve">
-    <value>«Из коробки» каждая настройка такая, как её поставляют исходные проекты: OptiScaler.ini выпуска не тронут, ReShade и MFG Unlock без ini. Добавляются только два ключа, без которых компоненты ничего бы не делали: LoadReshade=true, когда ReShade установлен вместе с OptiScaler, и [DlssNr] Enabled=true, когда установлен NR runtime. «</value>
+    <value>«Из коробки» каждая настройка такая, как её поставляют исходные проекты: OptiScaler.ini из релиза не тронут, ReShade и MFG Unlock без ini. Добавляются только два ключа, без которых компоненты ничего бы не делали: LoadReshade=true, когда ReShade установлен вместе с OptiScaler, и [DlssNr] Enabled=true, когда установлен NR runtime. «</value>
   </data>
   <data name="is_the_only_built_in_preset" xml:space="preserve">
     <value>» — единственный встроенный пресет: ровно эти значения по умолчанию из исходных проектов. Загрузите его здесь, чтобы начать заново, или назначьте отдельным играм; свои варианты сохраняйте как пресеты.</value>
@@ -1856,7 +1856,7 @@
     <value>Проходов модели за кадр, от 1 до 10 (по умолчанию 1). Аддон не документирует стоимость прохода; ожидайте, что каждый проход добавляет примерно одно вычисление модели.</value>
   </data>
   <data name="Model_strengths" xml:space="preserve">
-    <value>Силы модели</value>
+    <value>Интенсивность модели</value>
   </data>
   <data name="How_strongly_the_model_changes_the" xml:space="preserve">
     <value>Насколько сильно модель меняет изображение: общая интенсивность, детализация структуры и тон.</value>
@@ -2018,13 +2018,13 @@
     <value>Какие кадры получают модель, когда она работает на Present.</value>
   </data>
   <data name="NRPresentGuides_which_frames_get_the_model" xml:space="preserve">
-    <value>NRPresentGuides: какие кадры получают модель на Present (и Auto). v11: 1 только кадры DLSS игры, 2 всегда включено (также меню, загрузка и экраны паузы, с плоской глубиной и без движения там, где игра их не даёт). 0 — штатное значение, и его смысл менялся: «всегда включено» в beta.18+, кадры DLSS в beta.6, поэтому приложение не предлагает его для v11. v10.7: 0 Optional (по умолчанию: подсказки игры на кадрах DLSS, нейтральные подсказки на кадрах, нарисованных без DLSS), 1 Required (не задокументировано, кроме названия), 2 Never (нейтральные подсказки на каждом кадре).</value>
+    <value>NRPresentGuides: какие кадры получают модель на Present (и Auto). v11: 1 только кадры DLSS игры, 2 всегда включено (также меню, загрузка и экраны паузы, с плоской глубиной и без движения там, где игра их не даёт). 0 — штатное значение, и его смысл менялся: «всегда включено» в beta.18+, кадры DLSS в beta.6, поэтому приложение не предлагает его для v11. v10.7: 0 Optional (по умолчанию: направляющие буферы игры на кадрах DLSS, нейтральные направляющие на кадрах, нарисованных без DLSS), 1 Required (не задокументировано, кроме названия), 2 Never (нейтральные направляющие на каждом кадре).</value>
   </data>
   <data name="Present_with_frame_generation" xml:space="preserve">
     <value>Present с генерацией кадров</value>
   </data>
   <data name="Test_option_for_NR_blinking_at" xml:space="preserve">
-    <value>Тестовый параметр для мигания NR на Present с генерацией кадров (v11 beta.48 – v11.9; убран в v12).</value>
+    <value>Тестовый параметр для устранения мигания NR на Present с генерацией кадров (v11 beta.48 – v11.9; убран в v12).</value>
   </data>
   <data name="NRPresentFgPath_v11_beta_48_Patch_11" xml:space="preserve">
     <value>NRPresentFgPath, v11 beta.48 (Patch 11) и новее — тестовый параметр, добавленный автором для игроков, которые видят мигание NR (диагностика ROUTE-02, реальный кадр без NR) на Present с генерацией кадров. 1 запускает NR один раз на реальный кадр при собственном вызове генерации кадров и больше не запускает на итоговом кадре; 0 (по умолчанию) оставляет обычный путь. Переключает только 1: другие значения аддон читает как обычный путь. Важно, только когда NR работает на Present (или Auto) и включена генерация кадров. Аддон читает ключ при загрузке, поэтому после изменения перезапустите игру. Более старые сборки его игнорируют, поэтому приложение скрывает его и там не записывает. v12.0.0 убрал его: ключ всё ещё читается, но записывается в журнал как retired=1 и больше не действует, поэтому приложение скрывает его и для v12 и удаляет записанное ранее значение.</value>
@@ -2072,7 +2072,7 @@
     <value>Сохраняет отчёт о сбое после зависания или сброса GPU (только Direct3D 12).</value>
   </data>
   <data name="NRGpuCrashWitness_Direct3D_12_only_v11_beta" xml:space="preserve">
-    <value>NRGpuCrashWitness, только Direct3D 12. v11 beta.29 и новее по умолчанию следят за GPU: после зависания или сброса GPU они сохраняют dlss5-nr-crash-&lt;время&gt;.txt рядом с ReShade.log (где остановился GPU относительно работы NR, GPU, драйвер, последние строки журнала NR), называют его на главной странице панели при следующем запуске и включают «хлебные крошки» сбоев Windows DRED для следующих запусков. 0 отключает всё это (задокументированный автором переключатель). Ненулевое значение включает DRED с каждого запуска. beta.22 тоже читает ключ, но без наблюдателя: там ненулевое значение включает DRED, а по умолчанию выключено. Автор просит прикладывать файл сбоя при сообщении о зависании. Стоимость DRED не задокументирована.</value>
+    <value>NRGpuCrashWitness, только Direct3D 12. v11 beta.29 и новее по умолчанию следят за GPU: после зависания или сброса GPU они сохраняют dlss5-nr-crash-&lt;время&gt;.txt рядом с ReShade.log (где остановился GPU относительно работы NR, GPU, драйвер, последние строки журнала NR), указывают его имя на главной странице панели при следующем запуске и включают маркеры сбоев (breadcrumbs) Windows DRED для следующих запусков. 0 отключает всё это (задокументированный автором переключатель). Ненулевое значение включает DRED с каждого запуска. beta.22 тоже читает ключ, но без наблюдателя: там ненулевое значение включает DRED, а по умолчанию выключено. Автор просит прикладывать файл сбоя при сообщении о зависании. Влияние DRED на производительность не задокументировано.</value>
   </data>
   <data name="Pass_hook_point" xml:space="preserve">
     <value>Точка перехвата прохода</value>
@@ -2090,7 +2090,7 @@
     <value>Доля кадра, в которой работает каждый дополнительный проход (v12.9.9 и новее).</value>
   </data>
   <data name="NRPass2ResolutionScale_NRPass3ResolutionScal" xml:space="preserve">
-    <value>NRPass2ResolutionScale, NRPass3ResolutionScale и NRPass4ResolutionScale, v12.9.9 и новее («a different resolution for each pass» из v12.9.5), на Direct3D 12, Direct3D 11 и Vulkan: 0 использует разрешение прохода 1, иначе от 0.33 до 1 от выходного (значение ниже 0.33 читается как 0.33). Проход «до апскейла» остаётся в собственном разрешении игры. Изменение строит проход заново в новом размере, пока старый продолжает работать. Панель аддона называет Full, Quality, Balanced и Performance без чисел, поэтому приложение предлагает доли.</value>
+    <value>NRPass2ResolutionScale, NRPass3ResolutionScale и NRPass4ResolutionScale, v12.9.9 и новее («разное разрешение для каждого прохода» из v12.9.5), на Direct3D 12, Direct3D 11 и Vulkan: 0 использует разрешение прохода 1, иначе от 0.33 до 1 от выходного (значение ниже 0.33 читается как 0.33). Проход «до апскейла» остаётся в собственном разрешении игры. Изменение строит проход заново в новом размере, пока старый продолжает работать. Панель аддона называет Full, Quality, Balanced и Performance без чисел, поэтому приложение предлагает доли. Более старые сборки игнорируют эти ключи.</value>
   </data>
   <data name="Frame_buffering" xml:space="preserve">
     <value>Буферизация кадров</value>
@@ -2123,10 +2123,10 @@
     <value>Генерация кадров</value>
   </data>
   <data name="NVIDIA_DLSS_Frame_Generation_hosted_by" xml:space="preserve">
-    <value>Генерация кадров NVIDIA DLSS, размещаемая NR, и её множитель (v13.4 и новее).</value>
+    <value>Генерация кадров NVIDIA DLSS, управляемая NR, и её множитель (v13.4 и новее).</value>
   </data>
   <data name="NRFrameGen_v13_4_and_newer_Early" xml:space="preserve">
-    <value>NRFrameGen, v13.4 и новее (Early Access), по умолчанию выключено: 0 Выкл. (NR ничего не размещает и не загружает файлов NVIDIA), 1 Вкл. (генерация кадров NVIDIA DLSS, размещаемая NR через Streamline после прохода NR: NR работает на каждом реальном кадре и никогда на сгенерированном), 2 Динамически (Dynamic Multi Frame Generation от NVIDIA там, где её поддерживают GPU и драйвер, иначе «Вкл.»: число сгенерированных кадров следует частоте кадров игры вплоть до частоты обновления; панель v13.4 пишет, что в этой версии она недоступна, и использует фиксированный множитель, в v14 она есть). Читается при запуске игры: включение позже требует перезапуска. Собственная генерация кадров игры, чужая и NVIDIA Smooth Motion оставляют генерацию NR выключенной. Нужны карта RTX 40 или новее, плагины NVIDIA Streamline 2.12.0 и nvngx_dlssg.dll 310.7.0 или новее в %LOCALAPPDATA%\DLSS5-NR\runtime\streamline\2.12.0 (v15.2.0 использует Streamline 2.14.16, папка streamline\2.14.16; установщик автора их скачивает, это приложение — нет), если только игра не поставляет собственный Streamline. NRFrameGenMultiplier: от 0 до 4 для 2x–6x, ограничивается тем, что поддерживает GPU (в журнале multiplier_clamped); при «Динамически» не используется. Тексты аддона не называют его значение по умолчанию. NRFrameGenVSync, v14 и новее: 0 Выкл. (кадры NR выводятся с допущением разрывов), 1 Вкл. (VSync на каждом маршруте, размещаемом NR, пока DLSS-G генерирует, что бы ни просила игра, там, где DLSS-G сообщает о поддержке VSync; при включённом VSync наименьший множитель, достигающий вашей частоты обновления, оставляет игре больше собственных кадров). Никогда вместе с «Динамически»: аддон выключает другое. Если сессия при этом не добирает кадров генерации, она возвращается в «Выкл.» и сообщает об этом. Применяется при следующем present. Тексты аддона не называют значение по умолчанию. NRFrameGenEngine, v15.2.0 и новее, читается при запуске игры (изменение применяется при следующем запуске): 0 NVIDIA DLSS Frame Generation (по умолчанию), строится по собственному движению и глубине игры; 2 NVIDIA Video Frame Generation (VFG), строится только по картинке, на картах RTX 40 и 50, где файлы лежат в хранилище NR (установщик автора скачивает их у NVIDIA, это приложение — нет). Выбор, который здесь не может работать, уступает DLSS Frame Generation, иначе генерация кадров выключается, и журнал и панель говорят почему. В аддоне есть и 1 для генерации кадров Intel XeSS за переключателем (NRXeFg), который задают только собственные установки автора, поэтому приложение его не предлагает. NRFrameGenRealInputs, v15.2.0 и новее: 0 Всегда включено (по умолчанию: DLSS-G получает каждый кадр, а кадр без камеры игры получает подставную камеру NR), 1 В игре (сгенерированные кадры только из кадров, чьи камера и движение принадлежат игре; остальные, например меню и экраны загрузки, показывают только собственные кадры игры, и панель говорит почему). Безопасный режим переключает на «Всегда включено». Применяется со следующего кадра. Начиная с v14 генерация кадров также включается и выключается во время игры в игре, где она уже включалась, и работает рядом с собственным Reflex игры и собственным Streamline игры или мода. Известные проблемы по автору: она может вылетать или оставлять чёрный экран в нескольких играх (v13.4: Silent Hill Townfall; там её выключите), в играх на Vulkan первый кадр паузы показывается без NR (v14), а в v15.2.0 Dev11 Assassin's Creed Mirage, Madden 27, The Last of Us Part II и Uncharted 4 могут вылетать при включённой генерации. Более старые сборки игнорируют ключи, поэтому приложение скрывает их и там не записывает.</value>
+    <value>NRFrameGen, v13.4 и новее (Early Access), по умолчанию выключено: 0 Выкл. (NR не запускает генерацию кадров и не загружает файлов NVIDIA), 1 Вкл. (генерация кадров NVIDIA DLSS, управляемая NR через Streamline после прохода NR: NR работает на каждом реальном кадре и никогда на сгенерированном), 2 Динамически (Dynamic Multi Frame Generation от NVIDIA там, где её поддерживают GPU и драйвер, иначе «Вкл.»: число сгенерированных кадров следует частоте кадров игры вплоть до частоты обновления; панель v13.4 пишет, что в этой версии она недоступна, и использует фиксированный множитель, в v14 она есть). Читается при запуске игры: включение позже требует перезапуска. Собственная генерация кадров игры, чужая и NVIDIA Smooth Motion оставляют генерацию NR выключенной. Нужны карта RTX 40 или новее, плагины NVIDIA Streamline 2.12.0 и nvngx_dlssg.dll 310.7.0 или новее в %LOCALAPPDATA%\DLSS5-NR\runtime\streamline\2.12.0 (v15.2.0 использует Streamline 2.14.16, папка streamline\2.14.16; установщик автора их скачивает, это приложение — нет), если только игра не поставляет собственный Streamline. NRFrameGenMultiplier: от 0 до 4 для 2x–6x, ограничивается тем, что поддерживает GPU (в журнале multiplier_clamped); при «Динамически» не используется. Тексты аддона не называют его значение по умолчанию. NRFrameGenVSync, v14 и новее: 0 Выкл. (кадры NR выводятся с допущением разрывов), 1 Вкл. (VSync на каждом маршруте под управлением NR, пока DLSS-G генерирует, что бы ни просила игра, там, где DLSS-G сообщает о поддержке VSync; при включённом VSync наименьший множитель, достигающий вашей частоты обновления, оставляет игре больше собственных кадров). Никогда вместе с «Динамически»: аддон выключает другое. Если генерация кадров с VSync не справляется, она возвращается в «Выкл.» и сообщает об этом. Применяется при следующем present. Тексты аддона не называют значение по умолчанию. NRFrameGenEngine, v15.2.0 и новее, читается при запуске игры (изменение применяется при следующем запуске): 0 NVIDIA DLSS Frame Generation (по умолчанию), строится по собственному движению и глубине игры; 2 NVIDIA Video Frame Generation (VFG), строится только по картинке, на картах RTX 40 и 50, где файлы лежат в хранилище NR (установщик автора скачивает их у NVIDIA, это приложение — нет). Выбор, который здесь не может работать, уступает DLSS Frame Generation, иначе генерация кадров выключается, и журнал и панель говорят почему. В аддоне есть и 1 для генерации кадров Intel XeSS за переключателем (NRXeFg), который задают только собственные установки автора, поэтому приложение его не предлагает. NRFrameGenRealInputs, v15.2.0 и новее: 0 Всегда включено (по умолчанию: DLSS-G получает каждый кадр, а кадр без камеры игры получает подставную камеру NR), 1 В игре (сгенерированные кадры только из кадров, чьи камера и движение принадлежат игре; остальные, например меню и экраны загрузки, показывают только собственные кадры игры, и панель говорит почему). Безопасный режим переключает на «Всегда включено». Применяется со следующего кадра. Начиная с v14 генерация кадров также включается и выключается во время игровой сессии, если ранее в этой игре она уже включалась, и работает рядом с собственным Reflex игры и собственным Streamline игры или мода. Известные проблемы по автору: она может вылетать или оставлять чёрный экран в нескольких играх (v13.4: Silent Hill Townfall; там её выключите), в играх на Vulkan первый кадр паузы показывается без NR (v14), а в v15.2.0 Dev11 Assassin's Creed Mirage, Madden 27, The Last of Us Part II и Uncharted 4 могут вылетать при включённой генерации. Более старые сборки игнорируют ключи, поэтому приложение скрывает их и там не записывает.</value>
   </data>
   <data name="UI_in_generated_frames" xml:space="preserve">
     <value>Интерфейс в сгенерированных кадрах</value>
@@ -2144,7 +2144,7 @@
     <value>Как генерация кадров NR доходит до HDR-экрана Windows в игре с HDR10 (v13.4 и новее).</value>
   </data>
   <data name="NRHdrScreen_v13_4_and_newer_for" xml:space="preserve">
-    <value>NRHdrScreen, v13.4 и новее, для игры с цепочкой обмена HDR10, пока NR размещает генерацию кадров: 0 HDR10 (цепочка обмена NR на экране, как её делает DLSS-G), 1 scRGB (каждый кадр превращается в scRGB на цепочке FP16 при собственном Present). Читается при запуске игры. Тексты аддона не называют значение по умолчанию. v14 убрал его: сгенерированные кадры HDR-игры теперь всегда попадают на дисплей по собственной цепочке HDR10 DLSS-G, а v14 игнорирует ключ, поэтому приложение скрывает его для v14 и удаляет записанное значение.</value>
+    <value>NRHdrScreen, v13.4 и новее, для игры с цепочкой обмена HDR10, пока NR управляет генерацией кадров: 0 HDR10 (цепочка обмена NR на экране, как её делает DLSS-G), 1 scRGB (каждый кадр превращается в scRGB на цепочке FP16 при собственном Present). Читается при запуске игры. Тексты аддона не называют значение по умолчанию. v14 убрал его: сгенерированные кадры HDR-игры теперь всегда попадают на дисплей по собственной цепочке HDR10 DLSS-G, а v14 игнорирует ключ, поэтому приложение скрывает его для v14 и удаляет записанное значение.</value>
   </data>
   <data name="SDR_to_HDR" xml:space="preserve">
     <value>SDR в HDR</value>
@@ -2153,7 +2153,7 @@
     <value>Собственный обратный тонмаппинг NR для SDR-игр на HDR-дисплее Windows (v14 и новее).</value>
   </data>
   <data name="NRSdrHdr_v14_and_newer_off_by" xml:space="preserve">
-    <value>NRSdrHdr, v14 и новее, по умолчанию выключено: 0 Выкл. (SDR так, как его показывает Windows, бит в бит), 1 Balanced и 2 Bright (две кривые аддона). SDR-игра на HDR-дисплее Windows превращается в HDR в презентере NR, без RTX HDR. Там, где NR читает свет игры на проходе сглаживания и работает Match game tones, он использует этот замер; в остальных случаях работает только по картинке. Читается при запуске игры; включённый позже, он перехватывает управление при следующем present. Его всплывающее окно в панели аддона задаёт Game brightness, Peak, Highlights from, Highlight colour и UI brightness (по умолчанию 203 нит); приложение оставляет их панели. Снимки экрана, сделанные при показе HDR, также сохраняют 16-битный HDR PNG.</value>
+    <value>NRSdrHdr, v14 и новее, по умолчанию выключено: 0 Выкл. (SDR так, как его показывает Windows, бит в бит), 1 Balanced и 2 Bright (две кривые аддона). SDR-игра на HDR-дисплее Windows превращается в HDR в презентере NR, без RTX HDR. Там, где NR читает свет игры на проходе сглаживания и работает Match game tones, он использует этот замер; в остальных случаях работает только по картинке. Читается при запуске игры; включённый позже, он перехватывает управление при следующем present. Его всплывающее окно в панели аддона задаёт Game brightness, Peak, Highlights from, Highlight colour и UI brightness (по умолчанию 203 нита); приложение оставляет их панели. Снимки экрана, сделанные при показе HDR, также сохраняют 16-битный HDR PNG.</value>
   </data>
   <data name="Safe_mode" xml:space="preserve">
     <value>Безопасный режим</value>
@@ -2162,7 +2162,7 @@
     <value>Отключает всё, кроме ядра NR, для игры, которая ведёт себя неправильно (v14 и новее).</value>
   </data>
   <data name="NRSafeMode_v14_and_newer_off_by" xml:space="preserve">
-    <value>NRSafeMode, v14 и новее, по умолчанию выключено: 1 отключает все дополнения сверх ядра NR (поиск камеры, вход прохода TAA, расширенный DLSS, подсказки на момент вызова, исправление парности кадров, входы движка, Game mode и клавишу оверлея). Каждое из них хранит своё значение, поэтому повторное выключение безопасного режима возвращает их. Строка состояния аддона сообщает, когда он включён. Он также выключает VSync для генерации кадров. Читается при запуске игры.</value>
+    <value>NRSafeMode, v14 и новее, по умолчанию выключено: 1 отключает все надстройки сверх ядра NR (поиск камеры, вход прохода TAA, расширенный DLSS, направляющие на момент вызова, исправление парности кадров, входы движка, Game mode и клавишу оверлея). Каждая из них хранит своё значение, поэтому повторное выключение безопасного режима возвращает их. Строка состояния аддона сообщает, когда он включён. Он также выключает VSync для генерации кадров. Читается при запуске игры.</value>
   </data>
   <data name="Resolution_scale" xml:space="preserve">
     <value>Масштаб разрешения</value>
@@ -2192,7 +2192,7 @@
     <value>DLSSNR</value>
   </data>
   <data name="DLSS_5_neural_rendering_the_model" xml:space="preserve">
-    <value>Нейронный рендеринг DLSS 5: модель добавляет детали и освещение к апскейлингу.</value>
+    <value>Нейронный рендеринг DLSS 5: модель добавляет детали и освещение к изображению после апскейла.</value>
   </data>
   <data name="DLSS_5_neural_rendering_NVIDIA_s" xml:space="preserve">
     <value>Нейронный рендеринг DLSS 5: модель NVIDIA синтезирует детали и освещение поверх апскейленного изображения до того, как его увидит генерация кадров. Нужны nvngx_dlssnr.dll и драйвер NVIDIA с функцией NGX 18. «Автоматически» включает его, как только установлен runtime (исходное значение по умолчанию — выкл.). Переключается в игре клавишей DLSSNR. Недокументированная функция, поэтому результат зависит от игры.</value>
@@ -2252,7 +2252,7 @@
     <value>OptiScaler F5 0.1.36+: при DLSS-G в роли генератора кадров позволяет загружаться собственному DLSS-G игры.</value>
   </data>
   <data name="OptiScaler_F5_0_1_36_and_3" xml:space="preserve">
-    <value>OptiScaler F5 0.1.36 и новее. Когда генератором кадров выбран DLSS-G, собственному nvngx_dlssg.dll игры не даётся загружаться: второй DLSS-G рядом с F5Low вызывал сбой GPU при загрузке уровня. «Вкл.» также не даёт OptiScaler принудительно отключать DLSS-G игры. Не используется, пока входом генерации кадров служит DLSS-G (тогда входом служит DLSS-G игры). По умолчанию (auto) выключено.</value>
+    <value>OptiScaler F5 0.1.36 и новее. Когда генератором кадров выбран DLSS-G, загрузка собственного nvngx_dlssg.dll игры блокируется: второй DLSS-G рядом с F5Low вызывал сбой GPU при загрузке уровня. «Вкл.» также не даёт OptiScaler принудительно отключать DLSS-G игры. Не используется, пока входом генерации кадров служит DLSS-G (тогда входом служит DLSS-G игры). По умолчанию (авто) выключено.</value>
   </data>
   <data name="DLSS_G_preset" xml:space="preserve">
     <value>Пресет DLSS-G</value>
@@ -2270,7 +2270,7 @@
     <value>OptiScaler F5 0.1.39+: просит Windows держать видеопамять OptiScaler на видеокарте.</value>
   </data>
   <data name="OptiScaler_F5_0_1_39_and_2" xml:space="preserve">
-    <value>OptiScaler F5 0.1.39 и новее. Даёт видеопамяти модулей OptiScaler высокий приоритет резидентности, поэтому, когда память карты заполняется, вытесняется сначала память самой игры. Это не давало частоте кадров F5Low падать через несколько минут на картах с 6–8 ГБ. «Выкл.» ничего не делает; «генератор кадров» (по умолчанию) охватывает только f5low.dll, как библиотека генерации кадров Intel для своей памяти; «всё» охватывает также сам OptiScaler и runtime NVIDIA. Читается один раз при запуске, поэтому перезапустите игру. В примечаниях к выпуску F5 сказано, что на картах RTX 20 и 30 это пока не проверено.</value>
+    <value>OptiScaler F5 0.1.39 и новее. Даёт видеопамяти модулей OptiScaler высокий приоритет резидентности, поэтому, когда память карты заполняется, вытесняется сначала память самой игры. Это не давало частоте кадров F5Low падать через несколько минут на картах с 6–8 ГБ. «Выкл.» ничего не делает; «генератор кадров» (по умолчанию) охватывает только f5low.dll, как библиотека генерации кадров Intel для своей памяти; «всё» охватывает также сам OptiScaler и runtime NVIDIA. Читается один раз при запуске, поэтому перезапустите игру. В описании релиза F5 сказано, что на картах RTX 20 и 30 это пока не проверено.</value>
   </data>
   <data name="Vulkan_frame_generation" xml:space="preserve">
     <value>Генерация кадров Vulkan</value>
@@ -2279,7 +2279,7 @@
     <value>OptiScaler F5 0.1.39+: настройки F5Low для игр на Vulkan.</value>
   </data>
   <data name="OptiScaler_F5_0_1_39_and_3" xml:space="preserve">
-    <value>OptiScaler F5 0.1.39 и новее, только NVIDIA. Генерация кадров F5Low работает на собственной цепочке обмена Vulkan игры начиная с 0.1.39. «Показывать каждый сгенерированный кадр» (VulkanTearing, по умолчанию вкл.) важно при выключенной V-Sync: каждый сгенерированный кадр доходит до экрана и может давать разрывы, как в DirectX 12; при выключении остаётся режим игры без разрывов, где драйвер отбрасывает кадры сверх частоты обновления. Режим выбирается при создании цепочки обмена. «Шлюз задержки» (VulkanLatencyGate, по умолчанию вкл.) не даёт игре убегать вперёд показанного; ему нужен VK_KHR_present_wait на устройстве. «Темпоратор F5Low» (VulkanPacer, по умолчанию вкл.) задаёт темп кадров собственным темпоратором f5low и требует более нового f5low.dll; при выключении — простое равномерное распределение. «Измерение переворотов» (VulkanFlipMetering, по умолчанию выкл.) использует VK_NV_present_metering: экспериментально, только RTX 50. В примечаниях к выпуску F5 генерация кадров Vulkan названа новой, и просят присылать журнал при проблемах.</value>
+    <value>OptiScaler F5 0.1.39 и новее, только NVIDIA. Генерация кадров F5Low работает на собственной цепочке обмена Vulkan игры начиная с 0.1.39. «Показывать каждый сгенерированный кадр» (VulkanTearing, по умолчанию вкл.) важно при выключенной V-Sync: каждый сгенерированный кадр доходит до экрана и может давать разрывы, как в DirectX 12; при выключении остаётся режим игры без разрывов, где драйвер отбрасывает кадры сверх частоты обновления. Режим выбирается при создании цепочки обмена. «Ограничитель задержки» (VulkanLatencyGate, по умолчанию вкл.) не даёт игре убегать вперёд показанного; ему нужен VK_KHR_present_wait на устройстве. «Пейсер F5Low» (VulkanPacer, по умолчанию вкл.) задаёт темп кадров собственным пейсером f5low и требует более нового f5low.dll; при выключении — простое равномерное распределение. «Flip Metering» (VulkanFlipMetering, по умолчанию выкл.) использует VK_NV_present_metering: экспериментально, только RTX 50. В описании релиза F5 генерация кадров Vulkan названа новой, и просят присылать журнал при проблемах.</value>
   </data>
   <data name="XeSS_depth_in_Unreal_Engine" xml:space="preserve">
     <value>Глубина XeSS в Unreal Engine</value>
@@ -2288,7 +2288,7 @@
     <value>OptiScaler F5 0.1.39+: берёт глубину и векторы движения из плагина XeSS от Intel в играх на Unreal Engine.</value>
   </data>
   <data name="OptiScaler_F5_0_1_39_and_4" xml:space="preserve">
-    <value>OptiScaler F5 0.1.39 и новее, перенесено из основного OptiScaler. Игры на Unreal Engine с плагином XeSS от Intel не дают XeSS глубину и векторы движения в разрешении дисплея. OptiScaler вместо этого берёт глубину сцены и векторы движения в разрешении рендера из плагина, поэтому выбор XeSS в игре работает и с DLSS, FSR 2/3 и генерацией кадров. По умолчанию включено; выключите, если игра с этим ведёт себя неправильно.</value>
+    <value>OptiScaler F5 0.1.39 и новее, перенесено из основного OptiScaler. Игры на Unreal Engine с плагином XeSS от Intel не передают в XeSS глубину, а векторы движения передают в разрешении дисплея. OptiScaler вместо этого берёт глубину сцены и векторы движения в разрешении рендера из плагина, поэтому выбор XeSS в игре работает и с DLSS, FSR 2/3 и генерацией кадров. По умолчанию включено; выключите, если игра с этим ведёт себя неправильно.</value>
   </data>
   <data name="Apply_to_finished_picture" xml:space="preserve">
     <value>Применять к готовой картинке</value>
@@ -2333,13 +2333,13 @@
     <value>Выбирает сеть в nvngx_dlssnr.dll: Quality — полная модель, Performance — малая FP8.</value>
   </data>
   <data name="Picks_the_network_inside_nvngx_dlssnr" xml:space="preserve">
-    <value>Выбирает сеть внутри nvngx_dlssnr.dll. В DLL 310.9 их две: 1 Quality («Honest Tench», полная модель, в других местах приложения называется пресет A) и 2 Performance («Crazy Cuckoo Small FP8», называется пресет B, до 40% быстрее, но с меньшей детализацией). «Авто» (0, по умолчанию) оставляет выбор за DLL: DLL 310.9 выбирают Performance. В DLL 310.8 есть только Quality, и 2 они игнорируют. Сравнивайте модели здесь, а не переключением версий NR. Изменение пересобирает функцию модели, что вызывает короткий подвис в игре. Последующие проходы используют тот же пресет.</value>
+    <value>Выбирает сеть внутри nvngx_dlssnr.dll. В DLL 310.9 их две: 1 Quality («Honest Tench», полная модель, в других местах приложения называется пресет A) и 2 Performance («Crazy Cuckoo Small FP8», называется пресет B, до 40% быстрее, но с меньшей детализацией). «Авто» (0, по умолчанию) оставляет выбор за DLL: DLL 310.9 выбирают Performance. В DLL 310.8 есть только Quality, и 2 они игнорируют. Сравнивайте модели здесь, а не переключением версий NR. Изменение пересобирает функцию модели, что вызывает кратковременное подвисание в игре. Последующие проходы используют тот же пресет.</value>
   </data>
   <data name="Built_in_model_profiles_inside_the" xml:space="preserve">
     <value>Встроенные профили модели внутри DLL NVIDIA: стандартный, естественный или кинематографичный.</value>
   </data>
   <data name="Built_in_model_profiles_inside_the_2" xml:space="preserve">
-    <value>Встроенные профили модели внутри той же DLL NVIDIA: 0 стандартный (по умолчанию), 1 естественный, 2 кинематографичный. Изменение пересобирает функцию модели, что вызывает короткий подвис в игре.</value>
+    <value>Встроенные профили модели внутри той же DLL NVIDIA: 0 стандартный (по умолчанию), 1 естественный, 2 кинематографичный. Изменение пересобирает функцию модели, что вызывает кратковременное подвисание в игре.</value>
   </data>
   <data name="How_strongly_the_model_changes_the_3" xml:space="preserve">
     <value>Насколько сильно модель меняет изображение: общая интенсивность, структура, тон и детали кожи.</value>
@@ -2375,7 +2375,7 @@
     <value>Какое линейное значение считается белым дисплея для этого отображения. Экспозиция игр сильно различается (в одной игре измеренные средние от 0.065 до 185), поэтому неверная точка белого заставляет модель видеть слишком тёмную или пересвеченную картинку. OptiScaler F5 добавляет сканируемую экспозицию и при значении по умолчанию использует экспозицию игры, если она есть, иначе автоматическую экспозицию.</value>
   </data>
   <data name="Paper_white" xml:space="preserve">
-    <value>Бумажно-белый</value>
+    <value>Яркость белого (Paper white)</value>
   </data>
   <data name="Scales_the_white_point_before_the" xml:space="preserve">
     <value>Масштабирует точку белого до того, как модель увидит кадр; это меняет результат.</value>
@@ -2405,7 +2405,7 @@
     <value>HDR-вывод</value>
   </data>
   <data name="Force_HDR_colour_space" xml:space="preserve">
-    <value>Принудительное HDR-цветовое пространство</value>
+    <value>Принудительное цветовое пространство HDR</value>
   </data>
   <data name="Makes_the_game_s_swapchain_HDR" xml:space="preserve">
     <value>Делает цепочку обмена игры HDR, даже если игра выводит только SDR.</value>
@@ -2420,16 +2420,16 @@
     <value>Использует 10-битный HDR10 вместо 16-битного scRGB для HDR-цепочки обмена.</value>
   </data>
   <data name="Use_the_10_bit_HDR10_PQ" xml:space="preserve">
-    <value>Использовать 10-битный формат HDR10 (PQ) вместо 16-битного float scRGB для HDR-цепочки обмена: с «Принудительным HDR-цветовым пространством» или с HDR-выводом в OptiScaler F5 0.1.33 и новее. Меньше пропускной способности; scRGB сохраняет больше точности.</value>
+    <value>Использовать 10-битный формат HDR10 (PQ) вместо 16-битного float scRGB для HDR-цепочки обмена: с «Принудительным цветовым пространством HDR» или с HDR-выводом в OptiScaler F5 0.1.33 и новее. Меньше расход пропускной способности; scRGB сохраняет больше точности.</value>
   </data>
   <data name="Skip_colour_space" xml:space="preserve">
     <value>Пропускать цветовое пространство</value>
   </data>
   <data name="Doesn_t_set_the_HDR_colour" xml:space="preserve">
-    <value>Не задаёт HDR-цветовое пространство — для игр или модов, которые задают его сами.</value>
+    <value>Не задаёт цветовое пространство HDR — для игр или модов, которые задают его сами.</value>
   </data>
   <data name="Don_t_set_the_HDR_colour" xml:space="preserve">
-    <value>Не задавать HDR-цветовое пространство; для игр или модов, которые задают его сами и дают неверные цвета, когда это делает ещё и OptiScaler. Только OptiScaler F5 до 0.1.33.</value>
+    <value>Не задавать цветовое пространство HDR; для игр или модов, которые задают его сами и дают неверные цвета, когда это делает ещё и OptiScaler. Только OptiScaler F5 до 0.1.33.</value>
   </data>
   <data name="OptiScaler_F5_0_1_33_shows" xml:space="preserve">
     <value>OptiScaler F5 0.1.33+: корректно показывает SDR-игру внутри HDR-сигнала. По умолчанию выключено.</value>
@@ -2474,7 +2474,7 @@
     <value>Какие runtime DLSS поставляет игра; ненужные ей настройки убираются в сторону.</value>
   </data>
   <data name="The_NVIDIA_tab_reads_which_DLSS" xml:space="preserve">
-    <value>Вкладка NVIDIA определяет, какие runtime DLSS поставляет игра: nvngx_dlss / dlssd / dlssg.dll и sl.dlss / sl.dlss_d / sl.dlss_g / sl.reflex.dll Streamline. Пресеты для функций, которых у игры нет, переносятся в раздел «настройки, которые эта игра не использует», так как переопределение драйвера не может их добавить. OptiScaler считается за DLSS Super Resolution, как только в нём есть nvngx_dlss.dll. Игры, которые получают DLSS только через OTA-обновления NVIDIA, по файлам не определить.</value>
+    <value>Вкладка NVIDIA определяет, какие runtime DLSS поставляет игра: nvngx_dlss / dlssd / dlssg.dll и sl.dlss / sl.dlss_d / sl.dlss_g / sl.reflex.dll Streamline. Пресеты для функций, которых у игры нет, переносятся в раздел «настройки, не используемые игрой», так как переопределение драйвера не может их добавить. OptiScaler учитывается как DLSS Super Resolution, как только в нём есть nvngx_dlss.dll. Игры, которые получают DLSS только через OTA-обновления NVIDIA, по файлам не определить.</value>
   </data>
   <data name="DLSS_Super_Resolution_preset" xml:space="preserve">
     <value>Пресет DLSS Super Resolution</value>
@@ -2615,7 +2615,7 @@
     <value>Вертикальная синхронизация</value>
   </data>
   <data name="Overrides_vertical_sync_in_the_driver" xml:space="preserve">
-    <value>Переопределяет вертикальную синхронизацию в драйвере, так как это хранит Панель управления NVIDIA.</value>
+    <value>Переопределяет вертикальную синхронизацию в драйвере так, как её хранит Панель управления NVIDIA.</value>
   </data>
   <data name="Driver_VSync_override_written_as_the" xml:space="preserve">
     <value>Переопределение VSync драйвера, записывается так, как его хранит Панель управления NVIDIA: режим VSync (0x00A879CF) плюс управление разрывами (0x005A375C, Standard или Adaptive). При G-Sync / VRR обычная схема — здесь «Вкл.», внутриигровой VSync выключен и лимит FPS на несколько кадров ниже частоты обновления.</value>
@@ -2693,7 +2693,7 @@
     <value>Выбор runtime</value>
   </data>
   <data name="Whether_NVIDIA_s_over_the_air" xml:space="preserve">
-    <value>Какие файлы DLSS FG используются: полученные NVIDIA «по воздуху» или установленные здесь.</value>
+    <value>Какие файлы DLSS FG используются: доставляемые NVIDIA «по воздуху» (OTA) или установленные здесь.</value>
   </data>
   <data name="NVIDIA_can_deliver_DLSS_FG_over" xml:space="preserve">
     <value>NVIDIA может доставлять DLSS FG «по воздуху» (OTA) и использовать их вместо файлов игры. «Настройка игры» оставляет политику игры. «Предпочитать локальные файлы» отключает OTA, чтобы по-настоящему использовались установленные здесь DLL; рекомендуется при закреплённом DLSS или замене Streamline. «Принудительно NVIDIA OTA» делает наоборот. Требуется перезапуск игры. Если журнал аддона показывает путь в ProgramData\NVIDIA\NGX\models, активна OTA-копия.</value>
@@ -2744,13 +2744,13 @@
     <value>Старые плагины Streamline останавливаются на меньшем множителе. Это поднимает их предел до 6x. В некоторых играх это ломает работу; тогда выключите снова.</value>
   </data>
   <data name="Force_flip_metering_off" xml:space="preserve">
-    <value>Принудительно выключить измерение переворотов</value>
+    <value>Отключить Flip Metering</value>
   </data>
   <data name="Uses_legacy_software_frame_pacing_only" xml:space="preserve">
-    <value>Использует старый программный темп кадров; только если 3x или 4x подвешивает игру.</value>
+    <value>Использует старый программный фреймпейсинг; только если 3x или 4x подвешивает игру.</value>
   </data>
   <data name="Patches_Streamline_s_DLSS_G_plugin" xml:space="preserve">
-    <value>Патчит плагин DLSS-G Streamline, чтобы он использовал старый программный темп кадров вместо аппаратного измерения переворотов. Используйте, только если 3x или 4x подвешивает игру, и затем перезапустите игру.</value>
+    <value>Патчит плагин DLSS-G Streamline, чтобы он использовал старый программный фреймпейсинг вместо аппаратного Flip Metering. Используйте, только если 3x или 4x подвешивает игру, и затем перезапустите игру.</value>
   </data>
   <data name="Depth_edge_guard" xml:space="preserve">
     <value>Защита краёв по глубине</value>
@@ -2768,7 +2768,7 @@
     <value>Обходные пути для HDR-игр, где генерация кадров ломает интерфейс или цвета.</value>
   </data>
   <data name="Workarounds_for_HDR_games_where_frame_2" xml:space="preserve">
-    <value>Обходные пути для HDR-игр, где генерация кадров ломает интерфейс или цвета. «Нативно» ничего не меняет. «Композиция интерфейса» обрабатывает HUD отдельно. «Авто-защита + интерфейс» добавляет автоматическое определение. «Запасной вариант итогового цвета» самый инвазивный — для игр, которым не помогли остальные. Пробуйте в этом порядке.</value>
+    <value>Обходные пути для HDR-игр, где генерация кадров ломает интерфейс или цвета. «Нативно» ничего не меняет. «Композиция интерфейса» обрабатывает HUD отдельно. «Автозащита + интерфейс» добавляет автоматическое определение. «Запасной вариант итогового цвета» самый инвазивный — для игр, которым не помогли остальные. Пробуйте в этом порядке.</value>
   </data>
   <data name="Post_processing_tool_and_the_loader" xml:space="preserve">
     <value>Инструмент постобработки и загрузчик аддонов; каждая игра может выбрать свою сборку.</value>
@@ -2807,16 +2807,16 @@
     <value>Шаблон ReShade.ini</value>
   </data>
   <data name="A_small_ini_whose_keys_are" xml:space="preserve">
-    <value>Небольшой ini, ключи которого вливаются в ReShade.ini каждой игры при установке или обновлении.</value>
+    <value>Небольшой ini, ключи которого объединяются с ReShade.ini каждой игры при установке или обновлении.</value>
   </data>
   <data name="A_small_ini_you_can_edit" xml:space="preserve">
-    <value>Небольшой ini, который можно править («Изменить шаблон»), ключи которого вливаются в ReShade.ini каждой игры при установке или обновлении: папка снимков экрана, клавиши оверлея и снимков, пути поиска эффектов и текстур, отключённые аддоны. Значение, которое уже есть в файле игры, сохраняется, если для «Существующих конфигов» игры не выбрано «Применять настройки». Разделы аддонов (RenoDX, Lecram, Uplift) здесь игнорируются. Удаление возвращает исходный ReShade.ini игры.</value>
+    <value>Небольшой ini, который можно править («Изменить шаблон»), ключи которого объединяются с ReShade.ini каждой игры при установке или обновлении: папка снимков экрана, клавиши оверлея и снимков, пути поиска эффектов и текстур, отключённые аддоны. Значение, которое уже есть в файле игры, сохраняется, если для «Существующих конфигов» игры не выбрано «Применять настройки приложения». Разделы аддонов (RenoDX, Lecram, Uplift) здесь игнорируются. Удаление возвращает исходный ReShade.ini игры.</value>
   </data>
   <data name="Optional_ReShade_add_ons_from_crosire" xml:space="preserve">
     <value>Необязательные аддоны ReShade из публичного списка crosire, устанавливаемые для всех игр или для одной.</value>
   </data>
   <data name="The_add_ons_from_crosire_s" xml:space="preserve">
-    <value>Аддоны из публичного списка crosire (снимки экрана, захват, shader toggler, ввод и другие). Отметьте нужные в настройках — для всех игр — или на вкладке «Аддоны и шейдеры» игры — только для неё; игра следует настройкам («Авто»), пока вы там что-то не отметите, а «Сбросить на авто» возвращает назад. «Применить» копирует аддоны в папку, из которой ReShade загружает аддоны (AddonPath в разделе [ADDON] ReShade.ini игры, иначе папка установки): файлы .addon64 для 64-битных игр, .addon32 для 32-битных. Разрядность берётся из exe игры; если она неверна, выберите другую там. Каждая загрузка сверяется с SHA-256 из каталога до распаковки, и всё размещённое записывается, поэтому «Удалить» убирает ровно это и возвращает ваш файл, который было заменено. Аддоны, которыми это приложение управляет отдельно (RenoDX, Display Commander, ReLimiter, Deep Fried Chicken, Lecram, Uplift, DLSS5 Feeder), перечислены, но отсюда не устанавливаются. Файл, изменённый вами после установки, при удалении не трогается. Игры с античитом никогда не затрагиваются. Каталог сообщает, зеркалируется ли копия в репозитории каталога или закреплена за собственным файлом автора, и под какой лицензией.</value>
+    <value>Аддоны из публичного списка crosire (снимки экрана, захват, shader toggler, ввод и другие). Отметьте нужные в настройках — для всех игр — или на вкладке «Аддоны и шейдеры» игры — только для неё; игра следует настройкам («Авто»), пока вы там что-то не отметите, а «Сбросить на авто» возвращает назад. «Применить» копирует аддоны в папку, из которой ReShade загружает аддоны (AddonPath в разделе [ADDON] ReShade.ini игры, иначе папка установки): файлы .addon64 для 64-битных игр, .addon32 для 32-битных. Разрядность берётся из exe игры; если она неверна, выберите другую там. Каждая загрузка сверяется с SHA-256 из каталога до распаковки, и всё размещённое записывается, поэтому «Удалить» убирает ровно это и возвращает ваш файл, который был заменён. Аддоны, которыми это приложение управляет отдельно (RenoDX, Display Commander, ReLimiter, Deep Fried Chicken, Lecram, Uplift, DLSS5 Feeder), перечислены, но отсюда не устанавливаются. Файл, изменённый вами после установки, при удалении не затрагивается. Игры с античитом никогда не затрагиваются. Каталог сообщает, зеркалируется ли копия в репозитории каталога или закреплена за собственным файлом автора, и под какой лицензией.</value>
   </data>
   <data name="Shader_packs_2" xml:space="preserve">
     <value>Наборы шейдеров</value>
@@ -2825,7 +2825,7 @@
     <value>Коллекции эффектов ReShade, устанавливаемые для всех игр или для одной.</value>
   </data>
   <data name="Collections_of_ReShade_effects_pinned_to" xml:space="preserve">
-    <value>Коллекции эффектов ReShade, закреплённые за выпуском или коммитом и хэшируемые в каталоге. Основные шейдеры HDR (Lilium, PumboAutoHDR, RenoFX) отмечены, пока вы не выберете иначе («Авто»); остальные — по желанию. Игра следует настройкам, пока у неё нет собственного выбора; «Сбросить на авто» возвращает назад. «Применить» кладёт отмеченные наборы в собственную папку этого приложения reshade-shaders с файлом-маркером и добавляет её в EffectSearchPaths и TextureSearchPaths в ReShade.ini игры. Уже имеющаяся у вас папка reshade-shaders никогда не меняется: наборы попадают в reshade-shaders-managed рядом, и ищется в обеих. Каждый файл записывается, поэтому «Удалить» стирает ровно то, что было размещено. Где у двух наборов одинаковый файл, побеждает первый, а отличающаяся копия отмечается в отчёте. Исполняемые и скрытые файлы из наборов никогда не размещаются. Значение этих ключей ReShade.ini, заданное вами в настройках ReShade для игры, побеждает и не перезаписывается.</value>
+    <value>Коллекции эффектов ReShade, закреплённые за релизом или коммитом и хэшируемые в каталоге. Основные шейдеры HDR (Lilium, PumboAutoHDR, RenoFX) отмечены, пока вы не выберете иначе («Авто»); остальные — по желанию. Игра следует настройкам, пока у неё нет собственного выбора; «Сбросить на авто» возвращает назад. «Применить» кладёт отмеченные наборы в собственную папку этого приложения reshade-shaders с файлом-маркером и добавляет её в EffectSearchPaths и TextureSearchPaths в ReShade.ini игры. Уже имеющаяся у вас папка reshade-shaders никогда не меняется: наборы попадают в reshade-shaders-managed рядом, и поиск идёт в обеих. Каждый файл записывается, поэтому «Удалить» стирает ровно то, что было размещено. Где у двух наборов одинаковый файл, побеждает первый, а отличающаяся копия отмечается в отчёте. Исполняемые и скрытые файлы из наборов никогда не размещаются. Значение этих ключей ReShade.ini, заданное вами в настройках ReShade для игры, побеждает и не перезаписывается.</value>
   </data>
   <data name="Presets_2" xml:space="preserve">
     <value>Пресеты</value>
@@ -2834,7 +2834,7 @@
     <value>Пресеты ReShade, которые вы импортируете и применяете к игре.</value>
   </data>
   <data name="A_ReShade_preset_is_an_ini" xml:space="preserve">
-    <value>Пресет ReShade — это .ini со строкой Techniques=, где эффекты названы как Name@File.fx. Импортируйте его в настройках; он хранится в библиотеке пресетов. Выбор его для игры и применение копирует его в папку reshade-presets игры и задаёт PresetPath в ReShade.ini игры; удаление возвращает прежний PresetPath. Страница игры перечисляет файлы эффектов, нужные пресету, которых у игры нет, и наборы, где они лежат; «Добавить нужные ему наборы» отмечает и устанавливает их. Эффект, которого нет ни в одном наборе, называется, чтобы вы могли добавить его сами. PresetPath, заданный в настройках ReShade для игры, побеждает.</value>
+    <value>Пресет ReShade — это .ini со строкой Techniques=, где эффекты названы как Name@File.fx. Импортируйте его в настройках; он хранится в библиотеке пресетов. Выбор его для игры и применение копирует его в папку reshade-presets игры и задаёт PresetPath в ReShade.ini игры; удаление возвращает прежний PresetPath. Страница игры перечисляет файлы эффектов, нужные пресету, которых у игры нет, и наборы, где они лежат; «Добавить нужные наборы» отмечает и устанавливает их. Эффект, которого нет ни в одном наборе, называется, чтобы вы могли добавить его сами. PresetPath, заданный в настройках ReShade для игры, побеждает.</value>
   </data>
   <data name="Your_own_add_ons_and_shaders" xml:space="preserve">
     <value>Ваши собственные аддоны и шейдеры</value>
@@ -2912,16 +2912,16 @@
     <value>Моды для отдельных игр, дающие игре настоящий HDR-вывод; устанавливаются только при нажатии «Установить».</value>
   </data>
   <data name="Luma_github_com_Filoppi_Luma_Framework" xml:space="preserve">
-    <value>Luma (github.com/Filoppi/Luma-Framework) — фреймворк модов для отдельных игр, которые переделывают рендеринг игры, чтобы дать ей настоящий HDR-вывод, а для некоторых игр — DLSS или другие апскейлеры. Каждый мод — это аддон ReShade плюс папка шейдеров Luma. Раздел на вкладке «Установка» игры говорит, какой мод получает игра и почему. Мод выбирается, только когда его название совпадает с названием игры (без учёта регистра, пробелов и знаков препинания); частичного совпадения нет. Игры из общей таблицы Unreal на вики получают общий мод Luma for Unreal Engine (DirectX 11, 64-бит). Ничего не устанавливается, пока вы не нажмёте «Установить». Установка распаковывает zip мода: аддон кладётся рядом с ReShade (или в папку AddonPath, если она задана в ReShade.ini), а папка Luma — рядом с exe игры. Собственные dll ReShade, ReShade.ini и nvngx_dlss.dll из zip не копируются, потому что ReShade и DLSS ведёт это приложение. Игра без ReShade получает его первым, так же, как это делает раздел ReShade. HDR-вывод: «Авто» ничего не записывает (Luma задаёт его по дисплею при первом запуске); «Вкл.» или «Выкл.» записывают EnableHDR и DisplayMode в раздел [Luma] ReShade.ini. Для игр на Unreal перечислены строки Engine.ini и аргумент запуска (-dx11) из вики; строки записываются за вас, а аргумент запуска нужно вписать в параметры запуска игры (используйте кнопку «Копировать»). Некоторым модам нужен ещё dgVoodoo2. Это бесплатная программа, которую нельзя распространять, поэтому приложение её не скачивает: раздел перечисляет версии и строки установки из вики и даёт ссылку на страницу выпусков dgVoodoo2. Luma и HDR-мод RenoDX оба переделывают HDR-вывод и не складываются: установка второго просит подтверждения, предупреждение остаётся на странице игры, а «Обновить всё» пропускает пару, пока вы один раз не подтвердите. Игры с античитом ничего не получают. Другой мод можно выбрать вручную (поле поиска сокращает список) или импортировать собственный zip Luma, который устанавливается как есть. Каждая загрузка сверяется с SHA-256 из каталога; zip — это собственные файлы автора, а не копии.</value>
+    <value>Luma (github.com/Filoppi/Luma-Framework) — фреймворк модов для отдельных игр, которые переделывают рендеринг игры, чтобы дать ей настоящий HDR-вывод, а для некоторых игр — DLSS или другие апскейлеры. Каждый мод — это аддон ReShade плюс папка шейдеров Luma. Раздел на вкладке «Установка» игры говорит, какой мод получает игра и почему. Мод выбирается, только когда его название совпадает с названием игры (без учёта регистра, пробелов и знаков препинания); частичного совпадения нет. Игры из общей таблицы Unreal на вики получают общий мод Luma for Unreal Engine (DirectX 11, 64-бит). Ничего не устанавливается, пока вы не нажмёте «Установить». Установка распаковывает zip мода: аддон кладётся рядом с ReShade (или в папку AddonPath, если она задана в ReShade.ini), а папка Luma — рядом с exe игры. Собственные dll ReShade, ReShade.ini и nvngx_dlss.dll из zip не копируются, потому что ReShade и DLSS ведёт это приложение. Игра без ReShade получает его первым, так же, как это делает раздел ReShade. HDR-вывод: «Авто» ничего не записывает (Luma задаёт его по дисплею при первом запуске); «Вкл.» или «Выкл.» записывают EnableHDR и DisplayMode в раздел [Luma] ReShade.ini. Для игр на Unreal перечислены строки Engine.ini и аргумент запуска (-dx11) из вики; строки записываются за вас, а аргумент запуска нужно вписать в параметры запуска игры (используйте кнопку «Копировать»). Некоторым модам нужен ещё dgVoodoo2. Это бесплатная программа, которую нельзя распространять, поэтому приложение её не скачивает: раздел перечисляет версии и строки установки из вики и даёт ссылку на страницу релизов dgVoodoo2. Luma и HDR-мод RenoDX оба переделывают HDR-вывод и несовместимы: установка второго просит подтверждения, предупреждение остаётся на странице игры, а «Обновить всё» пропускает пару, пока вы один раз не подтвердите. Игры с античитом ничего не получают. Другой мод можно выбрать вручную (поле поиска сокращает список) или импортировать собственный zip Luma, который устанавливается как есть. Каждая загрузка сверяется с SHA-256 из каталога; zip — это собственные файлы автора, а не копии.</value>
   </data>
   <data name="HSF_preview_2" xml:space="preserve">
-    <value>HSF (предварительно)</value>
+    <value>HSF (превью)</value>
   </data>
   <data name="Capt_Hunter_s_frame_generation_add" xml:space="preserve">
     <value>Аддон генерации кадров от Capt-Hunter для игр без неё; только импорт, устанавливается при нажатии «Установить».</value>
   </data>
   <data name="HSF_Capt_Hunter_s_universal_frame" xml:space="preserve">
-    <value>HSF (универсальная генерация кадров от Capt-Hunter) — аддон ReShade, который подаёт NVIDIA DLSS Frame Generation в игры, где её нет, в играх на DirectX 9, 11 и 12. Это предварительная сборка. Лицензия закрытая, только по приглашениям: приложение никогда её не скачивает и не распространяет. Импортируйте выданный вам выпуск в «Настройки → Локальные компоненты» («Импорт…» для .zip, «Папка…» для распакованной папки); приложение копирует файлы как есть и называет сборку по версии в имени zip или папки. Для установки нужен ReShade 6.8 с поддержкой аддонов в игре (приложение сначала ставит его, если его нет, но не рядом с OptiScaler). Оно кладёт hsf.addon64 (64-битная игра) или hsf.addon32 (32-битная игра) к остальным аддонам, папку HSF_streamline рядом с exe (32-битным играм она тоже нужна) и папку reshade-shaders выпуска (в неё добавляется HSF.fx). Если разрядность игры неизвестна, приложение кладёт только 64-битный аддон. HSF.ini не нужен. Всё размещённое записывается, заменённые файлы сохраняются в резервную копию, а «Удалить» возвращает их. Что требуется: карта RTX 40 или новее (RTX 20 и 30 работают через аддон MFG Unlock, который вы устанавливаете); безрамочный или оконный режим, не эксклюзивный полноэкранный; а для игр на DirectX 9/11 и игр на DirectX 12 без DLSS — источник потока, который вы добавляете сами: GITC Uplift (приложение его устанавливает), iMMERSE LaunchPad или LumeniteFX Kernel. Играм на DirectX 12 нужен один перезапуск из меню HSF. Никогда не используйте HSF в онлайн-играх и играх с античитом: приложение отказывается устанавливать его там. Советник по способам перечисляет его для игр без собственной генерации кадров после импорта выпуска; сам по себе он никогда не выбирается.</value>
+    <value>HSF (универсальная генерация кадров от Capt-Hunter) — аддон ReShade, который подаёт NVIDIA DLSS Frame Generation в игры, где её нет, в играх на DirectX 9, 11 и 12. Это предварительная сборка. Лицензия закрытая, только по приглашениям: приложение никогда её не скачивает и не распространяет. Импортируйте полученный вами релиз в «Настройки → Локальные компоненты» («Импорт…» для .zip, «Папка…» для распакованной папки); приложение копирует файлы как есть и называет сборку по версии в имени zip или папки. Для установки нужен ReShade 6.8 с поддержкой аддонов в игре (приложение сначала ставит его, если его нет, но не рядом с OptiScaler). Оно кладёт hsf.addon64 (64-битная игра) или hsf.addon32 (32-битная игра) к остальным аддонам, папку HSF_streamline рядом с exe (32-битным играм она тоже нужна) и папку reshade-shaders из релиза (в неё добавляется HSF.fx). Если разрядность игры неизвестна, приложение кладёт только 64-битный аддон. HSF.ini не нужен. Всё размещённое записывается, заменённые файлы сохраняются в резервную копию, а «Удалить» возвращает их. Что требуется: карта RTX 40 или новее (RTX 20 и 30 работают через аддон MFG Unlock, который вы устанавливаете); безрамочный или оконный режим, не эксклюзивный полноэкранный; а для игр на DirectX 9/11 и игр на DirectX 12 без DLSS — источник оптического потока, который вы добавляете сами: GITC Uplift (приложение его устанавливает), iMMERSE LaunchPad или LumeniteFX Kernel. Играм на DirectX 12 нужен один перезапуск из меню HSF. Никогда не используйте HSF в онлайн-играх и играх с античитом: приложение отказывается устанавливать его там. Советник по способам перечисляет его для игр без собственной генерации кадров после импорта релиза; сам по себе он никогда не выбирается.</value>
   </data>
   <data name="ReShade_add_ons_that_give_a" xml:space="preserve">
     <value>Аддоны ReShade, дающие игре настоящий HDR-вывод; приложение выбирает один для каждой игры.</value>
@@ -2945,7 +2945,7 @@
     <value>Скачивает более новые сборки аддона DLSS от ShortFuse из каталога во время проверок обновлений.</value>
   </data>
   <data name="The_catalog_lists_ShortFuse_s_RenoDX" xml:space="preserve">
-    <value>Каталог перечисляет аддон RenoDX DLSS от ShortFuse с SHA-256 для каждой сборки. При включении каждая проверка обновлений скачивает более новую сборку, проверяет хэш, убеждается, что файл — это аддон, и добавляет её в библиотеку ShortFuse; более новая сборка становится сборкой по умолчанию, как при импорте. Пять новейших сборок каталога, которых нет в библиотеке, появляются в списках выбора сборок (настройки и каждая игра) с пометкой «скачать» в одном списке с сборками библиотеки, новейшие первыми: выбор одной скачивает её тогда, с теми же проверками, и использует только для этого выбора. Это работает и при выключенном переключателе и не требует проверки обновлений. Сборка, не прошедшая проверку хэша, выбрасывается. Проверки без сети ничего не меняют. Игры сохраняют имеющуюся сборку, пока вы их не обновите. Выключите, чтобы управлять библиотекой вручную: импорт файла в «Локальных компонентах» работает в обоих случаях. Загрузка NR runtime — отдельный переключатель.</value>
+    <value>Каталог перечисляет аддон RenoDX DLSS от ShortFuse с SHA-256 для каждой сборки. При включении каждая проверка обновлений скачивает более новую сборку, проверяет хэш, убеждается, что файл — это аддон, и добавляет её в библиотеку ShortFuse; более новая сборка становится сборкой по умолчанию, как при импорте. Пять новейших сборок каталога, которых нет в библиотеке, появляются в списках выбора сборок (настройки и каждая игра) с пометкой «скачать» в одном списке со сборками библиотеки, новейшие первыми: выбор одной сразу скачивает её, с теми же проверками, и использует только для этого выбора. Это работает и при выключенном переключателе и не требует проверки обновлений. Сборка, не прошедшая проверку хэша, удаляется. Проверки без сети ничего не меняют. Игры сохраняют имеющуюся сборку, пока вы их не обновите. Выключите, чтобы управлять библиотекой вручную: импорт файла в «Локальных компонентах» работает в обоих случаях. Загрузка NR runtime — отдельный переключатель.</value>
   </data>
   <data name="Frame_limit_2" xml:space="preserve">
     <value>Ограничение кадров</value>
@@ -2978,7 +2978,7 @@
     <value>Переводит Direct3D 8–11 в Vulkan с помощью заменяющих dll; сохраняется в резервную копию и восстанавливается при удалении.</value>
   </data>
   <data name="DXVK_zlib_licence_github_com_doitsujin" xml:space="preserve">
-    <value>DXVK (лицензия zlib, github.com/doitsujin/dxvk) переводит Direct3D 8, 9, 10 и 11 в Vulkan с помощью dll, заменяющих собственные dll игры: d3d8.dll для DirectX 8, d3d9.dll для 9, d3d10core.dll и dxgi.dll для 10, d3d11.dll и dxgi.dll для 11, из папки x32 для 32-битных игр и x64 для 64-битных. Для игр на DirectX 12, Vulkan или OpenGL он ничего не делает. Три канала: Stable (выпуски doitsujin/dxvk), Development (новейшая успешная сборка master из его CI, загружаемая через nightly.link) и Lilium HDR (EndlesslyFlowering/dxvk — форк, умеющий повышать рендер-таргеты и цепочку обмена для HDR-вывода). Каждая загрузка сверяется с SHA-256, который публикует для неё GitHub; без контрольной суммы не устанавливается. «Авто» следует новейшему выпуску Stable; выберите новейшую сборку канала или одну сборку для игры либо импортируйте имеющийся у вас выпуск (.tar.gz, .zip, .7z или папку). Всё, что уже лежит под этими именами, сохраняется в резервную копию и возвращается при удалении DXVK. Dll, принадлежащая другому моду (ReShade, OptiScaler), сначала показывается как предупреждение. ReShade делит игру, переходя на свой слой Vulkan (один запрос прав администратора, чтобы один раз установить слой), потому что DXVK нужны имена d3d9.dll / dxgi.dll. Игры с античитом получают предупреждение, и DXVK для них никогда не выбирается автоматически. Он также записывает dxvk.conf рядом с exe: dxgi.enableHDR = True, dxvk.allowFse = False, dxvk.latencySleep = Auto и d3d9.dpiAware = True (всё из собственного dxvk.conf DXVK), где в файле нет собственного значения. Ваши значения всегда остаются.</value>
+    <value>DXVK (лицензия zlib, github.com/doitsujin/dxvk) переводит Direct3D 8, 9, 10 и 11 в Vulkan с помощью dll, заменяющих собственные dll игры: d3d8.dll для DirectX 8, d3d9.dll для 9, d3d10core.dll и dxgi.dll для 10, d3d11.dll и dxgi.dll для 11, из папки x32 для 32-битных игр и x64 для 64-битных. Для игр на DirectX 12, Vulkan или OpenGL он ничего не делает. Три канала: Stable (релизы doitsujin/dxvk), Development (новейшая успешная сборка master из его CI, загружаемая через nightly.link) и Lilium HDR (EndlesslyFlowering/dxvk — форк, умеющий повышать рендер-таргеты и цепочку обмена для HDR-вывода). Каждая загрузка сверяется с SHA-256, который публикует для неё GitHub; без контрольной суммы не устанавливается. «Авто» следует новейшему релизу Stable; выберите новейшую сборку канала или одну сборку для игры либо импортируйте имеющийся у вас релиз (.tar.gz, .zip, .7z или папку). Всё, что уже лежит под этими именами, сохраняется в резервную копию и возвращается при удалении DXVK. Dll, принадлежащая другому моду (ReShade, OptiScaler), сначала показывается как предупреждение. ReShade работает в этой игре вместе с DXVK, переходя на свой слой Vulkan (один запрос прав администратора, чтобы один раз установить слой), потому что DXVK нужны имена d3d9.dll / dxgi.dll. Игры с античитом получают предупреждение, и DXVK для них никогда не выбирается автоматически. Он также записывает dxvk.conf рядом с exe: dxgi.enableHDR = True, dxvk.allowFse = False и d3d9.dpiAware = True (всё из собственного dxvk.conf DXVK), а также dxvk.latencySleep = Auto для форка Lilium, импортированных сборок и стабильных сборок до 3.2 (в 3.2 этот ключ убрали), где в файле нет собственного значения. Ваши значения всегда остаются.</value>
   </data>
   <data name="Lilium_HDR_presets" xml:space="preserve">
     <value>Пресеты Lilium HDR</value>
@@ -2987,13 +2987,13 @@
     <value>Пресеты для форка DXVK от Lilium, повышающие рендер-таргеты для HDR-вывода.</value>
   </data>
   <data name="The_Lilium_fork_adds_options_to" xml:space="preserve">
-    <value>Форк Lilium добавляет в dxvk.conf параметры, повышающие рендер-таргеты, задний буфер и цепочку обмена (описаны в его HDR-mod.md). Уровни — это группировка файлов пресетов, которые автор поставляет с каждым выпуском: Safest лишь переключает цепочку обмена на 16-битный float и цветовое пространство scRGB; каждый следующий уровень повышает больше буферов игры, с большей вероятностью неверных цветов или вылетов. Начните с варианта по умолчанию и спускайтесь по списку, только если игра выглядит неправильно. Пресеты D3D9 (используются и для Direct3D 8) задают ключи d3d9.*; Direct3D 10 и 11 используют ключи d3d11.*, которые, по словам форка, работают для обоих. Пресеты автора D3D9 «Unsafer» и «Even unsafer» также задают upgrade_RGBA16_UNORM в rgba16_unorm — значение, которое README не называет поддерживаемым (в нём перечислены rgba16_sfloat и rgba32_sfloat). В примере d3d11 с бэндингом в README формат записан как «rgba10_unorm», что похоже на опечатку, поэтому здесь не используется. Для вывода нужен включённый HDR Windows, а цветам нужна дальнейшая обработка, чтобы выглядеть правильно (автор указывает на свои HDR-шейдеры ReShade). Параметры асинхронных шейдеров (dxvk.enableAsync, dxvk.gplAsyncCache) отсутствуют в dxvk.conf DXVK и форка; они относятся к отдельным сборкам gplasync, которых это приложение не предлагает, поэтому никогда их не записывает. На NVIDIA приложение также задаёт для игры два значения профиля драйвера (метод present Vulkan/OpenGL: поверх цепочки обмена DXGI; и флаг, который Profile Inspector называет «Treat DXVK as Native», 0x000802A5). Идентификаторы и названия значений сверены с nvidiaProfileInspector; что сборке Lilium они нужны, в собственной документации форка не сказано, поэтому флажок позволяет это отключить. При удалении DXVK они возвращаются к тому, что хранил профиль раньше.</value>
+    <value>Форк Lilium добавляет в dxvk.conf параметры, повышающие рендер-таргеты, задний буфер и цепочку обмена (описаны в его HDR-mod.md). Уровни — это группировка файлов пресетов, которые автор поставляет с каждым релизом: Safest лишь переключает цепочку обмена на 16-битный float и цветовое пространство scRGB; каждый следующий уровень повышает больше буферов игры, с большей вероятностью неверных цветов или вылетов. Начните с варианта по умолчанию и спускайтесь по списку, только если игра выглядит неправильно. Пресеты D3D9 (используются и для Direct3D 8) задают ключи d3d9.*; Direct3D 10 и 11 используют ключи d3d11.*, которые, по словам форка, работают для обоих. Пресеты автора D3D9 «Unsafer» и «Even unsafer» также задают upgrade_RGBA16_UNORM в rgba16_unorm — значение, которое README не называет поддерживаемым (в нём перечислены rgba16_sfloat и rgba32_sfloat). В примере d3d11 с бэндингом в README формат записан как «rgba10_unorm», что похоже на опечатку, поэтому здесь не используется. Для вывода нужен включённый HDR Windows, а цветам нужна дальнейшая обработка, чтобы выглядеть правильно (автор указывает на свои HDR-шейдеры ReShade). Параметры асинхронных шейдеров (dxvk.enableAsync, dxvk.gplAsyncCache) отсутствуют в dxvk.conf DXVK и форка; они относятся к отдельным сборкам gplasync, которых это приложение не предлагает, поэтому никогда их не записывает. На NVIDIA приложение также задаёт для игры два значения профиля драйвера (метод представления Vulkan/OpenGL: поверх цепочки обмена DXGI; и флаг, который Profile Inspector называет «Treat DXVK as Native», 0x000802A5). Идентификаторы и названия значений сверены с nvidiaProfileInspector; что сборке Lilium они нужны, в собственной документации форка не сказано, поэтому флажок позволяет это отключить. При удалении DXVK они возвращаются к тому, что хранил профиль раньше.</value>
   </data>
   <data name="Your_own_key_value_lines_for_2" xml:space="preserve">
     <value>Ваши собственные строки ключ = значение для dxvk.conf; они имеют приоритет над значениями приложения.</value>
   </data>
   <data name="Your_own_lines_for_dxvk_conf" xml:space="preserve">
-    <value>Ваши собственные строки для dxvk.conf, по одной строке ключ = значение; строки, начинающиеся с #, игнорируются, а в dxvk.conf нет заголовков [Раздел]. Они записываются после того, что пишет это приложение, поэтому ваше значение побеждает, и они возвращаются при удалении DXVK. Ключ, который вы позже измените в файле, не перезаписывается обновлением, только нажатием «Применить». Ключи, которые знает DXVK, перечислены в его собственном dxvk.conf.</value>
+    <value>Ваши собственные строки для dxvk.conf, по одной строке ключ = значение; строки, начинающиеся с #, игнорируются, а в dxvk.conf нет заголовков [Раздел]. Они записываются после того, что пишет это приложение, поэтому ваше значение побеждает, и откатываются при удалении DXVK. Ключ, который вы позже измените в файле, не перезаписывается обновлением, только нажатием «Применить». Ключи, которые знает DXVK, перечислены в его собственном dxvk.conf.</value>
   </data>
   <data name="No_help_topic_for_this_component" xml:space="preserve">
     <value>Для этого компонента нет раздела справки</value>
@@ -3008,19 +3008,19 @@
     <value>Оставьте «Последняя» глобально. Закрепляйте версию для игры, только когда новый DLSS там выглядит хуже (шлейфы, мерцание), либо для Dynamic MFG закрепите 310.9.1 или 310.9.16 вместе с заменой Streamline.</value>
   </data>
   <data name="The_newest_F5_release_pick_an" xml:space="preserve">
-    <value>Новейший выпуск F5; выбирайте для игры более старую сборку F5, только если новейшая там ведёт себя неправильно.</value>
+    <value>Новейший релиз F5; выбирайте для игры более старую сборку F5, только если новейшая там ведёт себя неправильно.</value>
   </data>
   <data name="On_unless_you_only_want_the" xml:space="preserve">
-    <value>Вкл., если только вы не хотите получать лишь выпуски, которые их авторы помечают как стабильные.</value>
+    <value>Вкл., если только вы не хотите получать лишь релизы, которые их авторы помечают как стабильные.</value>
   </data>
   <data name="Only_turn_on_for_games_where" xml:space="preserve">
     <value>Включайте только для игр, где вам нужен Dynamic MFG, а игра поставляет более старый Streamline (список файлов DLSS показывает версию SL). Если после этого FG пропала или игра вылетает, используйте «Восстановить DLSS» для этой игры.</value>
   </data>
   <data name="Leave_on_It_only_adds_a" xml:space="preserve">
-    <value>Оставьте включённым. Оно лишь добавляет файл в игры, где его нет, а «Удалить» убирает его обратно.</value>
+    <value>Оставьте включённым. Параметр лишь добавляет файл в игры, где его нет, а «Удалить» убирает его обратно.</value>
   </data>
   <data name="Keep_game_settings_for_everyday_use" xml:space="preserve">
-    <value>«Сохранять настройки игры» — для повседневного использования: обновления никогда не отменяют настройки, сделанные вами в игре. «Применять настройки приложения» — один раз, после того как вы что-то изменили здесь и хотите это везде, затем переключитесь обратно. «Новый конфиг» — когда конфиг мода запутался или новый выпуск сильно изменился.</value>
+    <value>«Сохранять настройки игры» — для повседневного использования: обновления никогда не отменяют настройки, сделанные вами в игре. «Применять настройки приложения» — один раз, после того как вы что-то изменили здесь и хотите это везде, затем переключитесь обратно. «Новый конфиг» — когда в конфиге мода накопился мусор или новый релиз сильно изменился.</value>
   </data>
   <data name="The_NR_runtime_is_downloaded_automatically_2" xml:space="preserve">
     <value>NR runtime скачивается автоматически; импортируйте любой другой nvngx_dlssnr.dll, чтобы сохранить и его в локальной библиотеке. Выберите значение по умолчанию здесь или версию для игры, затем нажмите «Использовать этот runtime сейчас». «Вернуть прежний runtime» возвращает предыдущий файл. У аддонов ShortFuse и Lecram тоже есть библиотека: скачанные и импортированные сборки остаются все (аддон Lecram только импортируется), выберите значение по умолчанию и называйте сборки сами.</value>
@@ -3032,7 +3032,7 @@
     <value>Вкл., если только вы не новичок в ReShade.</value>
   </data>
   <data name="Off_while_you_set_up_effects" xml:space="preserve">
-    <value>Выкл. пока настраиваете эффекты, вкл. для игры. Если есть только аддоны (RenoDX, MFG Unlock) и нет эффектов, разницы нет.</value>
+    <value>Выкл., пока настраиваете эффекты, вкл. для игры. Если есть только аддоны (RenoDX, MFG Unlock) и нет эффектов, разницы нет.</value>
   </data>
   <data name="Off_if_you_use_OptiScaler_s" xml:space="preserve">
     <value>Выкл., если вы используете оверлей OptiScaler или NVIDIA; вкл. для быстрого счётчика.</value>
@@ -3059,7 +3059,7 @@
     <value>«Предпочитать локальные файлы», когда вы используете закреплённую версию DLSS или замену Streamline, иначе NVIDIA может молча их заменить. В остальных случаях «Настройка игры».</value>
   </data>
   <data name="Native_until_you_see_HUD_smearing" xml:space="preserve">
-    <value>«Нативно», пока не увидите размазывание HUD или неверные цвета при FG в HDR, затем «Композиция интерфейса», затем «Авто-защита + интерфейс», затем «Запасной вариант итогового цвета».</value>
+    <value>«Нативно», пока не увидите размазывание HUD или неверные цвета при FG в HDR, затем «Композиция интерфейса», затем «Автозащита + интерфейс», затем «Запасной вариант итогового цвета».</value>
   </data>
   <data name="Off_unless_the_cost_of_running" xml:space="preserve">
     <value>Выкл., если только стоимость работы в разрешении вывода не слишком высока.</value>
@@ -3092,7 +3092,7 @@
     <value>1. Тяжелее на RTX 20/30.</value>
   </data>
   <data name="Leave_on_the_add_on_default" xml:space="preserve">
-    <value>Сначала оставьте значение аддона по умолчанию, затем снизьте tone, если изображение выглядит «пересвеченным заново».</value>
+    <value>Сначала оставьте значение аддона по умолчанию, затем снизьте tone, если освещение выглядит неестественно изменённым.</value>
   </data>
   <data name="Add_on_default_Optional" xml:space="preserve">
     <value>Значение аддона по умолчанию (Optional).</value>
@@ -3140,7 +3140,7 @@
     <value>1.0; снижайте, чтобы сэкономить FPS, если готовы к более мягкому изображению.</value>
   </data>
   <data name="Add_on_default_Changing_it_recreates" xml:space="preserve">
-    <value>Значение аддона по умолчанию. Изменение пересоздаёт NR, что вызывает короткий подвис в игре.</value>
+    <value>Значение аддона по умолчанию. Изменение пересоздаёт NR, что вызывает кратковременное подвисание в игре.</value>
   </data>
   <data name="Add_on_default_Try_New_preset" xml:space="preserve">
     <value>Значение аддона по умолчанию. Попробуйте New (пресет 2) на дополнительном проходе, чтобы сравнить стек смешанных моделей; это пересоздаёт NR.</value>
@@ -3152,7 +3152,7 @@
     <value>Full. Reduced или Minimal — только если не хватает видеопамяти.</value>
   </data>
   <data name="Add_on_default_alone_the_app" xml:space="preserve">
-    <value>Только значение аддона по умолчанию; рядом с аддоном ShortFuse приложение само задаёт observe.</value>
+    <value>Значение аддона по умолчанию при работе в одиночку; рядом с аддоном ShortFuse приложение само задаёт observe.</value>
   </data>
   <data name="Add_on_default_With_a_Streamline" xml:space="preserve">
     <value>Значение аддона по умолчанию. Для игры со Streamline и включённым DLSS задайте 1; если игра вылетает при запуске, задайте 2.</value>
@@ -3185,10 +3185,10 @@
     <value>Значение аддона по умолчанию. scRGB — только если HDR выглядит неправильно с генерацией кадров NR в v13.4; v14 это игнорирует.</value>
   </data>
   <data name="Add_on_default_Off_Balanced_for" xml:space="preserve">
-    <value>Значение аддона по умолчанию (Off). Balanced — для SDR-игры на HDR-дисплее, если вы иначе использовали бы RTX HDR; Bright, если Balanced выглядит плоско.</value>
+    <value>Значение аддона по умолчанию (Выкл.). Balanced — для SDR-игры на HDR-дисплее, если вы иначе использовали бы RTX HDR; Bright, если Balanced выглядит плоско.</value>
   </data>
   <data name="Add_on_default_Off_On_only" xml:space="preserve">
-    <value>Значение аддона по умолчанию (Off). On — только для игры, которая вылетает или ведёт себя неправильно с NR, чтобы проверить, не вызвано ли это одним из дополнений NR.</value>
+    <value>Значение аддона по умолчанию (Выкл.). «Вкл.» — только для игры, которая вылетает или ведёт себя неправильно с NR, чтобы проверить, не вызвано ли это одной из надстроек NR.</value>
   </data>
   <data name="100_on_fast_cards_75_or" xml:space="preserve">
     <value>100% на быстрых картах; 75% или 50%, чтобы сэкономить FPS.</value>
@@ -3230,7 +3230,7 @@
     <value>Standard. Natural — если результат выглядит переобработанным, Cinematic — для стилизованного вида.</value>
   </data>
   <data name="A_good_start_is_local_structure" xml:space="preserve">
-    <value>Хорошее начало — local structure 0.7, local tone 0.25, skin 0.5: детали без сильного изменения освещения игры. Сначала снизьте local tone, если изображение выглядит «пересвеченным заново»; снизьте skin structure, если лица выглядят постаревшими.</value>
+    <value>Хорошее начало — local structure 0.7, local tone 0.25, skin 0.5: детали без сильного изменения освещения игры. Сначала снизьте local tone, если освещение выглядит неестественно изменённым; снизьте skin structure, если лица выглядят постаревшими.</value>
   </data>
   <data name="Leave_on_stand_aside_Try_own" xml:space="preserve">
     <value>Оставьте «уступить». Пробуйте «своя модель» в игре, где виден второй 3D-вид (превью персонажа), если там нет NR; это стоит видеопамяти.</value>
@@ -3254,7 +3254,7 @@
     <value>Оставьте как есть. Переключайте на «всё», только если частота кадров всё ещё падает при заполненной видеопамяти; «выкл.» — только для сравнения.</value>
   </data>
   <data name="Leave_all_four_on_their_defaults" xml:space="preserve">
-    <value>Оставьте все четыре по умолчанию. Выключите параметр разрывов, если игра на Vulkan рвёт картинку при выключенной V-Sync, а вы предпочитаете без разрывов. «Измерение переворотов» — только на карте RTX 50 и для сравнения.</value>
+    <value>Оставьте все четыре по умолчанию. Выключите параметр разрывов, если игра на Vulkan рвёт картинку при выключенной V-Sync, а вы предпочитаете без разрывов. Flip Metering — только на карте RTX 50 и для сравнения.</value>
   </data>
   <data name="Leave_it_on_Turn_it_off" xml:space="preserve">
     <value>Оставьте включённым. Выключайте, только если игра на Unreal Engine с плагином XeSS ведёт себя неправильно, когда выбран XeSS.</value>
@@ -3266,7 +3266,7 @@
     <value>SDR-игры: оставьте, к ним не применяется. HDR-игры: Hybrid composed — безопасное значение по умолчанию; Neutwo composed, если блики выглядят тусклыми; режимы replace — только если composed выглядит слишком слабым.</value>
   </data>
   <data name="Auto_HDR_exposure_for_HDR_games" xml:space="preserve">
-    <value>«Авто» — HDR-экспозиция для HDR-игр; «Экспозиция игры», если игра надёжно сообщает экспозицию апскейлеру (меньше скачков яркости); «Вручную» — запасной вариант.</value>
+    <value>«Автоматическая HDR-экспозиция» для HDR-игр; «Экспозиция игры», если игра надёжно сообщает экспозицию апскейлеру (меньше скачков яркости); «Вручную» — запасной вариант.</value>
   </data>
   <data name="1_0_Lower_0_75_if" xml:space="preserve">
     <value>1.0. Снижайте (0.75), если яркие небо или свет теряют детали; повышайте (1.5) только для очень тёмных игр.</value>
@@ -3275,7 +3275,7 @@
     <value>2x. Снижайте до 1.5x, если яркий свет разваливается на цветные блоки.</value>
   </data>
   <data name="1_0_0_75_for_a" xml:space="preserve">
-    <value>1.0. 0.75 — для более тонкого эффекта без изменения сил модели.</value>
+    <value>1.0. 0.75 — для более тонкого эффекта без изменения интенсивности модели.</value>
   </data>
   <data name="Off_Only_with_an_HDR_mod" xml:space="preserve">
     <value>Выкл. Только с HDR-модом, который ждёт, что OptiScaler сделает цепочку обмена HDR.</value>
@@ -3356,7 +3356,7 @@
     <value>Оставьте всё на «Авто». Меняйте значение, только когда страница игры показывает явную ошибку, например DX11 для игры на DX12.</value>
   </data>
   <data name="Install_it_only_in_single_player" xml:space="preserve">
-    <value>Устанавливайте только в одиночных играх, в безрамочном или оконном режиме, с источником потока (GITC Uplift) для игр на DirectX 9/11 и игр на DirectX 12 без DLSS.</value>
+    <value>Устанавливайте только в одиночных играх, в безрамочном или оконном режиме, с источником оптического потока (GITC Uplift) для игр на DirectX 9/11 и игр на DirectX 12 без DLSS.</value>
   </data>
   <data name="Leave_HDR_output_on_Auto_first" xml:space="preserve">
     <value>Сначала оставьте HDR-вывод на «Авто». Не запускайте Luma и HDR-мод RenoDX в одной игре. Для игр на Unreal добавьте показанный аргумент запуска, иначе мод не загрузится.</value>
@@ -3503,7 +3503,7 @@
     <value>Обрабатывать HUD отдельно от сгенерированных кадров. Первое, что стоит попробовать при сломанном или размазанном интерфейсе.</value>
   </data>
   <data name="Auto_guard_UI" xml:space="preserve">
-    <value>Авто-защита + интерфейс</value>
+    <value>Автозащита + интерфейс</value>
   </data>
   <data name="UI_Composition_plus_automatic_detection_of" xml:space="preserve">
     <value>Композиция интерфейса плюс автоматическое обнаружение проблемных кадров.</value>
@@ -3590,13 +3590,13 @@
     <value>Величина запаса VRR</value>
   </data>
   <data name="How_far_under_the_refresh_rate" xml:space="preserve">
-    <value>Насколько ниже частоты обновления Reflex VRR headroom удерживает вывод.</value>
+    <value>Насколько ниже частоты обновления «Запас Reflex для VRR» удерживает вывод.</value>
   </data>
   <data name="Add_on_default_1" xml:space="preserve">
     <value>По умолчанию аддона (1%)</value>
   </data>
   <data name="1_under_the_refresh_rate" xml:space="preserve">
-    <value>1% ниже частоты обновления.</value>
+    <value>На 1% ниже частоты обновления.</value>
   </data>
   <data name="Closest_to_the_refresh_rate" xml:space="preserve">
     <value>Ближе всего к частоте обновления.</value>
@@ -3665,7 +3665,7 @@
     <value>Использовать повторно векторы движения и глубину DLSS SR / DLAA / RR.</value>
   </data>
   <data name="Leave_the_add_on_s_own_2" xml:space="preserve">
-    <value>Оставить собственный выбор аддона (Optional).</value>
+    <value>Оставить собственный выбор аддона (Необязательно).</value>
   </data>
   <data name="Never" xml:space="preserve">
     <value>Никогда</value>
@@ -3686,7 +3686,7 @@
     <value>Пропускать нейронный рендеринг на Present, когда их нет.</value>
   </data>
   <data name="Leave_the_add_on_s_own_3" xml:space="preserve">
-    <value>Оставить собственный выбор аддона (Auto).</value>
+    <value>Оставить собственный выбор аддона (Авто).</value>
   </data>
   <data name="Turns_DLSSNR_UICorrection_off" xml:space="preserve">
     <value>Выключает DLSSNR.UICorrection.</value>
@@ -3719,7 +3719,7 @@
     <value>Какую нейронную модель использовать.</value>
   </data>
   <data name="Leave_the_add_on_s_own_5" xml:space="preserve">
-    <value>Оставить собственный выбор аддона (Model A).</value>
+    <value>Оставить собственный выбор аддона (Модель A).</value>
   </data>
   <data name="Model_A" xml:space="preserve">
     <value>Модель A</value>
@@ -3743,7 +3743,7 @@
     <value>Какая сеть внутри nvngx_dlssnr.dll.</value>
   </data>
   <data name="Leave_the_add_on_s_own_6" xml:space="preserve">
-    <value>Оставить собственный выбор аддона (Default).</value>
+    <value>Оставить собственный выбор аддона (По умолчанию).</value>
   </data>
   <data name="Default" xml:space="preserve">
     <value>По умолчанию</value>
@@ -3794,7 +3794,7 @@
     <value>Сохранять тона игры.</value>
   </data>
   <data name="Light_touch" xml:space="preserve">
-    <value>Лёгкое касание.</value>
+    <value>Лёгкое воздействие.</value>
   </data>
   <data name="Handle_people_separately_from_the_rest" xml:space="preserve">
     <value>Обрабатывать людей отдельно от остальной картинки.</value>
@@ -4205,7 +4205,7 @@
     <value>Сколько видеопамяти модель держит в резерве (v11 и новее).</value>
   </data>
   <data name="Leave_the_add_on_s_own_26" xml:space="preserve">
-    <value>Оставить собственный выбор аддона (0, Full).</value>
+    <value>Оставить собственный выбор аддона (0, Полная).</value>
   </data>
   <data name="Full" xml:space="preserve">
     <value>Полная</value>
@@ -4235,19 +4235,19 @@
     <value>Всегда включено</value>
   </data>
   <data name="v11_also_menus_loading_and_pause" xml:space="preserve">
-    <value>v11: также меню, загрузка и экраны паузы, с нейтральными подсказками там, где игра их не даёт. v10.7 называет 2 Never: нейтральные подсказки на каждом кадре.</value>
+    <value>v11: также меню, загрузка и экраны паузы, с нейтральными направляющими там, где игра их не даёт. v10.7 называет 2 Never: нейтральные направляющие на каждом кадре.</value>
   </data>
   <data name="Leave_the_add_on_s_own_28" xml:space="preserve">
     <value>Оставить собственный выбор аддона (0, Optional).</value>
   </data>
   <data name="The_game_s_guides_on_DLSS" xml:space="preserve">
-    <value>Подсказки игры на кадрах DLSS; нейтральные подсказки (нулевое движение, дальняя глубина) на кадрах, нарисованных без DLSS.</value>
+    <value>Направляющие буферы игры на кадрах DLSS; нейтральные направляющие (нулевое движение, дальняя глубина) на кадрах, нарисованных без DLSS.</value>
   </data>
   <data name="Undocumented_beyond_its_name_presumably_only" xml:space="preserve">
-    <value>Не задокументировано, кроме названия; предположительно, только кадры, несущие подсказки игры.</value>
+    <value>Не задокументировано, кроме названия; предположительно, только кадры с направляющими буферами игры.</value>
   </data>
   <data name="Neutral_guides_on_every_frame" xml:space="preserve">
-    <value>Нейтральные подсказки на каждом кадре.</value>
+    <value>Нейтральные направляющие на каждом кадре.</value>
   </data>
   <data name="Leave_the_add_on_s_own_29" xml:space="preserve">
     <value>Оставить собственный выбор аддона (beta.18+: всегда включено; beta.6: кадры DLSS).</value>
@@ -4256,7 +4256,7 @@
     <value>Только кадры DLSS игры.</value>
   </data>
   <data name="Also_menus_loading_and_pause_screens" xml:space="preserve">
-    <value>Также меню, загрузка и экраны паузы, с нейтральными подсказками там, где игра их не даёт.</value>
+    <value>Также меню, загрузка и экраны паузы, с нейтральными направляющими там, где игра их не даёт.</value>
   </data>
   <data name="Test_option_v11_beta_48_to" xml:space="preserve">
     <value>Тестовый параметр (v11 beta.48 – v11.9; убран в v12): как NR работает на Present при генерации кадров.</value>
@@ -4271,7 +4271,7 @@
     <value>Только реальные кадры (тест)</value>
   </data>
   <data name="NR_runs_once_per_real_frame" xml:space="preserve">
-    <value>NR работает один раз на реальный кадр при вызове генерации кадров и больше не на итоговом кадре. Пробуйте, если NR мигает на Present с генерацией кадров (ROUTE-02).</value>
+    <value>NR работает один раз на реальный кадр при вызове генерации кадров и больше не запускается на итоговом кадре. Пробуйте, если NR мигает на Present с генерацией кадров (ROUTE-02).</value>
   </data>
   <data name="Where_the_model_takes_an_HDR" xml:space="preserve">
     <value>Откуда модель берёт яркость HDR-кадра.</value>
@@ -4364,7 +4364,7 @@
     <value>Вкл., DRED всегда</value>
   </data>
   <data name="Direct3D_12_DRED_crash_breadcrumbs_from" xml:space="preserve">
-    <value>«Хлебные крошки» сбоев DRED Direct3D 12 с каждого запуска (beta.29+ также пишет отчёт о сбое).</value>
+    <value>Маркеры сбоев DRED (breadcrumbs) для Direct3D 12 с каждого запуска (beta.29+ также пишет отчёт о сбое).</value>
   </data>
   <data name="Whether_NR_s_picture_comes_with_2" xml:space="preserve">
     <value>Приходит ли картинка NR вместе со своим кадром или с опозданием на один кадр (v12.9.9 и новее; Direct3D 11 на Present).</value>
@@ -4400,7 +4400,7 @@
     <value>Оставить собственный выбор аддона (0, собственный апскейлер игры).</value>
   </data>
   <data name="Game_s" xml:space="preserve">
-    <value>Игры</value>
+    <value>Игровой</value>
   </data>
   <data name="The_game_s_own_FSR_3" xml:space="preserve">
     <value>Работает собственный FSR 3.1 или XeSS игры. Значение аддона по умолчанию.</value>
@@ -4439,13 +4439,13 @@
     <value>Оставить собственный выбор аддона (0, выкл.).</value>
   </data>
   <data name="NVIDIA_DLSS_Frame_Generation_hosted_by_2" xml:space="preserve">
-    <value>Генерация кадров NVIDIA DLSS, размещаемая NR после прохода NR (v13.4 и новее). Читается при запуске игры.</value>
+    <value>Генерация кадров NVIDIA DLSS, управляемая NR после прохода NR (v13.4 и новее). Читается при запуске игры.</value>
   </data>
   <data name="Leave_the_add_on_s_own_40" xml:space="preserve">
     <value>Оставить собственный выбор аддона (0, Выкл.).</value>
   </data>
   <data name="NR_hosts_nothing_and_loads_no" xml:space="preserve">
-    <value>NR ничего не размещает и не загружает файлов NVIDIA. Значение аддона по умолчанию.</value>
+    <value>NR не запускает генерацию кадров и не загружает файлов NVIDIA. Значение аддона по умолчанию.</value>
   </data>
   <data name="DLSS_Frame_Generation_through_Streamline_at" xml:space="preserve">
     <value>Генерация кадров DLSS через Streamline с множителем ниже; NR работает на каждом реальном кадре, никогда на сгенерированном.</value>
@@ -4511,7 +4511,7 @@
     <value>Кадры NR выводятся с допущением разрывов, как до строки VSync в v14.</value>
   </data>
   <data name="VSync_on_every_route_NR_hosts" xml:space="preserve">
-    <value>VSync на каждом маршруте, размещаемом NR, пока DLSS-G генерирует, там, где DLSS-G его поддерживает. Никогда вместе с «Динамически»: аддон выключает одно из них.</value>
+    <value>VSync на каждом маршруте под управлением NR, пока DLSS-G генерирует, там, где DLSS-G его поддерживает. Никогда вместе с «Динамически»: аддон выключает одно из них.</value>
   </data>
   <data name="DLSS_mode" xml:space="preserve">
     <value>Режим DLSS</value>
@@ -4577,7 +4577,7 @@
     <value>Отключает всё, кроме ядра NR, для игры, которая ведёт себя неправильно (v14 и новее). Читается при запуске игры.</value>
   </data>
   <data name="The_camera_finder_the_TAA_pass" xml:space="preserve">
-    <value>Поиск камеры, вход прохода TAA, расширенный DLSS, подсказки на момент вызова, исправление парности кадров, входы движка, Game mode и клавиша оверлея выключены; их собственные значения сохраняются.</value>
+    <value>Поиск камеры, вход прохода TAA, расширенный DLSS, направляющие на момент вызова, исправление парности кадров, входы движка, Game mode и клавиша оверлея выключены; их собственные значения сохраняются.</value>
   </data>
   <data name="Which_frame_generation_NR_runs_v15" xml:space="preserve">
     <value>Какую генерацию кадров запускает NR (v15.2.0 и новее). Читается при запуске игры.</value>
@@ -4691,7 +4691,7 @@
     <value>Править вход низкого разрешения до SR вместо апскейленного вывода. Не действует при включённом Ray Reconstruction.</value>
   </data>
   <data name="Upstream_default_off" xml:space="preserve">
-    <value>Значение исходного проекта по умолчанию (выкл.).</value>
+    <value>По умолчанию в проекте (выкл.).</value>
   </data>
   <data name="Edit_the_low_res_input_before_2" xml:space="preserve">
     <value>Править вход низкого разрешения до апскейлера.</value>
@@ -4703,7 +4703,7 @@
     <value>Делать правку на входе низкого разрешения и применять её к апскейленному изображению.</value>
   </data>
   <data name="Upstream_default_on" xml:space="preserve">
-    <value>Значение исходного проекта по умолчанию (вкл.).</value>
+    <value>По умолчанию в проекте (вкл.).</value>
   </data>
   <data name="Always_mask_characters" xml:space="preserve">
     <value>Всегда маскировать персонажей.</value>
@@ -4721,10 +4721,10 @@
     <value>Один проход модели. Обычный режим.</value>
   </data>
   <data name="Two_stacked_passes_about_2x_the" xml:space="preserve">
-    <value>Два сложенных прохода, примерно 2x стоимости модели. Намеренно сильнее.</value>
+    <value>Два последовательных прохода, примерно 2x нагрузки модели. Намеренно сильнее.</value>
   </data>
   <data name="Three_stacked_passes_about_3x_the" xml:space="preserve">
-    <value>Три сложенных прохода, примерно 3x стоимости. Сильнее всего.</value>
+    <value>Три последовательных прохода, примерно 3x нагрузки. Сильнее всего.</value>
   </data>
   <data name="Default_100" xml:space="preserve">
     <value>По умолчанию · 100%</value>
@@ -4814,13 +4814,13 @@
     <value>Сила деталей на коже.</value>
   </data>
   <data name="Default_follow" xml:space="preserve">
-    <value>По умолчанию · следовать</value>
+    <value>По умолчанию · как структура</value>
   </data>
   <data name="Same_as_local_structure" xml:space="preserve">
     <value>Как local structure.</value>
   </data>
   <data name="Follow_structure" xml:space="preserve">
-    <value>Следовать structure</value>
+    <value>Как структура</value>
   </data>
   <data name="No_added_skin_detail_smooth_skin" xml:space="preserve">
     <value>Без добавленных деталей кожи (гладкая кожа).</value>
@@ -4880,7 +4880,7 @@
     <value>Когда генератором кадров служит DLSS-G: позволять загружаться собственному DLSS-G игры.</value>
   </data>
   <data name="Off_the_game_s_own_nvngx" xml:space="preserve">
-    <value>Выкл.: собственному nvngx_dlssg.dll игры не даётся загружаться.</value>
+    <value>Выкл.: загрузка собственного nvngx_dlssg.dll игры блокируется.</value>
   </data>
   <data name="Let_the_game_s_DLSS_G" xml:space="preserve">
     <value>Позволять DLSS-G игры загружаться и не отключать его принудительно.</value>
@@ -5132,7 +5132,7 @@
     <value>Сохранить режим игры без разрывов: драйвер отбрасывает кадры сверх частоты обновления экрана.</value>
   </data>
   <data name="Vulkan_latency_gate" xml:space="preserve">
-    <value>Vulkan: шлюз задержки</value>
+    <value>Vulkan: ограничитель задержки</value>
   </data>
   <data name="F5Low_on_a_Vulkan_game_keeps" xml:space="preserve">
     <value>F5Low в игре на Vulkan: не даёт игре убегать вперёд показанного.</value>
@@ -5141,25 +5141,25 @@
     <value>Нужен VK_KHR_present_wait на устройстве.</value>
   </data>
   <data name="No_gate_to_compare" xml:space="preserve">
-    <value>Без шлюза; для сравнения.</value>
+    <value>Без ограничителя; для сравнения.</value>
   </data>
   <data name="Vulkan_F5Low_pacer" xml:space="preserve">
-    <value>Vulkan: темпоратор F5Low</value>
+    <value>Vulkan: пейсер F5Low</value>
   </data>
   <data name="F5Low_on_a_Vulkan_game_how" xml:space="preserve">
     <value>F5Low в игре на Vulkan: как распределяются кадры во времени.</value>
   </data>
   <data name="F5Low_s_own_pacer_needs_a" xml:space="preserve">
-    <value>Собственный темпоратор F5Low (нужен более новый f5low.dll).</value>
+    <value>Собственный пейсер F5Low (нужен более новый f5low.dll).</value>
   </data>
   <data name="Plain_even_spacing" xml:space="preserve">
     <value>Простое равномерное распределение.</value>
   </data>
   <data name="Vulkan_flip_metering" xml:space="preserve">
-    <value>Vulkan: измерение переворотов</value>
+    <value>Vulkan: Flip Metering</value>
   </data>
   <data name="F5Low_on_a_Vulkan_game_hardware" xml:space="preserve">
-    <value>F5Low в игре на Vulkan: аппаратное измерение переворотов (VK_NV_present_metering). Экспериментально, только RTX 50.</value>
+    <value>F5Low в игре на Vulkan: аппаратный Flip Metering (VK_NV_present_metering). Экспериментально, только RTX 50.</value>
   </data>
   <data name="Default_off" xml:space="preserve">
     <value>По умолчанию · выкл.</value>
@@ -5168,7 +5168,7 @@
     <value>Не используется.</value>
   </data>
   <data name="Experimental_the_GPU_meters_the_flips" xml:space="preserve">
-    <value>Экспериментально: GPU измеряет перевороты (только RTX 50).</value>
+    <value>Экспериментально: GPU управляет темпом переключения кадров (Flip Metering, только RTX 50).</value>
   </data>
   <data name="Unreal_Engine_games_with_Intel_s" xml:space="preserve">
     <value>Игры на Unreal Engine с плагином XeSS от Intel: брать глубину и векторы движения из плагина.</value>
@@ -5246,7 +5246,7 @@
     <value>Вручную</value>
   </data>
   <data name="Measured_from_the_frame_scaled_by" xml:space="preserve">
-    <value>Измеряется по кадру, масштабируется «Бумажно-белым».</value>
+    <value>Измеряется по кадру, масштабируется параметром «Яркость белого (Paper white)».</value>
   </data>
   <data name="Use_the_exposure_value_the_game" xml:space="preserve">
     <value>Использовать значение экспозиции, которое игра передаёт апскейлеру.</value>
@@ -5291,7 +5291,7 @@
     <value>Пиксель может стать максимум вдвое ярче.</value>
   </data>
   <data name="Tighter_cap_fewer_bright_artifacts_less" xml:space="preserve">
-    <value>Жёстче предел: меньше ярких артефактов, меньше «пробивной силы».</value>
+    <value>Жёстче предел: меньше ярких артефактов, меньше выразительности.</value>
   </data>
   <data name="Default_cap" xml:space="preserve">
     <value>Предел по умолчанию.</value>
@@ -5321,7 +5321,7 @@
     <value>Делать цепочку обмена HDR, даже если игра этого не просит.</value>
   </data>
   <data name="Don_t_set_the_HDR_colour_2" xml:space="preserve">
-    <value>Не задавать HDR-цветовое пространство (для игр, которые задают его сами).</value>
+    <value>Не задавать цветовое пространство HDR (для игр, которые задают его сами).</value>
   </data>
   <data name="Show_an_SDR_game_in_HDR" xml:space="preserve">
     <value>Показывать SDR-игру в HDR: DirectX 11/12, не с DLSS-G. Нужен включённый HDR Windows.</value>
@@ -5372,10 +5372,10 @@
     <value>Насколько ярок белый цвет игры в HDR-выводе.</value>
   </data>
   <data name="Default_203_nits" xml:space="preserve">
-    <value>По умолчанию · 203 нит</value>
+    <value>По умолчанию · 203 нита</value>
   </data>
   <data name="203_nits_the_BT_2408_reference" xml:space="preserve">
-    <value>203 нит, опорный белый BT.2408.</value>
+    <value>203 нита, опорный белый BT.2408.</value>
   </data>
   <data name="100_nits" xml:space="preserve">
     <value>100 нит</value>
@@ -5390,7 +5390,7 @@
     <value>Чуть тусклее опорного.</value>
   </data>
   <data name="203_nits" xml:space="preserve">
-    <value>203 нит</value>
+    <value>203 нита</value>
   </data>
   <data name="The_BT_2408_reference_white" xml:space="preserve">
     <value>Опорный белый BT.2408.</value>
@@ -5447,7 +5447,7 @@
     <value>Новый конфиг</value>
   </data>
   <data name="Each_mod_s_config_is_rebuilt" xml:space="preserve">
-    <value>Конфиг каждого мода пересобирается из его значений по умолчанию и ваших настроек: OptiScaler.ini из выпуска, разделы аддонов в ReShade.ini. Собственные настройки ReShade остаются. Старые файлы сначала сохраняются в резервную копию.</value>
+    <value>Конфиг каждого мода пересобирается из его значений по умолчанию и ваших настроек: OptiScaler.ini из релиза, разделы аддонов в ReShade.ini. Собственные настройки ReShade остаются. Старые файлы сначала сохраняются в резервную копию.</value>
   </data>
   <data name="Ready" xml:space="preserve">
     <value>Готово</value>
@@ -5489,7 +5489,7 @@
     <value>Нет игр, подходящих под поиск или фильтр.</value>
   </data>
   <data name="Looking_for_games" xml:space="preserve">
-    <value>Ищем игры…</value>
+    <value>Поиск игр…</value>
   </data>
   <data name="No_games_found_yet_Add_a" xml:space="preserve">
     <value>Игры пока не найдены. Добавьте игру или папку библиотеки ниже.</value>
@@ -5603,7 +5603,7 @@
     <value>Всё равно можно установить, например для сравнения. Предупреждение остаётся на игре.</value>
   </data>
   <data name="Another_mod_s_dll_is_in" xml:space="preserve">
-    <value>Dll другого мода мешает</value>
+    <value>Конфликт с DLL другого мода</value>
   </data>
   <data name="Updating_DLSS_for" xml:space="preserve">
     <value>Обновление DLSS для {0}</value>
@@ -5687,7 +5687,7 @@
     <value>Нужны права администратора</value>
   </data>
   <data name="Restart_as_admin" xml:space="preserve">
-    <value>Перезапустить от имени администратора</value>
+    <value>Перезапуск от администратора</value>
   </data>
   <data name="Failed_See_the_log" xml:space="preserve">
     <value>Сбой. См. журнал.</value>
@@ -5786,13 +5786,13 @@
     <value>{0} скачана и будет установлена при закрытии DLSS5 Updater.</value>
   </data>
   <data name="couldn_t_be_downloaded_Trying_again" xml:space="preserve">
-    <value>Не удалось скачать {0}. Повторим позже.</value>
+    <value>Не удалось скачать {0}. Повторная попытка позже.</value>
   </data>
   <data name="Updating_DLSS5_Updater_to" xml:space="preserve">
     <value>Обновление DLSS5 Updater до {0}</value>
   </data>
   <data name="Released" xml:space="preserve">
-    <value>Выпущена {0:d MMM yyyy}
+    <value>Релиз от {0:d MMM yyyy}
 
 </value>
   </data>
@@ -5833,16 +5833,16 @@
     <value>Компоненты: проверка…</value>
   </data>
   <data name="1_new_release" xml:space="preserve">
-    <value>1 новый выпуск</value>
+    <value>1 новый релиз</value>
   </data>
   <data name="new_releases" xml:space="preserve">
-    <value>Новых выпусков: {0}</value>
+    <value>Новых релизов: {0}</value>
   </data>
   <data name="1_game_needs_updates" xml:space="preserve">
     <value>1 игре нужны обновления</value>
   </data>
   <data name="games_need_updates" xml:space="preserve">
-    <value>Играм нужны обновления: {0}</value>
+    <value>Нужно обновить игр: {0}</value>
   </data>
   <data name="Components_3" xml:space="preserve">
     <value>Компоненты: </value>
@@ -5961,22 +5961,22 @@
 Ничего не сохранено.</value>
   </data>
   <data name="Nothing_downloaded_or_imported_yet_the" xml:space="preserve">
-    <value>Пока ничего не скачано и не импортировано: новейший выпуск скачивается с GitHub при первой установке.</value>
+    <value>Пока ничего не скачано и не импортировано: новейший релиз скачивается с GitHub при первой установке.</value>
   </data>
   <data name="Installs_Imported_builds_stay_until_you" xml:space="preserve">
     <value>Устанавливает {0}{1}. Импортированные сборки остаются, пока вы их не удалите; скачанные очищаются, как в других библиотеках.</value>
   </data>
   <data name="Newest_2" xml:space="preserve">
-    <value>Новейшая {0}</value>
+    <value>Новейшая сборка {0}</value>
   </data>
   <data name="not_in_the_library" xml:space="preserve">
     <value>{0} · нет в библиотеке</value>
   </data>
   <data name="DXVK_release_tar_gz_tgz_zip" xml:space="preserve">
-    <value>Выпуск DXVK|*.tar.gz;*.tgz;*.zip;*.7z|Все файлы|*.*</value>
+    <value>Релиз DXVK|*.tar.gz;*.tgz;*.zip;*.7z|Все файлы|*.*</value>
   </data>
   <data name="Select_a_DXVK_release_tar_gz" xml:space="preserve">
-    <value>Выберите выпуск DXVK (.tar.gz, .zip или .7z)</value>
+    <value>Выберите релиз DXVK (.tar.gz, .zip или .7z)</value>
   </data>
   <data name="Select_the_extracted_DXVK_folder_the" xml:space="preserve">
     <value>Выберите распакованную папку DXVK (с x32 и x64)</value>
@@ -6060,7 +6060,7 @@
     <value>Глубина и 3D</value>
   </data>
   <data name="to_2" xml:space="preserve">
-    <value>{0} → {1}</value>
+    <value>от {0} до {1}</value>
   </data>
   <data name="Used_by_every_game_that_has" xml:space="preserve">
     <value>Используется каждой игрой, у которой нет собственного выбора на своей странице. «Авто» выбирает ограничитель драйвера NVIDIA на картах NVIDIA (в игру ничего не кладётся). В игре ничего не меняется, пока вы не нажмёте «Применить» на её странице.</value>
@@ -6075,13 +6075,13 @@
     <value>Сборок в библиотеке: {0}. Скачанные сборки берутся из каталога (сверяются по его SHA-256); импортированные копируются как есть и уходят только при удалении.</value>
   </data>
   <data name="Nothing_in_the_library_yet_It" xml:space="preserve">
-    <value>В библиотеке пока ничего нет. Она скачивается из каталога, когда нужна игре, либо импортируйте {0} (файл, папку выпуска или её .zip).</value>
+    <value>В библиотеке пока ничего нет. Сборка скачивается из каталога, когда нужна игре, либо импортируйте {0} (файл, папку релиза или его .zip).</value>
   </data>
   <data name="zip" xml:space="preserve">
     <value>{0}|{1};*.zip</value>
   </data>
   <data name="Select_or_a_zip_of_the" xml:space="preserve">
-    <value>Выберите {0} или .zip выпуска</value>
+    <value>Выберите {0} или .zip релиза</value>
   </data>
   <data name="Select_the_folder_with" xml:space="preserve">
     <value>Выберите папку с {0}</value>
@@ -6243,7 +6243,7 @@
     <value>пока нет</value>
   </data>
   <data name="Newest_6" xml:space="preserve">
-    <value>Новейшая </value>
+    <value>Новейшая сборка </value>
   </data>
   <data name="Missing_ReShade_build_import_again" xml:space="preserve">
     <value>Нет сборки ReShade · импортируйте снова</value>
@@ -6345,19 +6345,19 @@
     <value>Для этой игры ничего не предлагается.</value>
   </data>
   <data name="Installs_use_the_newest_import_Imported" xml:space="preserve">
-    <value>Установки используют {0} — новейший импорт. Импортированные выпуски остаются, пока вы их не удалите.</value>
+    <value>Установки используют {0} — новейший импорт. Импортированные релизы остаются, пока вы их не удалите.</value>
   </data>
   <data name="HSF_s_licence_is_private_and" xml:space="preserve">
-    <value>Лицензия HSF закрытая, только по приглашениям, поэтому приложение никогда её не скачивает: импортируйте выданный вам выпуск (.zip или распакованную папку).</value>
+    <value>Лицензия HSF закрытая, только по приглашениям, поэтому приложение никогда её не скачивает: импортируйте полученный вами релиз (.zip или распакованную папку).</value>
   </data>
   <data name="HSF_release_zip_hsf_addon64_All" xml:space="preserve">
-    <value>Выпуск HSF|*.zip;hsf.addon64|Все файлы|*.*</value>
+    <value>Релиз HSF|*.zip;hsf.addon64|Все файлы|*.*</value>
   </data>
   <data name="Select_the_HSF_release_zip_or" xml:space="preserve">
-    <value>Выберите .zip выпуска HSF или hsf.addon64</value>
+    <value>Выберите .zip релиза HSF или hsf.addon64</value>
   </data>
   <data name="Select_the_extracted_HSF_release_folder" xml:space="preserve">
-    <value>Выберите распакованную папку выпуска HSF</value>
+    <value>Выберите распакованную папку релиза HSF</value>
   </data>
   <data name="Imported_HSF" xml:space="preserve">
     <value>Импортирован HSF {0}.</value>
@@ -6387,7 +6387,7 @@
     <value>Античит {0}: HSF никогда не используется в онлайн-играх с античитом, поэтому здесь не устанавливается.</value>
   </data>
   <data name="No_HSF_release_is_imported" xml:space="preserve">
-    <value>Выпуск HSF не импортирован.</value>
+    <value>Релиз HSF не импортирован.</value>
   </data>
   <data name="OptiScaler_menu" xml:space="preserve">
     <value>Меню OptiScaler</value>
@@ -6480,7 +6480,7 @@
     <value>Аддон RenoDX DLSS от ShortFuse. Скачивается и устанавливается автоматически; нужна игра с нативным DLSS.</value>
   </data>
   <data name="Open_source_add_on_downloaded_from" xml:space="preserve">
-    <value>Аддон с открытым исходным кодом, скачивается с GitHub. Только для одиночных игр: внедрение может сработать на античит.</value>
+    <value>Аддон с открытым исходным кодом, скачивается с GitHub. Только для одиночных игр: внедрение может вызвать срабатывание античита.</value>
   </data>
   <data name="None_2" xml:space="preserve">
     <value>Нет</value>
@@ -6528,7 +6528,7 @@
     <value>Выбрано для всех игр: {0} из {1}. Игра может выбрать свой список на вкладке «Аддоны и шейдеры».</value>
   </data>
   <data name="Your_selection_of_packs" xml:space="preserve">
-    <value>Ваш выбор: наборов {0} из {1}.</value>
+    <value>Ваш выбор: {0} из {1} наборов.</value>
   </data>
   <data name="Auto_the_HDR_essentials" xml:space="preserve">
     <value>Авто: основные шейдеры HDR ({0}).</value>
@@ -6702,7 +6702,7 @@
     <value>Сбросить шаблон</value>
   </data>
   <data name="Put_the_shipped_ReShade_ini_template" xml:space="preserve">
-    <value>Вернуть шаблон ReShade.ini из поставки? Ваши правки в нём будут потеряны; у игр остаётся их ReShade.ini.</value>
+    <value>Вернуть исходный шаблон ReShade.ini? Ваши правки в нём будут потеряны; у игр остаётся их ReShade.ini.</value>
   </data>
   <data name="Install_the_Vulkan_layer" xml:space="preserve">
     <value>Установить слой Vulkan</value>
@@ -6723,10 +6723,10 @@
     <value>Удаление слоя Vulkan для ReShade</value>
   </data>
   <data name="Release_notes_for" xml:space="preserve">
-    <value>Примечания к выпуску {0}{1}</value>
+    <value>Описание релиза {0}{1}</value>
   </data>
   <data name="Pre_release" xml:space="preserve">
-    <value>Предварительный выпуск</value>
+    <value>Пререлиз</value>
   </data>
   <data name="d_MMM_yyyy" xml:space="preserve">
     <value>d MMM yyyy</value>
@@ -6756,7 +6756,7 @@
     <value>Всё равно можно оставить всё включённым, например для сравнения. Предупреждение остаётся здесь и на играх.</value>
   </data>
   <data name="Keep_both_on" xml:space="preserve">
-    <value>Оставить оба включёнными</value>
+    <value>Оставить оба</value>
   </data>
   <data name="Not_in_the_library_yet_it" xml:space="preserve">
     <value>В библиотеке пока нет; скачивается при следующей проверке обновлений.</value>
@@ -6963,7 +6963,7 @@
     <value>Сила skin structure, 0–1; -1 следует Structure.</value>
   </data>
   <data name="Auto_disable_or_enable_UI_correction" xml:space="preserve">
-    <value>Авто, отключить или включить коррекцию интерфейса.</value>
+    <value>Только при Before Framegen (2.1.0+). Вкл.: NR работает с изображением игры без HUD, поэтому HUD не меняется; нужна игра, которая передаёт генерации кадров такое изображение и прозрачность HUD. При «Авто» и «Выкл.» это изображение скрывается от генерации кадров.</value>
   </data>
   <data name="Motion_vectors" xml:space="preserve">
     <value>Векторы движения</value>
@@ -6996,7 +6996,7 @@
     <value>Проходы между очередями</value>
   </data>
   <data name="Experimental_64_bit_DX12_only_a" xml:space="preserve">
-    <value>Экспериментально, только 64-бит DX12: проход стадии DLSS и позднейший проход Present могут выполняться в разных очередях GPU. Может стоить FPS и задержки; при генерации кадров нужен ещё Present с генерацией кадров.</value>
+    <value>Экспериментально, только 64-бит DX12: проход стадии DLSS и последующий проход Present могут выполняться в разных очередях GPU. Может снизить FPS и добавить задержку; при генерации кадров нужен ещё параметр «Present с генерацией кадров».</value>
   </data>
   <data name="Input_encoding" xml:space="preserve">
     <value>Кодирование входа</value>
@@ -7029,7 +7029,7 @@
     <value>Замер</value>
   </data>
   <data name="Auto_exposure_mode" xml:space="preserve">
-    <value>Режим авто-экспозиции</value>
+    <value>Режим автоэкспозиции</value>
   </data>
   <data name="Blend_or_switch_exposure_sources_used" xml:space="preserve">
     <value>Смешивать или переключать источники экспозиции; используется только с «Экспозиция входа: Авто».</value>
@@ -7041,7 +7041,7 @@
     <value>Переключать</value>
   </data>
   <data name="Auto_exposure_blend" xml:space="preserve">
-    <value>Смешивание авто-экспозиции</value>
+    <value>Смешивание автоэкспозиции</value>
   </data>
   <data name="0_game_exposure_1_Uplift_meter" xml:space="preserve">
     <value>0 = экспозиция игры; 1 = замер Uplift. Используется с автоматической экспозицией.</value>
@@ -7068,10 +7068,10 @@
     <value>Свободно</value>
   </data>
   <data name="Grace_period" xml:space="preserve">
-    <value>Льготный период</value>
+    <value>Период отсрочки</value>
   </data>
   <data name="Grace_period_in_seconds_0_60" xml:space="preserve">
-    <value>Льготный период в секундах, 0–60.</value>
+    <value>Период отсрочки в секундах, 0–60.</value>
   </data>
   <data name="NGX_hooks" xml:space="preserve">
     <value>Хуки NGX</value>
@@ -7095,7 +7095,7 @@
     <value>Direct3D 12</value>
   </data>
   <data name="Helper" xml:space="preserve">
-    <value>Помощник</value>
+    <value>Вспомогательный процесс</value>
   </data>
   <data name="Use_D3D9Ex" xml:space="preserve">
     <value>Использовать D3D9Ex</value>
@@ -7155,7 +7155,7 @@
     <value>Пиковая яркость RTX HDR (0x00DD48FC), средне-серый (0x00DD48FD), контраст (0x00DD48FE) и насыщенность (0x00DD48FF): Profile Inspector называет идентификаторы, но не перечисляет значения, а в его заметках о флагах драйвера сказано, что HDR, применяемый через драйвер, игнорирует яркость, контраст и насыщенность (их применяет само приложение NVIDIA). Не предлагается, пока не задокументировано кодирование значений.</value>
   </data>
   <data name="Smooth_Motion_flip_metering_0xB03A4546_7" xml:space="preserve">
-    <value>Измерение переворотов Smooth Motion (0xB03A4546/7) и отладочные полосы (0xB01B8B02): перечислены без задокументированного эффекта.</value>
+    <value>Flip Metering для Smooth Motion (0xB03A4546/7) и отладочные полосы (0xB01B8B02): перечислены без задокументированного эффекта.</value>
   </data>
   <data name="Frame_Rate_Limiter_background_NVCPL_variants" xml:space="preserve">
     <value>Фоновые варианты / варианты NVCPL ограничителя частоты кадров (0x10835005, 0x1083500A) и старый ограничитель (0x10834FEE): не нужны для лимита отдельной игры.</value>
@@ -7176,7 +7176,7 @@
     <value>Transformer 1-го поколения. По умолчанию для DLAA, Quality и Balanced.</value>
   </data>
   <data name="Transformer_generation_1_Like_K_with" xml:space="preserve">
-    <value>Transformer 1-го поколения. Как K, но с чуть меньшими шлейфами и большим мерцанием.</value>
+    <value>Transformer 1-го поколения. Как K, но чуть меньше шлейфов и больше мерцания.</value>
   </data>
   <data name="Transformer_generation_2_Default_for_Perform" xml:space="preserve">
     <value>Transformer 2-го поколения. По умолчанию для режима Performance.</value>
@@ -7359,7 +7359,7 @@
     <value>ИИ-преобразование SDR в HDR драйвером.</value>
   </data>
   <data name="Converts_SDR_to_HDR_Needs_Windows" xml:space="preserve">
-    <value>Преобразует SDR в HDR. Нужен включённый HDR Windows; стоит некоторого FPS.</value>
+    <value>Преобразует SDR в HDR. Нужен включённый HDR Windows; немного снижает FPS.</value>
   </data>
   <data name="Driver_flags_HDR_applied_by_the" xml:space="preserve">
     <value>Флаги драйвера: HDR применяется драйвером, с силой устранения бэндинга.</value>
@@ -7518,13 +7518,13 @@
     <value>DXVK (трансляция в Vulkan, Lilium HDR)</value>
   </data>
   <data name="HSF_frame_generation_preview" xml:space="preserve">
-    <value>Генерация кадров HSF (предварительно)</value>
+    <value>Генерация кадров HSF (превью)</value>
   </data>
   <data name="RenoDX_HDR_mod" xml:space="preserve">
     <value>HDR-мод RenoDX</value>
   </data>
   <data name="Replaces_the_game_s_DLSS_files" xml:space="preserve">
-    <value>Заменяет файлы DLSS игры новейшим выпуском.</value>
+    <value>Заменяет файлы DLSS игры новейшим релизом.</value>
   </data>
   <data name="Adds_neural_rendering_through_a_ReShade" xml:space="preserve">
     <value>Добавляет нейронный рендеринг через аддон ReShade — на собственном DLSS игры или на её изображении.</value>
@@ -7734,10 +7734,10 @@
     <value>У RenoDX есть HDR-мод для этой игры ({0}); установите его из раздела HDR на этой странице. Он работает вместе с перечисленными выше способами.</value>
   </data>
   <data name="game_with_no_HDR_mod_of" xml:space="preserve">
-    <value>Игра {0} без собственного HDR-мода: DXVK запускает её на Vulkan, а сборка Lilium HDR может выводить HDR scRGB (начните с пресета Safest). Установите его из раздела DXVK на этой странице; сам по себе он никогда не выбирается.</value>
+    <value>Игра на {0} без собственного HDR-мода: DXVK запускает её на Vulkan, а сборка Lilium HDR может выводить HDR scRGB (начните с пресета Safest). Установите его из раздела DXVK на этой странице; сам по себе он никогда не выбирается.</value>
   </data>
   <data name="Preview_Capt_Hunter_s_HSF_adds" xml:space="preserve">
-    <value>Предварительно: HSF от Capt-Hunter добавляет генерацию кадров DLSS в игру, где её нет, как аддон ReShade. Установите его из раздела HSF на этой странице. Никогда не используйте его в онлайн-играх с античитом.</value>
+    <value>Превью: HSF от Capt-Hunter добавляет генерацию кадров DLSS в игру, где её нет, как аддон ReShade. Установите его из раздела HSF на этой странице. Никогда не используйте его в онлайн-играх с античитом.</value>
   </data>
   <data name="OptiScaler_s_list_shows_this_game" xml:space="preserve">
     <value>В списке OptiScaler указано, что эта игра работает с модом фреймворка Luma (только DX11)</value>
@@ -7923,19 +7923,19 @@
     <value>Только RTX 50.</value>
   </data>
   <data name="release_unknown_offline_and_nothing_cached" xml:space="preserve">
-    <value>Выпуск {0} неизвестен (нет сети и ничего не сохранено).</value>
+    <value>Релиз {0} неизвестен (нет сети и ничего не сохранено).</value>
   </data>
   <data name="Cached_OptiScaler_package_is_incomplete" xml:space="preserve">
     <value>Сохранённый пакет OptiScaler неполный.</value>
   </data>
   <data name="OptiScaler_dll_missing_from_release_package" xml:space="preserve">
-    <value>В пакете выпуска нет OptiScaler.dll.</value>
+    <value>В пакете релиза нет OptiScaler.dll.</value>
   </data>
   <data name="The_imported_MFG_Unlock_add_on" xml:space="preserve">
     <value>Импортированный аддон MFG Unlock пропал.</value>
   </data>
   <data name="MFG_Unlock_release_unknown_offline_and" xml:space="preserve">
-    <value>Выпуск MFG Unlock неизвестен (нет сети и ничего не сохранено).</value>
+    <value>Релиз MFG Unlock неизвестен (нет сети и ничего не сохранено).</value>
   </data>
   <data name="Cached_MFG_Unlock_is_incomplete" xml:space="preserve">
     <value>Сохранённый MFG Unlock неполный.</value>
@@ -7947,7 +7947,7 @@
     <value>{0} {1} больше нет в кэше.</value>
   </data>
   <data name="DLSS_release_unknown_offline_and_nothing" xml:space="preserve">
-    <value>Выпуск DLSS неизвестен (нет сети и ничего не сохранено).</value>
+    <value>Релиз DLSS неизвестен (нет сети и ничего не сохранено).</value>
   </data>
   <data name="Cached_DLSS_files_are_incomplete" xml:space="preserve">
     <value>Сохранённые файлы DLSS неполные.</value>
@@ -7959,7 +7959,7 @@
     <value>DLSS {0}: nvngx_dlss.dll не найден в SDK.</value>
   </data>
   <data name="Streamline_release_unknown_offline_and_nothi" xml:space="preserve">
-    <value>Выпуск Streamline неизвестен (нет сети и ничего не сохранено).</value>
+    <value>Релиз Streamline неизвестен (нет сети и ничего не сохранено).</value>
   </data>
   <data name="Cached_Streamline_files_are_incomplete" xml:space="preserve">
     <value>Сохранённые файлы Streamline неполные.</value>
@@ -7998,7 +7998,7 @@
     <value>названию</value>
   </data>
   <data name="uses_the_generic_add_on_matched" xml:space="preserve">
-    <value>{0} использует общий аддон {1} (сопоставлено по: {2}). </value>
+    <value>{0} использует общий аддон {1} (сопоставлено по {2}). </value>
   </data>
   <data name="has_a_RenoDX_mod_but_the" xml:space="preserve">
     <value>У {0} есть мод RenoDX, но в каталоге для него нет загрузки</value>
@@ -8034,7 +8034,7 @@
     <value>{0}: в каталоге нет сборки {1} для этой игры.</value>
   </data>
   <data name="has_its_own_RenoDX_mod_matched" xml:space="preserve">
-    <value>У {0} есть собственный мод RenoDX (сопоставлено по: {1}).</value>
+    <value>У {0} есть собственный мод RenoDX (сопоставлено по {1}).</value>
   </data>
   <data name="The_catalog_says_this_game_shouldn" xml:space="preserve">
     <value>Каталог сообщает, что эта игра не должна получать Unreal Extended по умолчанию.</value>
@@ -8112,7 +8112,7 @@
     <value>Мод помечен как находящийся в разработке в вики Luma.</value>
   </data>
   <data name="has_a_Luma_mod_but_it" xml:space="preserve">
-    <value>У {0} есть мод Luma, но это не zip выпуска</value>
+    <value>У {0} есть мод Luma, но это не zip релиза</value>
   </data>
   <data name="get_it_from_the_author_s" xml:space="preserve">
     <value>; возьмите его на странице автора.</value>
@@ -8121,7 +8121,7 @@
     <value>{0}: в каталоге нет сборки Luma {1} для этой игры.</value>
   </data>
   <data name="has_its_own_Luma_mod_matched" xml:space="preserve">
-    <value>У {0} есть собственный мод Luma (сопоставлено по: {1}).</value>
+    <value>У {0} есть собственный мод Luma (сопоставлено по {1}).</value>
   </data>
   <data name="The_generic_Unreal_mod_is_64" xml:space="preserve">
     <value>Общий мод Unreal только 64-битный; эта игра 32-битная.</value>
@@ -8196,7 +8196,7 @@
     <value>Ваше переопределение EffectSearchPaths в ReShade.ini сохранено; если аддону нужна папка эффектов, добавьте её туда сами.</value>
   </data>
   <data name="installed_in_bit" xml:space="preserve">
-    <value>{0} установлен в {1} ({2}-бит)</value>
+    <value>Установлено в {1} ({2}-бит): {0}</value>
   </data>
   <data name="in" xml:space="preserve">
     <value>, в {0}</value>
@@ -8220,7 +8220,7 @@
     <value>Ваше переопределение {0} в ReShade.ini сохранено; наборы лежат в {1}, если хотите указать туда.</value>
   </data>
   <data name="installed_in_files_in" xml:space="preserve">
-    <value>{0} установлен в {1} (файлов: {2} в {3})</value>
+    <value>Установлено в {1}: {0} (файлов: {2}, в {3})</value>
   </data>
   <data name="No_preset_is_chosen" xml:space="preserve">
     <value>Пресет не выбран.</value>
@@ -8235,16 +8235,16 @@
     <value>Ваше переопределение PresetPath в ReShade.ini сохранено, поэтому ReShade не загрузит этот пресет сам.</value>
   </data>
   <data name="The_preset_needs_this_game_doesn" xml:space="preserve">
-    <value>Пресету нужно то, чего нет в игре (число: {0}): {1}{2}.</value>
+    <value>В игре не хватает файлов для пресета ({0}): {1}{2}.</value>
   </data>
   <data name="Preset_applied_to" xml:space="preserve">
     <value>Пресет {0} применён к {1}</value>
   </data>
   <data name="is_not_installed_in" xml:space="preserve">
-    <value>{0} не установлен в {1}.</value>
+    <value>Компонент «{0}» не установлен в {1}.</value>
   </data>
   <data name="removed_from" xml:space="preserve">
-    <value>{0} удалён из {1}</value>
+    <value>Компонент «{0}» удалён из {1}</value>
   </data>
   <data name="changed_since_it_was_installed_and" xml:space="preserve">
     <value>{0} изменился после установки и оставлен на месте</value>
@@ -8280,7 +8280,7 @@
     <value>игре</value>
   </data>
   <data name="latest_release" xml:space="preserve">
-    <value>последний выпуск</value>
+    <value>последний релиз</value>
   </data>
   <data name="last_downloaded_Lecram_build" xml:space="preserve">
     <value>последняя скачанная сборка Lecram</value>
@@ -8379,7 +8379,7 @@
     <value>reshade.me теперь отдаёт другой ReShade {0}, чем в библиотеке, поэтому его {1}-битную DLL добавить нельзя. Выберите другую сборку.</value>
   </data>
   <data name="The_release_has_no_checksum_for" xml:space="preserve">
-    <value>У выпуска нет контрольной суммы для {0}, поэтому он не установлен.</value>
+    <value>У релиза нет контрольной суммы для {0}, поэтому он не установлен.</value>
   </data>
   <data name="doesn_t_match_its_published_checksum" xml:space="preserve">
     <value>{0} не совпадает с опубликованной контрольной суммой, поэтому не установлен.</value>
@@ -8391,7 +8391,7 @@
     <value>У {0} неверный размер, поэтому он не установлен.</value>
   </data>
   <data name="This_release_has_no_notes" xml:space="preserve">
-    <value>У этого выпуска нет примечаний.</value>
+    <value>У этого релиза нет описания.</value>
   </data>
   <data name="Up_to_date_v" xml:space="preserve">
     <value>Актуальная версия (v{0}).</value>
@@ -8406,7 +8406,7 @@
     <value> Проверено {0}.</value>
   </data>
   <data name="Couldn_t_reach_GitHub_Trying_again" xml:space="preserve">
-    <value>Не удалось связаться с GitHub. Повторим позже.</value>
+    <value>Не удалось связаться с GitHub. Повторная попытка позже.</value>
   </data>
   <data name="has_no_to_download" xml:space="preserve">
     <value>У {0} нет {1} для загрузки.</value>
@@ -8430,7 +8430,7 @@
     <value>не удалось прочитать: </value>
   </data>
   <data name="here_is_a_dll_I_don" xml:space="preserve">
-    <value>{0} здесь — незнакомая мне dll (возможно, принадлежит другому моду); она сохраняется в резервную копию и восстанавливается при удалении.</value>
+    <value>{0} здесь — неизвестная приложению dll (возможно, принадлежит другому моду); она сохраняется в резервную копию и восстанавливается при удалении.</value>
   </data>
   <data name="here_belongs_to_installing_ReShade_replaces" xml:space="preserve">
     <value>{0} здесь принадлежит {1}; установка ReShade заменяет её (резервная копия, восстановление при удалении), и {1} перестаёт работать.</value>
@@ -8463,13 +8463,13 @@
     <value>{0} здесь — DXVK, который это приложение не устанавливало; он заменяется (резервная копия, возвращается при удалении DXVK).</value>
   </data>
   <data name="here_is_a_dll_I_don_2" xml:space="preserve">
-    <value>{0} здесь — незнакомая мне dll (возможно, принадлежит другому моду); она заменяется (резервная копия, возвращается при удалении DXVK).</value>
+    <value>{0} здесь — неизвестная приложению dll (возможно, принадлежит другому моду); она заменяется (резервная копия, возвращается при удалении DXVK).</value>
   </data>
   <data name="here_belongs_to_installing_DXVK_replaces" xml:space="preserve">
     <value>{0} здесь принадлежит {1}; установка DXVK заменяет её (резервная копия, возвращается при удалении DXVK), и {1} перестаёт работать.</value>
   </data>
   <data name="ReShade_has_to_move_to_its" xml:space="preserve">
-    <value>ReShade должен перейти на свой слой Vulkan, чтобы делить эту игру с DXVK, а слой ещё не установлен («Настройки → ReShade → Слой Vulkan»; один запрос прав администратора).</value>
+    <value>ReShade должен перейти на свой слой Vulkan, чтобы работать в этой игре вместе с DXVK, а слой ещё не установлен («Настройки → ReShade → Слой Vulkan»; один запрос прав администратора).</value>
   </data>
   <data name="another_mod_this_app_installed" xml:space="preserve">
     <value>другой мод, установленный этим приложением</value>
@@ -8493,19 +8493,19 @@
     <value>Не удалось скачать {0} ({1}); используется новейшая сборка из библиотеки.</value>
   </data>
   <data name="No_DXVK_build_is_in_the" xml:space="preserve">
-    <value>В библиотеке нет сборки DXVK {0}, а GitHub недоступен или не имеет подходящей. Импортируйте выпуск DXVK в настройках или повторите онлайн.</value>
+    <value>В библиотеке нет сборки DXVK {0}, а GitHub недоступен или не имеет подходящей. Импортируйте релиз DXVK в настройках или повторите онлайн.</value>
   </data>
   <data name="No_NVIDIA_driver_found_so_the" xml:space="preserve">
-    <value>Драйвер NVIDIA не найден, поэтому метод present не задан. Lilium HDR сделан для драйвера NVIDIA; для AMD и Intel может ничего не требоваться.</value>
+    <value>Драйвер NVIDIA не найден, поэтому метод представления не задан. Lilium HDR сделан для драйвера NVIDIA; для AMD и Intel может ничего не требоваться.</value>
   </data>
   <data name="The_NVIDIA_driver_refused_the_present" xml:space="preserve">
-    <value>Драйвер NVIDIA отклонил настройки метода present ({0}), поэтому они не заданы. DXVK установлен без них.</value>
+    <value>Драйвер NVIDIA отклонил настройки метода представления ({0}), поэтому они не заданы. DXVK установлен без них.</value>
   </data>
   <data name="The_NVIDIA_driver_profile_of_this" xml:space="preserve">
     <value>Профиль драйвера NVIDIA этой игры теперь показывает Vulkan поверх цепочки обмена DXGI и считает DXVK нативным (возвращается при удалении DXVK).</value>
   </data>
   <data name="The_NVIDIA_driver_didn_t_keep" xml:space="preserve">
-    <value>Драйвер NVIDIA не сохранил настройки метода present, поэтому они возвращены. DXVK установлен без них.</value>
+    <value>Драйвер NVIDIA не сохранил настройки метода представления, поэтому они возвращены. DXVK установлен без них.</value>
   </data>
   <data name="DXVK_development" xml:space="preserve">
     <value>DXVK development {0}</value>
@@ -8631,10 +8631,10 @@
     <value>Слой Vulkan установлен собственным установщиком ReShade; удалите его там.</value>
   </data>
   <data name="RenoDX_HDR_is_installed_in_this" xml:space="preserve">
-    <value>В этой игре установлен RenoDX HDR, а Luma тоже переделывает HDR-вывод игры. Они не складываются: ждите сломанную картинку или вылет. Удалите одно из них или установите всё равно, если знаете, что делаете.</value>
+    <value>В этой игре установлен RenoDX HDR, а Luma тоже переделывает HDR-вывод игры. Они несовместимы: ждите сломанную картинку или вылет. Удалите один из них или установите всё равно, если знаете, что делаете.</value>
   </data>
   <data name="Luma_is_installed_in_this_game" xml:space="preserve">
-    <value>В этой игре установлена Luma, а RenoDX HDR тоже переделывает HDR-вывод игры. Они не складываются: ждите сломанную картинку или вылет. Удалите одно из них или установите всё равно, если знаете, что делаете.</value>
+    <value>В этой игре установлена Luma, а RenoDX HDR тоже переделывает HDR-вывод игры. Они несовместимы: ждите сломанную картинку или вылет. Удалите один из них или установите всё равно, если знаете, что делаете.</value>
   </data>
   <data name="has_no_ReShade_add_on_in" xml:space="preserve">
     <value>В {0} нет аддона ReShade.</value>
@@ -8670,19 +8670,19 @@
     <value>Luma нужен ReShade 6.6 или новее (так сказано в её ReadMe). Сначала обновите ReShade для этой игры.</value>
   </data>
   <data name="not_found_in_Choose_the_extracted" xml:space="preserve">
-    <value>{0} не найден в {1}. Выберите распакованную папку выпуска HSF, {0} или zip выпуска.</value>
+    <value>{0} не найден в {1}. Выберите распакованную папку релиза HSF, {0} или zip релиза.</value>
   </data>
   <data name="isn_t_in_Choose_the_HSF" xml:space="preserve">
-    <value>{0} нет в {1}. Выберите zip выпуска HSF.</value>
+    <value>{0} нет в {1}. Выберите zip релиза HSF.</value>
   </data>
   <data name="is_missing_from" xml:space="preserve">
     <value>{0} отсутствует в {1}.</value>
   </data>
   <data name="HSF_is_missing_from_so_it" xml:space="preserve">
-    <value>HSF: {0}\{1} отсутствует в {2}, поэтому это не выпуск HSF.</value>
+    <value>HSF: {0}\{1} отсутствует в {2}, поэтому это не релиз HSF.</value>
   </data>
   <data name="The_imported_HSF_has_no_which" xml:space="preserve">
-    <value>В импортированном HSF {0} нет {1}, который нужен этой {2}-битной игре. Импортируйте выпуск, где он есть.</value>
+    <value>В импортированном HSF {0} нет {1}, который нужен этой {2}-битной игре. Импортируйте релиз, где он есть.</value>
   </data>
   <data name="64_unknown_bitness" xml:space="preserve">
     <value>64 (разрядность неизвестна)</value>
@@ -8694,10 +8694,10 @@
     <value>У {0} античит {1}: HSF никогда не используется в онлайн-играх с античитом, и аддоны в них не устанавливаются.</value>
   </data>
   <data name="No_HSF_release_is_imported_Import" xml:space="preserve">
-    <value>Выпуск HSF не импортирован. Сначала импортируйте его в «Настройки → Локальные компоненты».</value>
+    <value>Релиз HSF не импортирован. Сначала импортируйте его в «Настройки → Локальные компоненты».</value>
   </data>
   <data name="A_flow_source_you_add_yourself" xml:space="preserve">
-    <value>Источник потока, который вы добавляете сами, для игр на DirectX 9/11 и игр на DirectX 12 без DLSS: GITC Uplift (это приложение его устанавливает), iMMERSE LaunchPad или LumeniteFX Kernel</value>
+    <value>Источник оптического потока, который вы добавляете сами, для игр на DirectX 9/11 и игр на DirectX 12 без DLSS: GITC Uplift (это приложение его устанавливает), iMMERSE LaunchPad или LumeniteFX Kernel</value>
   </data>
   <data name="RTX_40_or_newer_on_RTX" xml:space="preserve">
     <value>RTX 40 или новее; на RTX 20/30 через аддон MFG Unlock</value>
@@ -8814,7 +8814,7 @@
     <value>генерация кадров XeSS</value>
   </data>
   <data name="This_game_ships_With_x_a" xml:space="preserve">
-    <value>Эта игра поставляет {0}. При {1}x лимит {2} FPS подходит вашему дисплею {3} Гц (частота обновления ÷ {1}); при большем множителе делите на него. Это лишь предложение, ничего за вас не задаётся.</value>
+    <value>В этой игре есть {0}. При {1}x лимит {2} FPS подходит вашему дисплею {3} Гц (частота обновления ÷ {1}); при большем множителе делите на него. Это лишь рекомендация, ничего за вас не задаётся.</value>
   </data>
   <data name="Offline_keeping_the_Lecram_library_cached" xml:space="preserve">
     <value>Нет сети; библиотека Lecram сохраняется (кэшированный список).</value>
@@ -9072,7 +9072,7 @@
     <value>Слой Vulkan принадлежит собственному установщику ReShade; это приложение его не трогает.</value>
   </data>
   <data name="Windows_refused_the_change_registry_or" xml:space="preserve">
-    <value>Windows отклонила изменение (реестр или ProgramData). Ничего не осталось наполовину установленным так, что следующая попытка не смогла бы исправить.</value>
+    <value>Windows отклонила изменение (реестр или ProgramData). Система не осталась в полуустановленном состоянии, которое нельзя было бы исправить при следующей попытке.</value>
   </data>
   <data name="The_elevated_step_could_not_be" xml:space="preserve">
     <value>Не удалось запустить шаг с повышенными правами.</value>
@@ -9087,7 +9087,7 @@
     <value>GITC Uplift: в пакете нет {0}.</value>
   </data>
   <data name="GITC_Uplift_release_unknown_offline_and" xml:space="preserve">
-    <value>Выпуск GITC Uplift неизвестен (нет сети и ничего не сохранено).</value>
+    <value>Релиз GITC Uplift неизвестен (нет сети и ничего не сохранено).</value>
   </data>
   <data name="Cached_GITC_Uplift_files_are_incomplete" xml:space="preserve">
     <value>Сохранённые файлы GITC Uplift неполные.</value>
@@ -9367,10 +9367,10 @@
     <value>графический API не определён, поэтому обычный dxgi.dll</value>
   </data>
   <data name="games_load_ReShade_as" xml:space="preserve">
-    <value>Игры {0} загружают ReShade как {1}</value>
+    <value>Игры на {0} загружают ReShade как {1}</value>
   </data>
   <data name="the_catalog_has_no_layout_for" xml:space="preserve">
-    <value>{0}: в каталоге нет раскладки для него</value>
+    <value>{0}: в каталоге нет структуры файлов для него</value>
   </data>
   <data name="differs_from_the_one_in_which" xml:space="preserve">
     <value>{0}: {1} отличается от того, что в {2}, который сохраняется</value>
@@ -9466,7 +9466,7 @@
     <value>Сохранить</value>
   </data>
   <data name="Count_add_on" xml:space="preserve">
-    <value>дополнение|дополнения|дополнений</value>
+    <value>аддон|аддона|аддонов</value>
   </data>
   <data name="Count_pack" xml:space="preserve">
     <value>набор|набора|наборов</value>
@@ -9532,6 +9532,282 @@
     <value>OptiScaler (основная версия)</value>
   </data>
   <data name="refused_would_be_written_outside_the_package_folder" xml:space="preserve">
-    <value>{0}: отказ, «{1}» был бы записан за пределы папки пакета.</value>
+    <value>{0}: отклонено, «{1}» был бы записан за пределы папки пакета.</value>
+  </data>
+  <data name="Opt_motion_source_nr" xml:space="preserve">
+    <value>Источник движения (NR)</value>
+  </data>
+  <data name="Opt_motion_source_nr_hint" xml:space="preserve">
+    <value>Откуда нейронный рендеринг берёт движение на этапе «Готовая картинка»: векторы движения игры или движение, измеренное на готовой картинке. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_motion_source_fg" xml:space="preserve">
+    <value>Источник движения (генерация кадров)</value>
+  </data>
+  <data name="Opt_motion_source_fg_hint" xml:space="preserve">
+    <value>Откуда генерация кадров берёт движение в нативной игре на DirectX 12 с собственным апскейлером: векторы движения игры или движение, измеренное на готовой картинке. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_default_game_vectors" xml:space="preserve">
+    <value>По умолчанию · игра</value>
+  </data>
+  <data name="Opt_motion_default_desc" xml:space="preserve">
+    <value>По умолчанию в OptiScaler: векторы движения игры.</value>
+  </data>
+  <data name="Opt_motion_game_desc" xml:space="preserve">
+    <value>Использовать векторы движения игры.</value>
+  </data>
+  <data name="Optical" xml:space="preserve">
+    <value>Оптический</value>
+  </data>
+  <data name="Opt_motion_optical_nr_desc" xml:space="preserve">
+    <value>Измерять движение на готовой картинке с помощью Optical F5Low (около 1 мс времени GPU); апскейлер и глубина игры остаются. Попробуйте, если векторы игры дают размытие или «шлейфы». Нужен параметр «Применять к готовой картинке»; не работает с «Запускать до апскейла», Direct3D 11 и Vulkan.</value>
+  </data>
+  <data name="Opt_motion_optical_fg_desc" xml:space="preserve">
+    <value>Измерять движение на готовой картинке с помощью Optical F5Low (около 1 мс времени GPU); апскейлер и глубина игры остаются. Попробуйте, если сгенерированные кадры рвутся или размазываются из-за неверных векторов игры; вокруг быстрых объектов может появиться ореол. С XeFG применяется при следующем запуске игры.</value>
+  </data>
+  <data name="Opt_gpu_wait" xml:space="preserve">
+    <value>Ожидание при выводе (готовая картинка)</value>
+  </data>
+  <data name="Opt_gpu_wait_hint" xml:space="preserve">
+    <value>Для игры, которая рендерит в одной очереди GPU, а выводит кадр в другой (Skyrim с Community Shaders): когда вывод ждёт кадр. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_default_2_settle" xml:space="preserve">
+    <value>По умолчанию · 2 (с паузой)</value>
+  </data>
+  <data name="Opt_gpu_wait_default_desc" xml:space="preserve">
+    <value>Всегда ждать, кроме короткой паузы после смены генерации кадров или апскейлера и после экрана загрузки.</value>
+  </data>
+  <data name="Opt_gpu_wait_0" xml:space="preserve">
+    <value>0 · никогда</value>
+  </data>
+  <data name="Opt_gpu_wait_0_desc" xml:space="preserve">
+    <value>Никогда не ждать: кадры, которые ещё рендерятся, пропускаются.</value>
+  </data>
+  <data name="Opt_gpu_wait_1" xml:space="preserve">
+    <value>1 · всегда</value>
+  </data>
+  <data name="Opt_gpu_wait_1_desc" xml:space="preserve">
+    <value>Всегда ждать кадр.</value>
+  </data>
+  <data name="Opt_gpu_wait_2" xml:space="preserve">
+    <value>2 · с паузой</value>
+  </data>
+  <data name="Opt_gpu_wait_3" xml:space="preserve">
+    <value>3 · до настройки</value>
+  </data>
+  <data name="Opt_gpu_wait_3_desc" xml:space="preserve">
+    <value>Ждать, только пока генерация кадров OptiScaler ещё не настроена. После настройки (даже выключенной) вывод больше не ждёт.</value>
+  </data>
+  <data name="Opt_default_0_neutral" xml:space="preserve">
+    <value>По умолчанию · 0</value>
+  </data>
+  <data name="Opt_postlut_neutral_desc" xml:space="preserve">
+    <value>Нейтрально: эта коррекция ничего не меняет.</value>
+  </data>
+  <data name="Opt_postlut_exposure" xml:space="preserve">
+    <value>Экспозиция</value>
+  </data>
+  <data name="Opt_postlut_exposure_hint" xml:space="preserve">
+    <value>Экспозиция картинки в ступенях, от −3 до 3. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_exposure_lower" xml:space="preserve">
+    <value>Картинка темнее.</value>
+  </data>
+  <data name="Opt_postlut_exposure_higher" xml:space="preserve">
+    <value>Картинка ярче.</value>
+  </data>
+  <data name="Opt_postlut_brightness" xml:space="preserve">
+    <value>Яркость</value>
+  </data>
+  <data name="Opt_postlut_brightness_hint" xml:space="preserve">
+    <value>Уровень чёрного выше (+) или ниже (−); белый остаётся. От −1 до 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_brightness_lower" xml:space="preserve">
+    <value>Уровень чёрного ниже; белый остаётся.</value>
+  </data>
+  <data name="Opt_postlut_brightness_higher" xml:space="preserve">
+    <value>Уровень чёрного выше; белый остаётся.</value>
+  </data>
+  <data name="Opt_postlut_gamma" xml:space="preserve">
+    <value>Гамма</value>
+  </data>
+  <data name="Opt_postlut_gamma_hint" xml:space="preserve">
+    <value>Средние тона ярче (+) или темнее (−). От −1 до 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_gamma_lower" xml:space="preserve">
+    <value>Средние тона темнее.</value>
+  </data>
+  <data name="Opt_postlut_gamma_higher" xml:space="preserve">
+    <value>Средние тона ярче.</value>
+  </data>
+  <data name="Opt_postlut_blacks" xml:space="preserve">
+    <value>Чёрные</value>
+  </data>
+  <data name="Opt_postlut_blacks_hint" xml:space="preserve">
+    <value>Тёмные тона приподняты (+) или углублены (−); чёрный остаётся. От −1 до 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_blacks_lower" xml:space="preserve">
+    <value>Тёмные тона глубже.</value>
+  </data>
+  <data name="Opt_postlut_blacks_higher" xml:space="preserve">
+    <value>Тёмные тона приподняты.</value>
+  </data>
+  <data name="Opt_postlut_whites" xml:space="preserve">
+    <value>Белые</value>
+  </data>
+  <data name="Opt_postlut_whites_hint" xml:space="preserve">
+    <value>Светлые тона ярче (+) или тусклее (−); белый остаётся. От −1 до 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_whites_lower" xml:space="preserve">
+    <value>Светлые тона тусклее.</value>
+  </data>
+  <data name="Opt_postlut_whites_higher" xml:space="preserve">
+    <value>Светлые тона ярче.</value>
+  </data>
+  <data name="Opt_postlut_contrast" xml:space="preserve">
+    <value>Контраст</value>
+  </data>
+  <data name="Opt_postlut_contrast_hint" xml:space="preserve">
+    <value>Контраст вокруг среднего серого. От −1 до 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_contrast_lower" xml:space="preserve">
+    <value>Контраст ниже.</value>
+  </data>
+  <data name="Opt_postlut_contrast_higher" xml:space="preserve">
+    <value>Контраст выше.</value>
+  </data>
+  <data name="Opt_postlut_temperature" xml:space="preserve">
+    <value>Температура</value>
+  </data>
+  <data name="Opt_postlut_temperature_hint" xml:space="preserve">
+    <value>Картинка теплее (+) или холоднее (−). От −1 до 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_temperature_lower" xml:space="preserve">
+    <value>Картинка холоднее.</value>
+  </data>
+  <data name="Opt_postlut_temperature_higher" xml:space="preserve">
+    <value>Картинка теплее.</value>
+  </data>
+  <data name="Opt_postlut_saturation" xml:space="preserve">
+    <value>Насыщенность</value>
+  </data>
+  <data name="Opt_postlut_saturation_hint" xml:space="preserve">
+    <value>Цвета больше (+) или меньше (−); −1 — чёрно-белое. От −1 до 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_saturation_lower" xml:space="preserve">
+    <value>Цвета меньше; −1 — чёрно-белое.</value>
+  </data>
+  <data name="Opt_postlut_saturation_higher" xml:space="preserve">
+    <value>Цвета больше.</value>
+  </data>
+  <data name="Opt_overlay_gpu_temp" xml:space="preserve">
+    <value>Температура GPU</value>
+  </data>
+  <data name="Opt_overlay_gpu_temp_hint" xml:space="preserve">
+    <value>Добавляет температуру GPU в оверлей FPS, из драйвера видеокарты. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_cpu_temp" xml:space="preserve">
+    <value>Температура CPU</value>
+  </data>
+  <data name="Opt_overlay_cpu_temp_hint" xml:space="preserve">
+    <value>Добавляет температуру CPU в оверлей FPS. Нужен запущенный HWiNFO (с включённым Shared Memory Support), MSI Afterburner (с мониторингом температуры CPU) или Core Temp. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_gpu_hotspot" xml:space="preserve">
+    <value>Горячая точка GPU</value>
+  </data>
+  <data name="Opt_overlay_gpu_hotspot_hint" xml:space="preserve">
+    <value>Добавляет в оверлей FPS самый горячий датчик GPU. На картах RTX 50 из драйвера не читается (его всё же могут дать HWiNFO или Afterburner). F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_gpu_power" xml:space="preserve">
+    <value>Мощность GPU</value>
+  </data>
+  <data name="Opt_overlay_gpu_power_hint" xml:space="preserve">
+    <value>Добавляет в оверлей FPS потребляемую мощность видеокарты, если драйвер её сообщает. Если включена температура GPU, значение добавляется в ту же строку. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_gpu_usage" xml:space="preserve">
+    <value>Загрузка GPU</value>
+  </data>
+  <data name="Opt_overlay_gpu_usage_hint" xml:space="preserve">
+    <value>Добавляет в оверлей FPS загрузку самого занятого блока GPU, как в диспетчере задач. Если включена температура или мощность, значение добавляется в ту же строку. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_cpu_hotspot" xml:space="preserve">
+    <value>Горячая точка CPU</value>
+  </data>
+  <data name="Opt_overlay_cpu_hotspot_hint" xml:space="preserve">
+    <value>Добавляет в оверлей FPS самое горячее ядро или CCD процессора, из тех же источников, что и температура CPU. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_cpu_usage" xml:space="preserve">
+    <value>Загрузка CPU</value>
+  </data>
+  <data name="Opt_overlay_cpu_usage_hint" xml:space="preserve">
+    <value>Добавляет в оверлей FPS общую загрузку процессора из Windows. Если включена температура CPU, значение добавляется в ту же строку. F5 0.1.40+.</value>
+  </data>
+  <data name="PICTURE_ADJUSTMENTS" xml:space="preserve">
+    <value>КОРРЕКЦИЯ КАРТИНКИ</value>
+  </data>
+  <data name="FPS_OVERLAY_SENSORS" xml:space="preserve">
+    <value>ДАТЧИКИ В ОВЕРЛЕЕ FPS</value>
+  </data>
+  <data name="Hide_HUD_less_image" xml:space="preserve">
+    <value>Скрывать изображение без HUD</value>
+  </data>
+  <data name="Opt_hide_hudless_hint" xml:space="preserve">
+    <value>2.1.0+. Если NR не может использовать изображение игры без HUD, скрывать его от генерации кадров: оно перестаёт совпадать, и сгенерированные кадры могут дёргаться. Выключайте, только если HUD в сгенерированных кадрах выглядит хуже. Важно только когда NR работает до или после генерации кадров.</value>
+  </data>
+  <data name="Opt_help_motion_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+: откуда берётся движение — из игры или из Optical F5Low.</value>
+  </data>
+  <data name="Opt_help_motion_body" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+ может брать движение для нейронного рендеринга и для генерации кадров из векторов движения игры (game, по умолчанию) или измерять его на готовой картинке с помощью Optical F5Low (optical, около 1 мс времени GPU). Optical сохраняет апскейлер и глубину игры. Это для нативных игр на DirectX 12, которые используют собственный DLSS, FSR или XeSS; там, где векторы игры хороши, вокруг быстро движущихся объектов может появиться ореол. Два параметра — это отдельные ключи. «Источник движения (NR)» ([DlssNr] MotionSource) требует «Применять к готовой картинке» и не работает с «Запускать модель до апскейла», Direct3D 11 и Vulkan. «Источник движения (генерация кадров)» ([FrameGen] MotionSource) работает со входом генерации кадров Upscaler и выходом XeFG или F5Low (F5Low применяется сразу, XeFG — при следующем запуске игры), но не с генерацией кадров FSR, DLSS-G и ResourceFlip. Пока вы не выберете значение, оба параметра не трогаются (векторы игры).</value>
+  </data>
+  <data name="Opt_help_motion_advice" xml:space="preserve">
+    <value>Оставьте оба на векторах игры. Попробуйте optical, если картинка NR или сгенерированные кадры размазываются, рвутся или оставляют «шлейфы» из-за неверных векторов движения игры.</value>
+  </data>
+  <data name="Opt_help_gpuwait_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+: ждёт ли вывод кадра игру, которая рендерит в другой очереди GPU.</value>
+  </data>
+  <data name="Opt_help_gpuwait_body" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+. Некоторые игры рендерят в одной очереди GPU, а выводят кадр в другой (Skyrim с Community Shaders). При включённом «Применять к готовой картинке» выводу приходится ждать кадр, который игра, возможно, ещё рендерит. 0 — не ждать никогда: кадры, которые ещё рендерятся, пропускаются. 1 — ждать всегда. 2 (по умолчанию) — ждать всегда, кроме короткой паузы после смены генерации кадров или апскейлера и после экрана загрузки. 3 — ждать, только пока генерация кадров OptiScaler ещё не настроена; после настройки (даже выключенной) вывод больше не ждёт. Другие значения действуют как 2. Это важно только для таких игр; действие параметра в игре описано лишь в комментарии ini-файла OptiScaler.</value>
+  </data>
+  <data name="Opt_help_gpuwait_advice" xml:space="preserve">
+    <value>Оставьте по умолчанию (2). Меняйте только для игры, которая рендерит и выводит кадр в разных очередях, и только для сравнения.</value>
+  </data>
+  <data name="Opt_help_postlut_title" xml:space="preserve">
+    <value>Коррекция картинки</value>
+  </data>
+  <data name="Opt_help_postlut_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+: экспозиция, яркость, гамма, чёрные, белые, контраст, температура, насыщенность.</value>
+  </data>
+  <data name="Opt_help_postlut_body" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+ обрабатывает картинку последним слоем — после стека LUT после NR, а также если ни один LUT не загружен. При включённом нейронном рендеринге обрабатывается то, что вернул NR; при выключенном — результат апскейлера OptiScaler. Есть восемь коррекций, для каждой 0 нейтрален, а когда все равны 0, ничего не делается (без лишнего прохода): «Экспозиция» в ступенях (от −3 до 3); «Яркость» (уровень чёрного растёт или падает, белый остаётся); «Гамма» (средние тона ярче или темнее); «Чёрные» (тёмные тона приподняты или углублены, чёрный остаётся); «Белые» (светлые тона ярче или тусклее, белый остаётся); «Контраст» вокруг среднего серого; «Температура» (теплее при +, холоднее при −); «Насыщенность» (−1 — чёрно-белое). Все, кроме экспозиции, лежат в диапазоне от −1 до 1. В списках несколько шагов; любое другое значение можно добавить строкой ini на вкладке «Дополнительно». Они отключаются вместе со стеком LUT после NR, когда PostLutStackEnabled равен false — этот ключ приложение не пишет.</value>
+  </data>
+  <data name="Opt_help_postlut_advice" xml:space="preserve">
+    <value>Оставьте всё по умолчанию (0). Меняйте по одному параметру и оценивайте в игре; сильнее всего действуют экспозиция и контраст.</value>
+  </data>
+  <data name="Opt_help_overlay_title" xml:space="preserve">
+    <value>Датчики в оверлее FPS</value>
+  </data>
+  <data name="Opt_help_overlay_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+: строки температуры, мощности и загрузки GPU и CPU в оверлее FPS.</value>
+  </data>
+  <data name="Opt_help_overlay_body" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+ может добавлять строки в свой оверлей FPS (тип Simple и выше, которые показывают больше, чем частоту кадров). Температура GPU берётся из драйвера видеокарты (NVIDIA NVML или NVAPI). «Горячая точка GPU» — самый горячий датчик GPU; закрытый датчик NVIDIA пропускается на картах RTX 50, где этот канал показывает температуру кромки. «Мощность GPU» — потребляемая мощность видеокарты, если драйвер её сообщает. «Загрузка GPU» — загрузка самого занятого блока GPU, как в диспетчере задач. Для «Температуры CPU» и «Горячей точки CPU» (самое горячее ядро или CCD) нужен запущенный HWiNFO (с включённым Shared Memory Support), MSI Afterburner (с мониторингом температуры CPU) или Core Temp, потому что без драйвера в Windows нет датчиков CPU; они только читаются, никогда не записываются. «Загрузка CPU» — общая загрузка процессора из Windows. HWiNFO и Afterburner также дополняют значения GPU, которые драйвер не сообщает. Мощность и загрузка добавляются в строку температуры, если она включена. Все семь по умолчанию выключены.</value>
+  </data>
+  <data name="Opt_help_overlay_advice" xml:space="preserve">
+    <value>Оставьте выключенными, если цифры вам не нужны; каждый параметр лишь добавляет строку. Для CPU сначала запустите HWiNFO, Afterburner или Core Temp.</value>
+  </data>
+  <data name="Opt_help_mainline_title" xml:space="preserve">
+    <value>OptiScaler (основная версия)</value>
+  </data>
+  <data name="Opt_help_mainline_tip" xml:space="preserve">
+    <value>Оригинальный OptiScaler без нейронного рендеринга — вторая сборка рядом с F5.</value>
+  </data>
+  <data name="Opt_help_mainline_body" xml:space="preserve">
+    <value>OptiScaler (основная версия) — это оригинальный OptiScaler (optiscaler/OptiScaler; 0.9.5 — новейшая и последняя в линейке 0.9) без нейронного рендеринга DLSS. Это второй вариант в списках сборок OptiScaler (в Настройках и в выборе для каждой игры) рядом с F5. По умолчанию остаётся F5, а «Новейшая» следует за F5, поэтому основная версия не устанавливается, пока вы её не выберете. Пакет — это .7z; приложение проверяет его SHA-256 с GitHub перед установкой и отказывается от пакета без него. Файлы кладутся россыпью рядом с exe игры, как это делает собственный setup_windows.bat пакета (OptiScaler.dll под выбранным именем прокси, fakenvapi, dll FidelityFX и XeSS, D3D12_Optiscaler, Licenses); файл игры с таким же именем сохраняется в резервной копии и возвращается при удалении. Параметры, которые есть только у F5, скрыты, пока используется основная версия, и установка их не пишет: нейронный рендеринг, источник движения, коррекция картинки, генерация кадров F5Low, ключи MFG Unlock, пресет DLSS-G, «Защита видеопамяти», параметры Vulkan, глубина XeSS, дополнительные строки оверлея FPS и HDR-вывод. Основная версия по-прежнему перехватывает вызовы NGX игры, поэтому рядом с NR-аддоном (RenoDX DLSS, Lecram, GITC Uplift) выдаётся то же предупреждение, что и для F5. При переключении между ними сначала удаляются файлы другой сборки. Приложение не запускало основную версию в настоящей игре; 0.9.5 в режиме поддержки у автора (v10 существует только как nightly, который приложение игнорирует).</value>
+  </data>
+  <data name="Opt_help_mainline_advice" xml:space="preserve">
+    <value>Выбирайте только для игры, где нужен обычный OptiScaler без NR или где F5 ведёт себя плохо. В остальных случаях оставьте «Новейшая» (F5).</value>
+  </data>
+  <data name="Opt_help_motion_title" xml:space="preserve">
+    <value>Источник движения</value>
   </data>
 </root>
