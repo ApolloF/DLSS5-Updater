@@ -23,6 +23,8 @@ public sealed partial class GameOptionViewModel : ObservableObject
         public static readonly IReadOnlyList<IniOptionViewModel> Lecram = SettingsOptions.Lecram([]);
         public static readonly IReadOnlyList<IniOptionViewModel> Uplift = SettingsOptions.Uplift([]);
         public static readonly IReadOnlyList<IniOptionViewModel> Nr = SettingsOptions.Nr([]);
+        public static readonly IReadOnlyList<IniOptionViewModel> Picture = SettingsOptions.Picture([]);
+        public static readonly IReadOnlyList<IniOptionViewModel> Overlay = SettingsOptions.Overlay([]);
         public static readonly IReadOnlyList<IniOptionViewModel> Tonemap = SettingsOptions.Tonemap([]);
         public static readonly IReadOnlyList<IniOptionViewModel> HdrOutput = SettingsOptions.HdrOutput([]);
     }

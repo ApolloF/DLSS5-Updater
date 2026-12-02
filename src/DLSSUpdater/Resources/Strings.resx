@@ -1676,7 +1676,7 @@
     <value>Open-source ReShade add-on that runs DLSS neural rendering on the game image; single-player only.</value>
   </data>
   <data name="GITC_Uplift_is_an_open_source" xml:space="preserve">
-    <value>GITC Uplift is an open-source ReShade add-on (MIT licence) that runs DLSS-NR on the game image. Single-player only: injection can trigger anti-cheat. Use it instead of ShortFuse, Lecram or OptiScaler's own NR; these NR routes cannot coexist. It also runs in games without DLSS of their own (no upscaling there, so no FPS gain). This app installs the 64-bit add-on, its helper and Uplift effects. ReShade with full add-on support is required; Vulkan and OpenGL need ReShade 6.8+. It uses the NR runtime from your library (downloaded automatically; you can import another). It goes in GITC-Uplift beside the add-on because Uplift blocks a runtime mapped from the game folder (NVIDIA DLSS can load that copy first on RTX 50). The app writes Enabled=1. From 2.0.0 Uplift still starts each game session with NR off unless Start enabled is on: in the game press Home, open the GITC Uplift tab and tick Enable (or use the hotkey). Tested with 2.0.0; newer tags warn in the log. Preset B needs NR 310.9.16. Present with frame generation runs NR on every generated frame too, so at 3x/4x frame generation each Present pass runs 3-4 times per game frame; After DLSS avoids that. Cross-queue passes (64-bit DX12 only, experimental, off by default) let a DLSS-stage pass and a later Present pass use different GPU queues, at a possible FPS and latency cost. NGX hooks Off is safe mode, Present only. Use D3D9Ex changes exclusive fullscreen to borderless. Mask blend values are undocumented.</value>
+    <value>GITC Uplift is an open-source ReShade add-on (MIT licence) that runs DLSS-NR on the game image. Single-player only: injection can trigger anti-cheat. Use it instead of ShortFuse, Lecram or OptiScaler's own NR; these NR routes cannot coexist. It also runs in games without DLSS of their own (no upscaling there, so no FPS gain). This app installs the 64-bit add-on, its helper and Uplift effects. ReShade with full add-on support is required; Vulkan and OpenGL need ReShade 6.8+. It uses the NR runtime from your library (downloaded automatically; you can import another). It goes in GITC-Uplift beside the add-on because Uplift blocks a runtime mapped from the game folder (NVIDIA DLSS can load that copy first on RTX 50). The app writes Enabled=1. From 2.0.0 Uplift still starts each game session with NR off unless Start enabled is on: in the game press Home, open the GITC Uplift tab and tick Enable (or use the hotkey). Tested with 2.1.0; newer tags warn in the log. Upstream has retired 2.0.0. 2.1.0 added Hide HUD-less image (on by default; at Before Framegen it hides the game's HUD-less image from frame generation when NR cannot use it, which stops the judder) and UI correction now works at Before Framegen. Preset B needs NR 310.9.16. Present with frame generation runs NR on every generated frame too, so at 3x/4x frame generation each Present pass runs 3-4 times per game frame; After DLSS avoids that. Cross-queue passes (64-bit DX12 only, experimental, off by default) let a DLSS-stage pass and a later Present pass use different GPU queues, at a possible FPS and latency cost. NGX hooks Off is safe mode, Present only. Use D3D9Ex changes exclusive fullscreen to borderless. Mask blend values are undocumented.</value>
   </data>
   <data name="General" xml:space="preserve">
     <value>General</value>
@@ -1709,7 +1709,7 @@
     <value>The app installs OptiScaler F5 (janblade), its DLSSNR fork of OptiScaler.</value>
   </data>
   <data name="The_app_installs_OptiScaler_F5_janblade_2" xml:space="preserve">
-    <value>The app installs OptiScaler F5 (janblade), a fork of OptiScaler with DLSS neural rendering. Earlier versions also offered OptiScaler-NR (ShyVortex); settings that chose it now follow F5, and a game that still has OptiScaler-NR gets F5 at its next update (uninstall still restores the game). F5 is experimental and releases often; it needs its own open-source NGX forwarder (nvngx.dll_dlssnr.dll), which is installed next to OptiScaler and removed with it. Options only some F5 versions have are hidden for the others. Games keep the build they have until you update them. Each game can pick its own build, in the OptiScaler row on the Install tab or at the top of Game config; both show the same pick. Untick the row to install ReShade + add-ons without OptiScaler. From 0.1.33 the F5 zip ships NVIDIA's DLSS frame generation and Streamline files in OptiScaler\streamline; they are installed with it, only used when DLSS-G is the frame generator, and never counted as the game's own DLSS or Streamline files. From 0.1.36 OptiScaler's frame generation output is F5Low by default (FGOutput=f5low, which this app never writes), made by OptiScaler\plugins\f5low.dll; the Frame generator option picks what it runs: XeFG on the tensor cores, DLSS-G or Intel's XeFG. RTX 30: F5's troubleshooting guide reports games hanging the GPU ("device hung") seconds after start when the game's own DLSS frame generation is on and an nvngx_dlssg.dll is in the OptiScaler folder. Its fix: remove that file from the OptiScaler folder or turn DLSS Frame Generation off in the game, and use OptiScaler's own frame generation with the default F5Low output (not DLSS-G) instead.</value>
+    <value>The app installs OptiScaler F5 (janblade), a fork of OptiScaler with DLSS neural rendering. Earlier versions also offered OptiScaler-NR (ShyVortex); settings that chose it now follow F5, and a game that still has OptiScaler-NR gets F5 at its next update (uninstall still restores the game). F5 is experimental and releases often; it needs its own open-source NGX forwarder (nvngx.dll_dlssnr.dll), which is installed next to OptiScaler and removed with it. Options only some F5 versions have are hidden for the others. OptiScaler (mainline), the upstream build without neural rendering, can be picked instead of F5; see its own topic. Games keep the build they have until you update them. Each game can pick its own build, in the OptiScaler row on the Install tab or at the top of Game config; both show the same pick. Untick the row to install ReShade + add-ons without OptiScaler. From 0.1.33 the F5 zip ships NVIDIA's DLSS frame generation and Streamline files in OptiScaler\streamline; they are installed with it, only used when DLSS-G is the frame generator, and never counted as the game's own DLSS or Streamline files. From 0.1.36 OptiScaler's frame generation output is F5Low by default (FGOutput=f5low, which this app never writes), made by OptiScaler\plugins\f5low.dll; the Frame generator option picks what it runs: XeFG on the tensor cores, DLSS-G or Intel's XeFG. RTX 30: F5's troubleshooting guide reports games hanging the GPU ("device hung") seconds after start when the game's own DLSS frame generation is on and an nvngx_dlssg.dll is in the OptiScaler folder. Its fix: remove that file from the OptiScaler folder or turn DLSS Frame Generation off in the game, and use OptiScaler's own frame generation with the default F5Low output (not DLSS-G) instead.</value>
   </data>
   <data name="Include_prereleases" xml:space="preserve">
     <value>Include prereleases</value>
@@ -2978,7 +2978,7 @@
     <value>Translates Direct3D 8 to 11 to Vulkan with replacement dlls; backed up and restored on removal.</value>
   </data>
   <data name="DXVK_zlib_licence_github_com_doitsujin" xml:space="preserve">
-    <value>DXVK (zlib licence, github.com/doitsujin/dxvk) translates Direct3D 8, 9, 10 and 11 to Vulkan with dlls that replace the game's own: d3d8.dll for DirectX 8, d3d9.dll for 9, d3d10core.dll and dxgi.dll for 10, d3d11.dll and dxgi.dll for 11, from the x32 folder for 32-bit games and x64 for 64-bit ones. It does nothing for DirectX 12, Vulkan or OpenGL games. Three channels: Stable (doitsujin/dxvk releases), Development (the newest successful master build of its CI, fetched through nightly.link) and Lilium HDR (EndlesslyFlowering/dxvk, a fork that can upgrade render targets and the swap chain for HDR output). Every download is checked against the SHA-256 GitHub publishes for it; one without a digest is not installed. Auto follows the newest Stable release; pick a channel's newest build or one build per game, or import a release you have yourself (.tar.gz, .zip, .7z or a folder). Anything already under those names is backed up and put back when you remove DXVK. A dll that belongs to another mod (ReShade, OptiScaler) is shown as a warning first. ReShade shares the game by moving to its Vulkan layer (one administrator prompt to install the layer once), because DXVK needs the d3d9.dll / dxgi.dll names. Anti-cheat games get a warning and DXVK is never picked for them automatically. It also writes a dxvk.conf beside the exe: dxgi.enableHDR = True, dxvk.allowFse = False, dxvk.latencySleep = Auto and d3d9.dpiAware = True (all from DXVK's own dxvk.conf) where the file has no value of its own. Your values always stay.</value>
+    <value>DXVK (zlib licence, github.com/doitsujin/dxvk) translates Direct3D 8, 9, 10 and 11 to Vulkan with dlls that replace the game's own: d3d8.dll for DirectX 8, d3d9.dll for 9, d3d10core.dll and dxgi.dll for 10, d3d11.dll and dxgi.dll for 11, from the x32 folder for 32-bit games and x64 for 64-bit ones. It does nothing for DirectX 12, Vulkan or OpenGL games. Three channels: Stable (doitsujin/dxvk releases), Development (the newest successful master build of its CI, fetched through nightly.link) and Lilium HDR (EndlesslyFlowering/dxvk, a fork that can upgrade render targets and the swap chain for HDR output). Every download is checked against the SHA-256 GitHub publishes for it; one without a digest is not installed. Auto follows the newest Stable release; pick a channel's newest build or one build per game, or import a release you have yourself (.tar.gz, .zip, .7z or a folder). Anything already under those names is backed up and put back when you remove DXVK. A dll that belongs to another mod (ReShade, OptiScaler) is shown as a warning first. ReShade shares the game by moving to its Vulkan layer (one administrator prompt to install the layer once), because DXVK needs the d3d9.dll / dxgi.dll names. Anti-cheat games get a warning and DXVK is never picked for them automatically. It also writes a dxvk.conf beside the exe: dxgi.enableHDR = True, dxvk.allowFse = False and d3d9.dpiAware = True (all from DXVK's own dxvk.conf), plus dxvk.latencySleep = Auto for the Lilium fork, imported builds and stable builds before 3.2 (3.2 dropped that key), where the file has no value of its own. Your values always stay.</value>
   </data>
   <data name="Lilium_HDR_presets" xml:space="preserve">
     <value>Lilium HDR presets</value>
@@ -6963,7 +6963,7 @@ Nothing was saved.</value>
     <value>Skin structure strength, 0-1; -1 follows Structure.</value>
   </data>
   <data name="Auto_disable_or_enable_UI_correction" xml:space="preserve">
-    <value>Auto, disable or enable UI correction.</value>
+    <value>Before Framegen only (2.1.0+). On: NR runs on the game's HUD-less image, so the HUD is not changed; needs a game that gives frame generation that image and the HUD's opacity. Auto and Off hide that image from frame generation instead.</value>
   </data>
   <data name="Motion_vectors" xml:space="preserve">
     <value>Motion vectors</value>
@@ -9533,5 +9533,281 @@ Click for the guide.</value>
   </data>
   <data name="refused_would_be_written_outside_the_package_folder" xml:space="preserve">
     <value>{0}: refused, "{1}" would be written outside the package folder.</value>
+  </data>
+  <data name="Opt_motion_source_nr" xml:space="preserve">
+    <value>Motion source (NR)</value>
+  </data>
+  <data name="Opt_motion_source_nr_hint" xml:space="preserve">
+    <value>Where neural rendering gets its motion at Finished picture: the game's motion vectors, or motion measured on the finished picture. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_motion_source_fg" xml:space="preserve">
+    <value>Motion source (frame generation)</value>
+  </data>
+  <data name="Opt_motion_source_fg_hint" xml:space="preserve">
+    <value>Where frame generation gets its motion in a native DirectX 12 game with its own upscaler: the game's motion vectors, or motion measured on the finished picture. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_default_game_vectors" xml:space="preserve">
+    <value>Default · game</value>
+  </data>
+  <data name="Opt_motion_default_desc" xml:space="preserve">
+    <value>OptiScaler's default: the game's motion vectors.</value>
+  </data>
+  <data name="Opt_motion_game_desc" xml:space="preserve">
+    <value>Use the game's motion vectors.</value>
+  </data>
+  <data name="Optical" xml:space="preserve">
+    <value>Optical</value>
+  </data>
+  <data name="Opt_motion_optical_nr_desc" xml:space="preserve">
+    <value>Measure the motion on the finished picture with Optical F5Low (about 1 ms of GPU time); the game's upscaler and depth stay. Try it when the game's vectors cause smearing or ghosting. Needs Apply to finished picture; not with Run before upscaling, Direct3D 11 or Vulkan.</value>
+  </data>
+  <data name="Opt_motion_optical_fg_desc" xml:space="preserve">
+    <value>Measure the motion on the finished picture with Optical F5Low (about 1 ms of GPU time); the game's upscaler and depth stay. Try it when generated frames tear or smear because the game's vectors are wrong; it can show a halo around fast objects. With XeFG it applies at the next game start.</value>
+  </data>
+  <data name="Opt_gpu_wait" xml:space="preserve">
+    <value>Present wait (finished picture)</value>
+  </data>
+  <data name="Opt_gpu_wait_hint" xml:space="preserve">
+    <value>For a game that renders on another GPU queue than it presents on (Skyrim with Community Shaders): when the present waits for the frame. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_default_2_settle" xml:space="preserve">
+    <value>Default · 2 (settle)</value>
+  </data>
+  <data name="Opt_gpu_wait_default_desc" xml:space="preserve">
+    <value>Always wait, except for a short settle after frame generation or the upscaler changes, and after a loading screen.</value>
+  </data>
+  <data name="Opt_gpu_wait_0" xml:space="preserve">
+    <value>0 · never</value>
+  </data>
+  <data name="Opt_gpu_wait_0_desc" xml:space="preserve">
+    <value>Never wait: frames that are still rendering are skipped.</value>
+  </data>
+  <data name="Opt_gpu_wait_1" xml:space="preserve">
+    <value>1 · always</value>
+  </data>
+  <data name="Opt_gpu_wait_1_desc" xml:space="preserve">
+    <value>Always wait for the frame.</value>
+  </data>
+  <data name="Opt_gpu_wait_2" xml:space="preserve">
+    <value>2 · settle</value>
+  </data>
+  <data name="Opt_gpu_wait_3" xml:space="preserve">
+    <value>3 · until set up</value>
+  </data>
+  <data name="Opt_gpu_wait_3_desc" xml:space="preserve">
+    <value>Wait only while OptiScaler's frame generation has not been set up yet. Once it is set up (also with it off) the present never waits.</value>
+  </data>
+  <data name="Opt_default_0_neutral" xml:space="preserve">
+    <value>Default · 0</value>
+  </data>
+  <data name="Opt_postlut_neutral_desc" xml:space="preserve">
+    <value>Neutral: this adjustment changes nothing.</value>
+  </data>
+  <data name="Opt_postlut_exposure" xml:space="preserve">
+    <value>Exposure</value>
+  </data>
+  <data name="Opt_postlut_exposure_hint" xml:space="preserve">
+    <value>Picture exposure in stops, -3 to 3. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_exposure_lower" xml:space="preserve">
+    <value>Darker picture.</value>
+  </data>
+  <data name="Opt_postlut_exposure_higher" xml:space="preserve">
+    <value>Brighter picture.</value>
+  </data>
+  <data name="Opt_postlut_brightness" xml:space="preserve">
+    <value>Brightness</value>
+  </data>
+  <data name="Opt_postlut_brightness_hint" xml:space="preserve">
+    <value>Black level up (+) or down (-); white stays. -1 to 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_brightness_lower" xml:space="preserve">
+    <value>Black level lowered; white stays.</value>
+  </data>
+  <data name="Opt_postlut_brightness_higher" xml:space="preserve">
+    <value>Black level raised; white stays.</value>
+  </data>
+  <data name="Opt_postlut_gamma" xml:space="preserve">
+    <value>Gamma</value>
+  </data>
+  <data name="Opt_postlut_gamma_hint" xml:space="preserve">
+    <value>Midtones brighter (+) or darker (-). -1 to 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_gamma_lower" xml:space="preserve">
+    <value>Darker midtones.</value>
+  </data>
+  <data name="Opt_postlut_gamma_higher" xml:space="preserve">
+    <value>Brighter midtones.</value>
+  </data>
+  <data name="Opt_postlut_blacks" xml:space="preserve">
+    <value>Blacks</value>
+  </data>
+  <data name="Opt_postlut_blacks_hint" xml:space="preserve">
+    <value>Dark tones lifted (+) or deepened (-); black stays. -1 to 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_blacks_lower" xml:space="preserve">
+    <value>Deeper dark tones.</value>
+  </data>
+  <data name="Opt_postlut_blacks_higher" xml:space="preserve">
+    <value>Lifted dark tones.</value>
+  </data>
+  <data name="Opt_postlut_whites" xml:space="preserve">
+    <value>Whites</value>
+  </data>
+  <data name="Opt_postlut_whites_hint" xml:space="preserve">
+    <value>Bright tones brighter (+) or dimmer (-); white stays. -1 to 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_whites_lower" xml:space="preserve">
+    <value>Dimmer bright tones.</value>
+  </data>
+  <data name="Opt_postlut_whites_higher" xml:space="preserve">
+    <value>Brighter bright tones.</value>
+  </data>
+  <data name="Opt_postlut_contrast" xml:space="preserve">
+    <value>Contrast</value>
+  </data>
+  <data name="Opt_postlut_contrast_hint" xml:space="preserve">
+    <value>Contrast around mid grey. -1 to 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_contrast_lower" xml:space="preserve">
+    <value>Less contrast.</value>
+  </data>
+  <data name="Opt_postlut_contrast_higher" xml:space="preserve">
+    <value>More contrast.</value>
+  </data>
+  <data name="Opt_postlut_temperature" xml:space="preserve">
+    <value>Temperature</value>
+  </data>
+  <data name="Opt_postlut_temperature_hint" xml:space="preserve">
+    <value>Warmer (+) or cooler (-) picture. -1 to 1. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_temperature_lower" xml:space="preserve">
+    <value>Cooler picture.</value>
+  </data>
+  <data name="Opt_postlut_temperature_higher" xml:space="preserve">
+    <value>Warmer picture.</value>
+  </data>
+  <data name="Opt_postlut_saturation" xml:space="preserve">
+    <value>Saturation</value>
+  </data>
+  <data name="Opt_postlut_saturation_hint" xml:space="preserve">
+    <value>More (+) or less (-) colour; -1 is black and white. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_postlut_saturation_lower" xml:space="preserve">
+    <value>Less colour; -1 is black and white.</value>
+  </data>
+  <data name="Opt_postlut_saturation_higher" xml:space="preserve">
+    <value>More colour.</value>
+  </data>
+  <data name="Opt_overlay_gpu_temp" xml:space="preserve">
+    <value>GPU temperature</value>
+  </data>
+  <data name="Opt_overlay_gpu_temp_hint" xml:space="preserve">
+    <value>Adds the GPU temperature to the FPS overlay, from the GPU driver. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_cpu_temp" xml:space="preserve">
+    <value>CPU temperature</value>
+  </data>
+  <data name="Opt_overlay_cpu_temp_hint" xml:space="preserve">
+    <value>Adds the CPU temperature to the FPS overlay. Needs HWiNFO (Shared Memory Support on), MSI Afterburner (CPU temperature monitored) or Core Temp running. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_gpu_hotspot" xml:space="preserve">
+    <value>GPU hot spot</value>
+  </data>
+  <data name="Opt_overlay_gpu_hotspot_hint" xml:space="preserve">
+    <value>Adds the GPU's hottest sensor to the FPS overlay. Not read from the driver on RTX 50 cards (HWiNFO or Afterburner can still provide it). F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_gpu_power" xml:space="preserve">
+    <value>GPU power</value>
+  </data>
+  <data name="Opt_overlay_gpu_power_hint" xml:space="preserve">
+    <value>Adds the GPU board power draw to the FPS overlay, when the driver reports it. Joins the temperature row when that is on. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_gpu_usage" xml:space="preserve">
+    <value>GPU usage</value>
+  </data>
+  <data name="Opt_overlay_gpu_usage_hint" xml:space="preserve">
+    <value>Adds the busiest GPU engine's utilization to the FPS overlay, as Task Manager shows it. Joins the temperature or power row when one is on. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_cpu_hotspot" xml:space="preserve">
+    <value>CPU hot spot</value>
+  </data>
+  <data name="Opt_overlay_cpu_hotspot_hint" xml:space="preserve">
+    <value>Adds the CPU's hottest core or CCD to the FPS overlay, from the same sources as the CPU temperature. F5 0.1.40+.</value>
+  </data>
+  <data name="Opt_overlay_cpu_usage" xml:space="preserve">
+    <value>CPU usage</value>
+  </data>
+  <data name="Opt_overlay_cpu_usage_hint" xml:space="preserve">
+    <value>Adds the total CPU utilization to the FPS overlay, from Windows. Joins the CPU temperature row when that is on. F5 0.1.40+.</value>
+  </data>
+  <data name="PICTURE_ADJUSTMENTS" xml:space="preserve">
+    <value>PICTURE ADJUSTMENTS</value>
+  </data>
+  <data name="FPS_OVERLAY_SENSORS" xml:space="preserve">
+    <value>FPS OVERLAY SENSORS</value>
+  </data>
+  <data name="Hide_HUD_less_image" xml:space="preserve">
+    <value>Hide HUD-less image</value>
+  </data>
+  <data name="Opt_hide_hudless_hint" xml:space="preserve">
+    <value>2.1.0+. When NR cannot use the game's HUD-less image, hide it from frame generation: it no longer matches and generated frames can judder. Turn off only if the HUD looks worse in generated frames. Only matters with NR before or after frame generation.</value>
+  </data>
+  <data name="Opt_help_motion_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+: where motion comes from, the game or Optical F5Low.</value>
+  </data>
+  <data name="Opt_help_motion_body" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+ can take the motion for neural rendering and for frame generation from the game's motion vectors (game, the default) or measure it on the finished picture with Optical F5Low (optical, about 1 ms of GPU time). Optical keeps the game's upscaler and depth. It is for native DirectX 12 games that run their own DLSS, FSR or XeSS, and it can show a halo around fast moving objects where the game's vectors are good. The two options are separate keys. Motion source (NR) ([DlssNr] MotionSource) needs Apply to finished picture and doesn't work with Run the model before upscaling, Direct3D 11 or Vulkan. Motion source (frame generation) ([FrameGen] MotionSource) works with the frame generation input Upscaler and the output XeFG or F5Low (F5Low applies at once, XeFG at the next game start), not with FSR frame generation, DLSS-G or ResourceFlip. Both are left alone (the game's vectors) until you pick one.</value>
+  </data>
+  <data name="Opt_help_motion_advice" xml:space="preserve">
+    <value>Leave both on the game's vectors. Try optical when the NR picture or generated frames smear, tear or ghost because the game's motion vectors are wrong.</value>
+  </data>
+  <data name="Opt_help_gpuwait_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+: whether the present waits for a game that renders on another GPU queue.</value>
+  </data>
+  <data name="Opt_help_gpuwait_body" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+. Some games render on another GPU queue than the one they present on (Skyrim with Community Shaders). With Apply to finished picture the present then has to wait for a frame the game may still be rendering. 0 never waits: frames that are still rendering are skipped. 1 always waits. 2, the default, always waits except for a short settle after frame generation or the upscaler changes, and after a loading screen. 3 waits only while OptiScaler's frame generation has not been set up yet; once it is set up, also with it off, the present never waits. Other values act as 2. It matters only for games like that, and its effect in a game is described by OptiScaler's ini comment alone.</value>
+  </data>
+  <data name="Opt_help_gpuwait_advice" xml:space="preserve">
+    <value>Leave it on the default (2). Change it only for a game that renders on another queue than it presents on, and only to compare.</value>
+  </data>
+  <data name="Opt_help_postlut_title" xml:space="preserve">
+    <value>Picture adjustments</value>
+  </data>
+  <data name="Opt_help_postlut_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+: exposure, brightness, gamma, blacks, whites, contrast, temperature, saturation.</value>
+  </data>
+  <data name="Opt_help_postlut_body" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+ grades the picture as the last layer, after the post-NR LUT stack and also with no LUT loaded. With neural rendering on it grades what NR returns; with it off, the OptiScaler upscaler's output. There are eight adjustments, 0 is neutral for each, and with all at 0 nothing is done (no extra pass): Exposure in stops (-3 to 3); Brightness (the black level goes up or down, white stays); Gamma (midtones brighter or darker); Blacks (dark tones lifted or deepened, black stays); Whites (bright tones brighter or dimmer, white stays); Contrast around mid grey; Temperature (warmer with +, cooler with -); Saturation (-1 is black and white). All but Exposure run from -1 to 1. The lists offer a few steps; any other value can be added as an ini line under Advanced. They go off together with the post-NR LUT stack when PostLutStackEnabled is false, a key this app doesn't write.</value>
+  </data>
+  <data name="Opt_help_postlut_advice" xml:space="preserve">
+    <value>Leave everything on Default (0). Change one at a time and judge it in the game; exposure and contrast are the strongest.</value>
+  </data>
+  <data name="Opt_help_overlay_title" xml:space="preserve">
+    <value>FPS overlay sensors</value>
+  </data>
+  <data name="Opt_help_overlay_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+: GPU and CPU temperature, power and load rows in the FPS overlay.</value>
+  </data>
+  <data name="Opt_help_overlay_body" xml:space="preserve">
+    <value>OptiScaler F5 0.1.40+ can add rows to its FPS overlay (the Simple type and above, which show more than the frame rate). GPU temperature comes from the GPU driver (NVIDIA NVML or NVAPI). GPU hot spot is the GPU's hottest sensor; NVIDIA's private hot spot sensor is skipped on RTX 50 cards, where that channel reads the edge temperature. GPU power is the board power draw, when the driver reports it. GPU usage is the busiest GPU engine's utilization, as Task Manager shows it. CPU temperature and CPU hot spot (the hottest core or CCD) need HWiNFO (Shared Memory Support on), MSI Afterburner (with the CPU temperature monitored) or Core Temp running, because Windows has no CPU sensors without a driver; they are only read, never written. CPU usage is the total CPU utilization from Windows. HWiNFO and Afterburner also fill in GPU values the driver doesn't report. Power and usage join the temperature row when that is on. All seven are off by default.</value>
+  </data>
+  <data name="Opt_help_overlay_advice" xml:space="preserve">
+    <value>Leave them off unless you want the numbers; each one only adds a row. For the CPU ones start HWiNFO, Afterburner or Core Temp first.</value>
+  </data>
+  <data name="Opt_help_mainline_title" xml:space="preserve">
+    <value>OptiScaler (mainline)</value>
+  </data>
+  <data name="Opt_help_mainline_tip" xml:space="preserve">
+    <value>The upstream OptiScaler, without neural rendering, as a second build next to F5.</value>
+  </data>
+  <data name="Opt_help_mainline_body" xml:space="preserve">
+    <value>OptiScaler (mainline) is the upstream OptiScaler (optiscaler/OptiScaler; 0.9.5 is the newest and the last of the 0.9 line) without DLSS neural rendering. It is a second choice in the OptiScaler build lists (Settings and each game's pick) next to F5. F5 stays the default and Newest follows F5, so nothing installs mainline unless you pick it. The package is a .7z; the app checks its SHA-256 from GitHub before it installs and refuses a package without one. Its files go loose beside the game's exe, as the package's own setup_windows.bat does it (OptiScaler.dll under the proxy name you chose, fakenvapi, the FidelityFX and XeSS dlls, D3D12_Optiscaler, Licenses); a game file with the same name is backed up and put back on uninstall. The options only F5 has are hidden while mainline is the build in use, and the install doesn't write them: neural rendering, motion source, picture adjustments, F5Low frame generation, MFG Unlock keys, DLSS-G preset, Protect video memory, Vulkan options, XeSS depth, the extra FPS overlay rows and HDR output. Mainline still takes over the game's NGX calls, so next to an NR add-on (RenoDX DLSS, Lecram, GITC Uplift) it gets the same warning as F5. Switching between the two takes the other build's files out first. The app has not run mainline in a real game; 0.9.5 is in maintenance mode upstream (v10 only exists as a nightly, which the app ignores).</value>
+  </data>
+  <data name="Opt_help_mainline_advice" xml:space="preserve">
+    <value>Pick it only for a game where you want stock OptiScaler without NR, or where F5 misbehaves. Otherwise leave the build on Newest (F5).</value>
+  </data>
+  <data name="Opt_help_motion_title" xml:space="preserve">
+    <value>Motion source</value>
   </data>
 </root>

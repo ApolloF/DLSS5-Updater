@@ -57,6 +57,6 @@ public static class UpliftConfig
         ["DiffuseWhiteNits"] = "0", ["InputExposure"] = "0", ["AutoExposureMode"] = "0", ["AutoExposureBlend"] = "0.8",
         ["ExposureAdapt"] = "1", ["VramCheck"] = "0", ["GraceSeconds"] = "5", ["NgxHooks"] = "0",
         ["ForeignNr"] = "0", ["VulkanNr"] = "0", ["UseD3D9Ex"] = "0", ["ShowNvIndicator"] = "0",
-        ["LogLevel"] = "2", ["MaskBlendMode"] = "1",
+        ["LogLevel"] = "2", ["MaskBlendMode"] = "1", ["HideHudless"] = "1",
     };
 }

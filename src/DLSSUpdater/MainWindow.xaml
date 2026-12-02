@@ -984,6 +984,14 @@
                             <Border Style="{StaticResource Card}" Padding="16,4">
                                 <ItemsControl ItemsSource="{Binding NrRows}" ItemTemplate="{StaticResource GameOptionRow}" />
                             </Border>
+                            <TextBlock Text="{v:Loc PICTURE_ADJUSTMENTS}" Style="{StaticResource SectionTitle}" />
+                            <Border Style="{StaticResource Card}" Padding="16,4">
+                                <ItemsControl ItemsSource="{Binding PictureRows}" ItemTemplate="{StaticResource GameOptionRow}" />
+                            </Border>
+                            <TextBlock Text="{v:Loc FPS_OVERLAY_SENSORS}" Style="{StaticResource SectionTitle}" />
+                            <Border Style="{StaticResource Card}" Padding="16,4">
+                                <ItemsControl ItemsSource="{Binding OverlayRows}" ItemTemplate="{StaticResource GameOptionRow}" />
+                            </Border>
                             <TextBlock Text="{v:Loc HDR_TONE_MAPPING}" Style="{StaticResource SectionTitle}" />
                             <Border Style="{StaticResource Card}" Padding="16,4">
                                 <ItemsControl ItemsSource="{Binding TonemapRows}" ItemTemplate="{StaticResource GameOptionRow}" />
@@ -2546,6 +2554,14 @@
                                             <TextBlock Text="{v:Loc NEURAL_RENDERING}" Style="{StaticResource SectionTitle}" />
                                             <Border Style="{StaticResource Card}" Padding="16,4">
                                                 <ItemsControl ItemsSource="{Binding NrOptions}" ItemTemplate="{StaticResource OptionRow}" />
+                                            </Border>
+                                            <TextBlock Text="{v:Loc PICTURE_ADJUSTMENTS}" Style="{StaticResource SectionTitle}" />
+                                            <Border Style="{StaticResource Card}" Padding="16,4">
+                                                <ItemsControl ItemsSource="{Binding PictureOptions}" ItemTemplate="{StaticResource OptionRow}" />
+                                            </Border>
+                                            <TextBlock Text="{v:Loc FPS_OVERLAY_SENSORS}" Style="{StaticResource SectionTitle}" />
+                                            <Border Style="{StaticResource Card}" Padding="16,4">
+                                                <ItemsControl ItemsSource="{Binding OverlayOptions}" ItemTemplate="{StaticResource OptionRow}" />
                                             </Border>
                                             <TextBlock Text="{v:Loc HDR_TONE_MAPPING}" Style="{StaticResource SectionTitle}" />
                                             <Border Style="{StaticResource Card}" Padding="16,4">

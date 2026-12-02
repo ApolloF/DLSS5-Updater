@@ -68,6 +68,17 @@ public static class OptiSources
     /// <summary>F5 0.1.39's F5Low settings for a native Vulkan swapchain.</summary>
     private static readonly string[] VulkanF5LowKeys = ["VulkanLatencyGate", "VulkanTearing", "VulkanFlipMetering", "VulkanPacer"];
 
+    /// <summary>F5 0.1.40's picture adjustments, all in [DlssNr].</summary>
+    private static readonly string[] PostLutKeys =
+        ["PostLutExposure", "PostLutBrightness", "PostLutGamma", "PostLutBlacks", "PostLutWhites", "PostLutContrast", "PostLutTemperature", "PostLutSaturation"];
+
+    /// <summary>F5 0.1.40's temperature, power and load rows of the FPS overlay, all in [Menu].</summary>
+    private static readonly string[] OverlaySensorKeys =
+    [
+        "FpsOverlayShowGpuTemp", "FpsOverlayShowCpuTemp", "FpsOverlayShowGpuHotspot", "FpsOverlayShowGpuPower", "FpsOverlayShowGpuUsage",
+        "FpsOverlayShowCpuHotspot", "FpsOverlayShowCpuUsage",
+    ];
+
     /// <summary>F5 0.1.34's built-in MFG unlock, one key per GPU family; 0.1.33 had none, older builds the [DLSSG] Ada/Ampere keys.</summary>
     internal static readonly string[] MfgUnlockKeys = ["XeFG", "RTX40", "RTX2030"];
 
@@ -91,6 +102,9 @@ public static class OptiSources
             .. DepthFadeKeys.Select(k => new OptiKeyRange("DlssNr", k, Since: "v0.1.37")),
             .. VulkanF5LowKeys.Select(k => new OptiKeyRange("F5Low", k, Since: "v0.1.39")),
             new("DLSSG", "Preset", Since: "v0.1.39"), new("Memory", "ProtectMemory", Since: "v0.1.39"), new("XeSS", "UnrealDepth", Since: "v0.1.39"),
+            new("FrameGen", "MotionSource", Since: "v0.1.40"), new("DlssNr", "MotionSource", Since: "v0.1.40"), new("DlssNr", "FinishedGpuWait", Since: "v0.1.40"),
+            .. PostLutKeys.Select(k => new OptiKeyRange("DlssNr", k, Since: "v0.1.40")),
+            .. OverlaySensorKeys.Select(k => new OptiKeyRange("Menu", k, Since: "v0.1.40")),
         ]);
 
     /// <summary>
@@ -103,7 +117,8 @@ public static class OptiSources
         "optiscaler/OptiScaler", Loc.T("OptiScaler_mainline"), Loc.T("OptiScaler_mainline"),
         new Regex(@"^Optiscaler_[\d.]+[a-z]?-final\.\d+(\.[^.]*)?\.7z$", RegexOptions.IgnoreCase), "-main", "v0.9.5",
         [],
-        [("DLSSG", "AdaMfgUnlock"), ("DLSSG", "AmpereMfgUnlock"), ("DLSSG", "Preset"), ("XeSS", "UnrealDepth"), .. HdrOutputKeys.Select(k => ("HDR", k))])
+        [("DLSSG", "AdaMfgUnlock"), ("DLSSG", "AmpereMfgUnlock"), ("DLSSG", "Preset"), ("XeSS", "UnrealDepth"), ("FrameGen", "MotionSource"),
+            .. OverlaySensorKeys.Select(k => ("Menu", k)), .. HdrOutputKeys.Select(k => ("HDR", k))])
     {
         Flat = true,
         PackageDirs = ["D3D12_Optiscaler", "Licenses"],

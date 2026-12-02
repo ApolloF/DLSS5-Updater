@@ -484,9 +484,11 @@ public sealed partial class GameViewModel : ObservableObject
     public ObservableCollection<GameOptionViewModel> LecramRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> UpliftRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> NrRows { get; } = [];
+    public ObservableCollection<GameOptionViewModel> PictureRows { get; } = [];
+    public ObservableCollection<GameOptionViewModel> OverlayRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> TonemapRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> HdrRows { get; } = [];
-    private IEnumerable<GameOptionViewModel> ConfigRows => ReShadeRows.Concat(MfgRows).Concat(RenoDxRows).Concat(LecramRows).Concat(UpliftRows).Concat(NrRows).Concat(TonemapRows).Concat(HdrRows);
+    private IEnumerable<GameOptionViewModel> ConfigRows => ReShadeRows.Concat(MfgRows).Concat(RenoDxRows).Concat(LecramRows).Concat(UpliftRows).Concat(NrRows).Concat(PictureRows).Concat(OverlayRows).Concat(TonemapRows).Concat(HdrRows);
     private bool _rowsBuilt;
 
     /// <summary>Built when the Game config tab first opens: most games never need them.</summary>
@@ -500,6 +502,8 @@ public sealed partial class GameViewModel : ObservableObject
         Fill(LecramRows, GameOptionViewModel.Definitions.Lecram, true, () => _s.Store.LecramBuildFor(EffectiveLecramId));
         Fill(UpliftRows, GameOptionViewModel.Definitions.Uplift, true);
         Fill(NrRows, GameOptionViewModel.Definitions.Nr, false, opti: () => OptiBuildForRows);
+        Fill(PictureRows, GameOptionViewModel.Definitions.Picture, false, opti: () => OptiBuildForRows);
+        Fill(OverlayRows, GameOptionViewModel.Definitions.Overlay, false, opti: () => OptiBuildForRows);
         Fill(TonemapRows, GameOptionViewModel.Definitions.Tonemap, false, opti: () => OptiBuildForRows);
         Fill(HdrRows, GameOptionViewModel.Definitions.HdrOutput, false, opti: () => OptiBuildForRows);
 
