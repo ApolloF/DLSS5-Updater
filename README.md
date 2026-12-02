@@ -144,7 +144,7 @@ Use **Uninstall** on each game first if you want the original game files back. T
 
 ## Build from source
 
-You need the .NET 8 SDK on Windows.
+You need the .NET 10 SDK on Windows.
 
 ```
 dotnet build -warnaserror
