@@ -12,6 +12,8 @@ public class ComponentStoreTests
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
+            // A real handler stops on a cancelled token; HttpClient itself no longer does since .NET 10.
+            ct.ThrowIfCancellationRequested();
             lock (Requests) Requests.Add($"{request.Method} {request.RequestUri}");
             return Task.FromResult(respond(request));
         }
