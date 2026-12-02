@@ -100,7 +100,7 @@ public static class OptiSources
     /// v10 successor only exists as the "nightly" pre-release).
     /// </summary>
     public static readonly OptiSource Mainline = new(
-        "optiscaler/OptiScaler", "OptiScaler (mainline)", "OptiScaler (mainline)",
+        "optiscaler/OptiScaler", Loc.T("OptiScaler_mainline"), Loc.T("OptiScaler_mainline"),
         new Regex(@"^Optiscaler_[\d.]+[a-z]?-final\.\d+(\.[^.]*)?\.7z$", RegexOptions.IgnoreCase), "-main", "v0.9.5",
         [],
         [("DLSSG", "AdaMfgUnlock"), ("DLSSG", "AmpereMfgUnlock"), ("DLSSG", "Preset"), ("XeSS", "UnrealDepth"), .. HdrOutputKeys.Select(k => ("HDR", k))])

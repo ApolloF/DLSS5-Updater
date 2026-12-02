@@ -35,11 +35,11 @@ public static class NrAddons
         foreach (var other in present.Where(p => p != adding).Distinct())
         {
             if ((adding, other) is (NrAddon.RenoDx, NrAddon.Lecram) or (NrAddon.Lecram, NrAddon.RenoDx))
-                return "ShortFuse's and Lecram's add-ons both on: NR runs twice, which costs more FPS, and not every pair of builds works together.";
-            var why = adding == NrAddon.OptiScaler || other == NrAddon.OptiScaler ? "OptiScaler takes over the NGX calls the other route needs"
-                : adding == NrAddon.Bridge || other == NrAddon.Bridge ? "the bridge is for games with their own DLSS and is never combined with another neural route"
-                : "only one neural route can hook the game's DLSS calls";
-            return $"{Capitalize(Name(adding))} and {Name(other)} don't work well in the same game: {why}.";
+                return Loc.T("ShortFuse_s_and_Lecram_s_add");
+            var why = adding == NrAddon.OptiScaler || other == NrAddon.OptiScaler ? Loc.T("OptiScaler_takes_over_the_NGX_calls")
+                : adding == NrAddon.Bridge || other == NrAddon.Bridge ? Loc.T("the_bridge_is_for_games_with")
+                : Loc.T("only_one_neural_route_can_hook");
+            return Loc.F("and_don_t_work_well_in", Capitalize(Name(adding)), Name(other), why);
         }
         return null;
     }
@@ -88,7 +88,7 @@ public static class NrAddons
             case NrAddon.RenoDx: s.InstallRenoDx = on; break;
             case NrAddon.Lecram: s.InstallLecram = on; break;
             case NrAddon.Uplift: s.InstallUplift = on; break;
-            default: throw new ArgumentOutOfRangeException(nameof(addon), addon, "Only the NR add-ons have a default in Settings");
+            default: throw new ArgumentOutOfRangeException(nameof(addon), addon, Loc.T("Only_the_NR_add_ons_have"));
         }
     }
 

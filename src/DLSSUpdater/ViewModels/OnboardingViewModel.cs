@@ -55,10 +55,10 @@ public sealed partial class OnboardingViewModel : ObservableObject
     private OnboardingStep _step;
 
     public int StepNumber => Steps.ToList().IndexOf(Step) + 1;
-    public string StepText => $"Step {StepNumber} of {Steps.Count}";
+    public string StepText => Loc.F("Step_of", StepNumber, Steps.Count);
     public bool CanGoBack => Step != OnboardingStep.Welcome;
     public bool IsLast => Step == OnboardingStep.Done;
-    public string NextText => IsLast ? "Start" : "Next";
+    public string NextText => IsLast ? Loc.T("Start") : Loc.T("Next");
     public bool IsWelcome => Step == OnboardingStep.Welcome;
     public bool IsMode => Step == OnboardingStep.Mode;
     public bool IsUpdates => Step == OnboardingStep.Updates;
@@ -66,10 +66,10 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
     public string Title => Step switch
     {
-        OnboardingStep.Welcome => "Welcome to DLSS5 Updater",
-        OnboardingStep.Mode => "How should games be set up?",
-        OnboardingStep.Updates => "Updates and disk space",
-        _ => "All set",
+        OnboardingStep.Welcome => Loc.T("Welcome_to_DLSS5_Updater"),
+        OnboardingStep.Mode => Loc.T("How_should_games_be_set_up"),
+        OnboardingStep.Updates => Loc.T("Updates_and_disk_space"),
+        _ => Loc.T("All_set"),
     };
 
     // ---------- step 2: install mode ----------
@@ -77,7 +77,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
     public static IReadOnlyList<OnboardingChoice<InstallMode>> Modes { get; } =
     [
         new(InstallMode.OptiScaler, OptiSources.F5.Name, ModeChoice.All.First(m => m.Mode == InstallMode.OptiScaler).Description),
-        new(InstallMode.ReShadeOnly, "ReShade + add-ons (DLSS5 mod)", ModeChoice.All.First(m => m.Mode == InstallMode.ReShadeOnly).Description),
+        new(InstallMode.ReShadeOnly, Loc.T("ReShade_add_ons_DLSS5_mod"), ModeChoice.All.First(m => m.Mode == InstallMode.ReShadeOnly).Description),
     ];
 
     [ObservableProperty]
@@ -88,15 +88,15 @@ public sealed partial class OnboardingViewModel : ObservableObject
 
     public static IReadOnlyList<OnboardingChoice<NrAddon?>> Addons { get; } =
     [
-        new(NrAddon.RenoDx, "ShortFuse RenoDX", "ShortFuse's RenoDX DLSS add-on. Downloaded and installed automatically; needs a game with native DLSS."),
-        new(NrAddon.Lecram, "Lecram DLSS5", LecramHint(BuildFlags.LecramChannel)),
-        new(NrAddon.Uplift, "GITC Uplift", "Open-source add-on, downloaded from GitHub. Single-player games only: injection can trigger anti-cheat."),
-        new(null, "None", "ReShade, MFG Unlock and the DLSS updates only. Each game can still pick an add-on later."),
+        new(NrAddon.RenoDx, Loc.T("ShortFuse_RenoDX"), Loc.T("ShortFuse_s_RenoDX_DLSS_add_on")),
+        new(NrAddon.Lecram, Loc.T("Lecram_DLSS5_2"), LecramHint(BuildFlags.LecramChannel)),
+        new(NrAddon.Uplift, Loc.T("GITC_Uplift_2"), Loc.T("Open_source_add_on_downloaded_from")),
+        new(null, Loc.T("None_2"), Loc.T("ReShade_MFG_Unlock_and_the_DLSS")),
     ];
 
     internal static string LecramHint(bool channelEnabled) => channelEnabled
-        ? "Lecram's DLSS5 add-on. New v11 builds are fetched automatically."
-        : "Lecram's DLSS5 add-on. Import only: you add the file yourself.";
+        ? Loc.T("Lecram_s_DLSS5_add_on_New")
+        : Loc.T("Lecram_s_DLSS5_add_on_Import");
 
     /// <summary>The automatic Lecram check only exists in the private build; the stored choice is left alone elsewhere.</summary>
     public bool ShowLecramChannel => BuildFlags.LecramChannel;

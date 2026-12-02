@@ -54,7 +54,7 @@ public sealed partial class ComponentStore
         if (build is null) return null;
         settings.CatalogLecramFetched = sha;
         if (AdoptImportedAddon(settings, AddonKind.Lecram, build)) Log.Info($"Lecram's add-on default is now {build.Label}");
-        settings.LecramLastResult = $"Downloaded {build.DetectedLabel} from the catalog.";
+        settings.LecramLastResult = Loc.F("Downloaded_from_the_catalog", build.DetectedLabel);
         return build;
     }
 
@@ -79,7 +79,7 @@ public sealed partial class ComponentStore
         IProgress<TransferProgress>? progress, CancellationToken ct)
     {
         var sha = build.Sha256.ToLowerInvariant();
-        var what = $"Lecram's add-on {line.LabelOf(build)}";
+        var what = Loc.F("Lecram_s_add_on", line.LabelOf(build));
         return InNeuralWorkAsync(what, sha, async work =>
         {
             var path = Path.Combine(work, string.IsNullOrWhiteSpace(build.Name) ? Lecram11File : Path.GetFileName(build.Name));
@@ -126,6 +126,6 @@ public sealed partial class ComponentStore
             var sig = new byte[4];
             ok = pe is > 0 and < 0x10000 && fs.Seek(pe, SeekOrigin.Begin) == pe && fs.Read(sig, 0, 4) == 4 && sig.AsSpan().SequenceEqual("PE\0\0"u8);
         }
-        if (!ok) throw new InvalidDataException($"{name} is not a Windows binary.");
+        if (!ok) throw new InvalidDataException(Loc.F("is_not_a_Windows_binary", name));
     }
 }

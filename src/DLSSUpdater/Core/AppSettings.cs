@@ -71,6 +71,8 @@ public sealed partial class AppSettings
     public static bool IsKnownProxy(string? name) =>
         name is not null && (ProxyNames.Contains(name, StringComparer.OrdinalIgnoreCase) || ReShadeProxyNames.Contains(name, StringComparer.OrdinalIgnoreCase));
 
+    /// <summary>UI language: "" follows the Windows display language, otherwise a code from <see cref="Loc.Languages"/>.</summary>
+    public string Language { get; set; } = Loc.Auto;
     public string DefaultProxy { get; set; } = "dxgi.dll";
     /// <summary>What a new install puts in: OptiScaler (the main purpose) or ReShade with add-ons only.</summary>
     public InstallMode DefaultMode { get; set; } = InstallMode.OptiScaler;

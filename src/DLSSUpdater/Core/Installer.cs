@@ -78,14 +78,13 @@ public sealed record InstallOptions
 }
 
 public sealed class NeedsAdminException(string path)
-    : Exception($"Windows blocked access to {path}. Close the game and any program using its files (overlays, antivirus scans), then try again. " +
-                "If the game is in a protected folder, restart DLSS5 Updater as administrator.");
+    : Exception(Loc.F("Windows_blocked_access_to_Close_the", path));
 
 public sealed class GameFileInUseException(string gameName, Exception inner)
-    : IOException($"A game file is in use. Close {gameName} and retry.", inner);
+    : IOException(Loc.F("A_game_file_is_in_use", gameName), inner);
 
 public sealed class GameRunningException(string exe)
-    : Exception($"{Path.GetFileName(exe)} is running. Close the game first.");
+    : Exception(Loc.F("is_running_Close_the_game_first", Path.GetFileName(exe)));
 
 public sealed partial class Installer(ComponentStore store)
 {
@@ -108,7 +107,7 @@ public sealed partial class Installer(ComponentStore store)
             var full = InstallManifest.Resolve(rel, Target, Root);
             return FileUtil.IsUnder(full, Root) || FileUtil.IsUnder(full, Target)
                 ? full
-                : throw new UnsafeManifestException(Target, $"\"{rel}\" is outside {Root} and {Target}");
+                : throw new UnsafeManifestException(Target, Loc.F("is_outside_and", rel, Root, Target));
         }
         public string BackupDir => InstallManifest.BackupDirFor(Target);
     }
@@ -139,20 +138,20 @@ public sealed partial class Installer(ComponentStore store)
     {
         if (o.Uplift)
         {
-            if (!o.DlssNr) throw new InvalidOperationException("GITC Uplift needs the NR runtime (downloaded automatically, or import it in Settings).");
+            if (!o.DlssNr) throw new InvalidOperationException(Loc.T("GITC_Uplift_needs_the_NR_runtime"));
             o = o with { ReShade = true };
             var exe = game.Exes.FirstOrDefault(f => string.Equals(Path.GetDirectoryName(f), targetDir, StringComparison.OrdinalIgnoreCase))
                 ?? game.MainExe
-                ?? throw new InvalidOperationException("GITC Uplift needs a game executable to verify that the game is 64-bit x64.");
+                ?? throw new InvalidOperationException(Loc.T("GITC_Uplift_needs_a_game_executable"));
             {
                 using var stream = File.OpenRead(exe);
                 using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
                 if (pe.PEHeaders.CoffHeader.Machine != System.Reflection.PortableExecutable.Machine.Amd64)
-                    throw new InvalidOperationException("GITC Uplift supports 64-bit x64 games only in this app.");
+                    throw new InvalidOperationException(Loc.T("GITC_Uplift_supports_64_bit_x64"));
             }
         }
-        if (o.ReShadeOnly && !o.ReShade) throw new InvalidOperationException("ReShade + add-ons mode installs ReShade as the proxy; ReShade can't be left out.");
-        if (!AppSettings.IsKnownProxy(o.Proxy)) throw new InvalidOperationException($"\"{o.Proxy}\" is not a proxy name DLSS5 Updater installs under.");
+        if (o.ReShadeOnly && !o.ReShade) throw new InvalidOperationException(Loc.T("ReShade_add_ons_mode_installs_ReShade"));
+        if (!AppSettings.IsKnownProxy(o.Proxy)) throw new InvalidOperationException(Loc.F("is_not_a_proxy_name_DLSS5", o.Proxy));
         var optiTag = o.OptiTag ?? store.Opti?.Tag;
         o = WithMfgDefaults(targetDir, o, optiTag);
         var conflictKey = EnsureConflictsConfirmed(targetDir, o, store.Opti?.Tag);
@@ -163,13 +162,13 @@ public sealed partial class Installer(ComponentStore store)
             Log.Info($"  {OptiSources.OfTag(optiTag).Name} has no neural rendering of its own: the NR runtime is placed for the ReShade add-ons.");
         var nrPath = dlssNr ? store.VerifiedDlssNrPath(o.DlssNrId ?? store.SelectedDlssNr()) : null;
         if (o.RenoDx && (!o.ReShade || !dlssNr))
-            throw new InvalidOperationException("RenoDX needs ReShade with add-on support and the NR runtime (downloaded automatically, or import it in Settings).");
+            throw new InvalidOperationException(Loc.T("RenoDX_needs_ReShade_with_add_on"));
         // DLSS files an earlier install of ours added (for DFC or OptiScaler) don't make the game a DLSS game.
         var nativeDlss = (o.RenoDx || o.Lecram) && HasNativeDlss(game, InstallManifest.Read(targetDir), targetDir);
         if (o.RenoDx && !nativeDlss)
-            throw new InvalidOperationException("RenoDX needs a game with native DLSS.");
+            throw new InvalidOperationException(Loc.T("RenoDX_needs_a_game_with_native"));
         if (o.Lecram && (!o.ReShade || !dlssNr))
-            throw new InvalidOperationException("Lecram's DLSS5 add-on needs ReShade with add-on support and the NR runtime (downloaded automatically, or import it in Settings).");
+            throw new InvalidOperationException(Loc.T("Lecram_s_DLSS5_add_on_needs"));
         var renoDx = o.RenoDx ? store.RequireAddon(AddonKind.RenoDx, o.RenoDxId) : null;
         var lecram = o.Lecram ? store.RequireAddon(AddonKind.Lecram, o.LecramId) : null;
         var lecramHost = lecram is not null ? ComponentStore.LecramHostOf(lecram.Build) : null;
@@ -199,24 +198,24 @@ public sealed partial class Installer(ComponentStore store)
         var reshade = reshadeFile?.Path;
         if (o.ReShade && o.ReShadeVulkan)
         {
-            if (!o.ReShadeOnly) throw new InvalidOperationException("The Vulkan layer route needs ReShade + add-ons mode: OptiScaler loads ReShade64.dll itself.");
+            if (!o.ReShadeOnly) throw new InvalidOperationException(Loc.T("The_Vulkan_layer_route_needs_ReShade"));
             if (!VulkanLayer.Status(VulkanHost).IsInstalled)
-                throw new InvalidOperationException("This game uses Vulkan, so ReShade loads through its Vulkan layer. Install the layer first (Settings → ReShade → Vulkan layer; one administrator prompt).");
+                throw new InvalidOperationException(Loc.T("This_game_uses_Vulkan_so_ReShade"));
         }
         if (o.RenoDx && (reshade is null || FileUtil.ReadVersion(reshade) is not { Major: >= 6 }))
-            throw new InvalidOperationException("RenoDX needs ReShade 6 or newer with full add-on support.");
+            throw new InvalidOperationException(Loc.T("RenoDX_needs_ReShade_6_or_newer"));
         if (o.Lecram && (reshade is null || FileUtil.ReadVersion(reshade) is not { Major: >= 6 }))
-            throw new InvalidOperationException("Lecram's DLSS5 add-on needs ReShade 6 or newer with full add-on support.");
+            throw new InvalidOperationException(Loc.T("Lecram_s_DLSS5_add_on_needs_2"));
         if (lecramHost is not null && FileUtil.ReadVersion(reshade!) < LecramRoute.HostReShade)
-            throw new InvalidOperationException($"Lecram's DLSS5 add-on {lecram!.Build.Name} needs ReShade {LecramRoute.HostReShade} or newer with full add-on support (its INSTALL.txt).");
+            throw new InvalidOperationException(Loc.F("Lecram_s_DLSS5_add_on_needs_3", lecram!.Build.Name, LecramRoute.HostReShade));
         if (o.Uplift && (reshade is null || FileUtil.ReadVersion(reshade) is not { Major: >= 6 }))
-            throw new InvalidOperationException("GITC Uplift needs ReShade 6 or newer with full add-on support (6.8+ for Vulkan/OpenGL).");
+            throw new InvalidOperationException(Loc.T("GITC_Uplift_needs_ReShade_6_or"));
         if (o.Uplift && o.Proxy is "opengl32.dll" && FileUtil.ReadVersion(reshade!) < new Version(6, 8))
-            throw new InvalidOperationException("GITC Uplift on OpenGL needs ReShade 6.8 or newer.");
+            throw new InvalidOperationException(Loc.T("GITC_Uplift_on_OpenGL_needs_ReShade"));
         if (store.SfLecramMessage(o.RenoDx, o.Lecram, renoDx?.Build.Id, lecram?.Build.Id) is { } compat)
             Log.Warn($"{game.Name}: {compat}");
 
-        progress?.Report(new TransferProgress($"Installing to {game.Name}", null));
+        progress?.Report(new TransferProgress(Loc.F("Installing_to", game.Name), null));
         // An unreadable or unsafe record stops the install instead of starting over and burying the originals.
         var m = InstallManifest.Read(targetDir) ?? new InstallManifest();
         m.Contain(targetDir, game.Root);
@@ -225,11 +224,11 @@ public sealed partial class Installer(ComponentStore store)
         if (lecramHost is not null)
             foreach (var full in ComponentStore.LecramHostFiles.Select(f => Path.Combine(targetDir, f)))
                 if (FileUtil.LinkBelow(targetDir, full) is { } link)
-                    throw new UnsafeManifestException(targetDir, $"{link} is a link");
+                    throw new UnsafeManifestException(targetDir, Loc.F("is_a_link", link));
         if (o.Uplift)
             foreach (var full in ComponentStore.UpliftFiles.Select(f => Path.Combine(targetDir, f)).Append(UpliftConfig.NrPath(targetDir)))
                 if (FileUtil.LinkBelow(FileUtil.IsUnder(full, ctx.Root) ? ctx.Root : ctx.Target, full) is { } link)
-                    throw new UnsafeManifestException(targetDir, $"{link} is a link");
+                    throw new UnsafeManifestException(targetDir, Loc.F("is_a_link", link));
         if (m.Uplift && !o.Uplift && (o.ReShade || pkg is not null) && nrPath is null && m.DlssNr)
             nrPath = store.VerifiedDlssNrPath(m.DlssNrId);
 
@@ -425,7 +424,7 @@ public sealed partial class Installer(ComponentStore store)
         var conflicts = Conflicts(targetDir, o, latestOptiTag);
         if (conflicts.Count == 0) return null;
         var key = ConflictKey(conflicts);
-        if (o.ConfirmedConflict != key) throw new InvalidOperationException("This selection needs your confirmation first: " + string.Join(" ", conflicts));
+        if (o.ConfirmedConflict != key) throw new InvalidOperationException(Loc.T("This_selection_needs_your_confirmation_first") + string.Join(" ", conflicts));
         return key;
     }
 
@@ -522,7 +521,7 @@ public sealed partial class Installer(ComponentStore store)
             // Not mapped to the new HDR output keys on purpose: ForceHDR only set the colour space, HDR output does much more.
             if (dropped.Count > 0)
                 Log.Info($"  OptiScaler {tag} doesn't read {string.Join(", ", dropped)} any more, removed from OptiScaler.ini"
-                         + (dropped.Any(d => d.StartsWith("[HDR] ForceHDR", StringComparison.OrdinalIgnoreCase)) ? ". HDR output is off until you turn it on in the game's options" : ""));
+                         + (dropped.Any(d => d.StartsWith("[HDR] ForceHDR", StringComparison.OrdinalIgnoreCase)) ? Loc.T("HDR_output_is_off_until_you") : ""));
         }
         var profile = ConfigProfile.WithRequired(o.Overrides, o);
         profile.RemoveAll(x => Lacks(x.Id));
@@ -859,7 +858,7 @@ public sealed partial class Installer(ComponentStore store)
     private static void KeepPrevious(Ctx ctx, string path)
     {
         var dest = Path.Combine(InstallManifest.DirFor(ctx.Target), PreviousDir, Path.GetFileName(path));
-        if (FileUtil.LinkBelow(ctx.Target, dest) is { } link) throw new InvalidOperationException($"Couldn't keep a copy of the previous {Path.GetFileName(path)}: {link} is a link. Remove the link in {InstallManifest.DirName} and try again.");
+        if (FileUtil.LinkBelow(ctx.Target, dest) is { } link) throw new InvalidOperationException(Loc.F("Couldn_t_keep_a_copy_of", Path.GetFileName(path), link, InstallManifest.DirName));
         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
         FileUtil.ClearReadOnly(dest);
         FileUtil.AtomicCopy(path, dest);
@@ -996,7 +995,7 @@ public sealed partial class Installer(ComponentStore store)
         var on = MfgKeysOf(optiTag).Where(k => IsUnlockOn(k.Section, effective.Get(k.Section, k.Key)))
             .GroupBy(k => k.Section).Select(g => $"[{g.Key}] {string.Join(", ", g.Select(k => k.Key))}").ToList();
         return on.Count == 0 ? null
-            : $"OptiScaler's built-in MFG unlock ({string.Join(", ", on)}) is on next to the MFG Unlock add-on: both unlock MFG, and OptiScaler says never to combine them.";
+            : Loc.F("OptiScaler_s_built_in_MFG_unlock", string.Join(", ", on));
     }
 
     /// <summary>Copies the package folder in place, skipping unchanged files and docs (the licence texts in Licenses stay, mainline's are .md).</summary>
@@ -1023,7 +1022,7 @@ public sealed partial class Installer(ComponentStore store)
         var m = ctx.M;
         var scan = new GameInfo { Root = ctx.Root };
         GameInspector.Inspect(scan);
-        if (ClaimedByOtherInstalls(ctx, scan, "Streamline files") is not { } claimed) return;
+        if (ClaimedByOtherInstalls(ctx, scan, Loc.T("Streamline_files")) is not { } claimed) return;
         foreach (var dll in scan.Streamline)
         {
             var rel = ctx.Rel(dll.Path);
@@ -1051,7 +1050,7 @@ public sealed partial class Installer(ComponentStore store)
         var m = ctx.M;
         var scan = new GameInfo { Root = ctx.Root };
         GameInspector.Inspect(scan);
-        var claimed = replace ? ClaimedByOtherInstalls(ctx, scan, "DLSS files") : null;
+        var claimed = replace ? ClaimedByOtherInstalls(ctx, scan, Loc.T("DLSS_files_2")) : null;
 
         foreach (var dll in claimed is not null ? scan.Dlss : [])
         {
@@ -1348,9 +1347,9 @@ public sealed partial class Installer(ComponentStore store)
         targetDir = FileUtil.Normalize(targetDir);
         EnsureNotRunning(game.Root);
         EnsureWritable(targetDir);
-        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException("Install NR in this game first.");
+        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException(Loc.T("Install_NR_in_this_game_first"));
         m.Contain(targetDir, game.Root);
-        if (!m.DlssNr) throw new InvalidOperationException("Install NR in this game first.");
+        if (!m.DlssNr) throw new InvalidOperationException(Loc.T("Install_NR_in_this_game_first"));
         var ctx = new Ctx(FileUtil.Normalize(game.Root), targetDir, m, null, game);
         var source = store.VerifiedDlssNrPath(id ?? store.SelectedDlssNr());
         var target = m.Uplift ? UpliftConfig.NrPath(targetDir) : Path.Combine(targetDir, ComponentStore.DlssNrFile);
@@ -1376,7 +1375,7 @@ public sealed partial class Installer(ComponentStore store)
     {
         targetDir = FileUtil.Normalize(targetDir);
         EnsureNotRunning(game.Root);
-        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException("No DLSS5 Updater install found here.");
+        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException(Loc.T("No_DLSS5_Updater_install_found_here"));
         m.Contain(targetDir, game.Root);
         var ctx = new Ctx(FileUtil.Normalize(game.Root), targetDir, m, null, game);
         try
@@ -1434,7 +1433,7 @@ public sealed partial class Installer(ComponentStore store)
     {
         targetDir = FileUtil.Normalize(targetDir);
         EnsureNotRunning(game.Root);
-        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException("No DLSS5 Updater install found here.");
+        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException(Loc.T("No_DLSS5_Updater_install_found_here"));
         m.Contain(targetDir, game.Root);
         var ctx = new Ctx(FileUtil.Normalize(game.Root), targetDir, m, null, game);
         try

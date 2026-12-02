@@ -31,6 +31,6 @@ public static class HdrPin
             Name = build.FileName, Arch = build.Arch, Url = build.Url ?? "", Sha256 = build.Id, Version = build.Version,
             FirstSeen = build.FirstSeen, License = build.License,
         };
-        return choice with { File = file, Pinned = build, Reason = choice.Reason + $" You pinned {build.Version}." };
+        return choice with { File = file, Pinned = build, Reason = choice.Reason + Loc.F("You_pinned", build.Version) };
     }
 }

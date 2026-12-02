@@ -46,8 +46,8 @@ public readonly record struct GitHubRateLimit(DateTimeOffset? ResetAt, bool Toke
     public string Describe()
     {
         var until = ResetAt is { } at ? $" until {at.ToLocalTime():t}" : "";
-        var with = TokenUsed ? " even with your token" : "";
-        return $"GitHub is limiting requests{with}{until}, showing cached versions.";
+        var with = TokenUsed ? Loc.T("even_with_your_token") : "";
+        return Loc.F("GitHub_is_limiting_requests_showing_cached", with, until);
     }
 }
 
@@ -259,7 +259,7 @@ public sealed class GitHubClient
                 {
                     lastReport = Environment.TickCount64;
                     progress.Report(new TransferProgress(
-                        $"Downloading {label}  {done / 1048576.0:0.0} / {(total ?? 0) / 1048576.0:0.0} MB",
+                        Loc.F("Downloading_MB", label, done / 1048576.0, (total ?? 0) / 1048576.0),
                         total > 0 ? (double)done / total.Value : null));
                 }
             }

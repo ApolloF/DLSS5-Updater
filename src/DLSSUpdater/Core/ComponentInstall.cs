@@ -49,9 +49,9 @@ public sealed partial class Installer
         {
             targetDir = FileUtil.Normalize(targetDir);
             EnsureNotRunning(game.Root);
-            var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException("No DLSS5 Updater install found here.");
+            var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException(Loc.T("No_DLSS5_Updater_install_found_here"));
             m.Contain(targetDir, game.Root);
-            var c = m.Component(id) ?? throw new InvalidOperationException($"{ComponentRegistry.Find(id)?.Name ?? id} is not installed here.");
+            var c = m.Component(id) ?? throw new InvalidOperationException(Loc.F("is_not_installed_here", ComponentRegistry.Find(id)?.Name ?? id));
             var ctx = new Ctx(FileUtil.Normalize(game.Root), targetDir, m, null, game);
             try
             {
@@ -70,17 +70,17 @@ public sealed partial class Installer
     /// </summary>
     private static ComponentUndo ApplyPlan(Ctx ctx, ComponentPlan plan)
     {
-        var def = ComponentRegistry.Find(plan.Id) ?? throw new InvalidOperationException($"\"{plan.Id}\" is not a registered component.");
-        if (def.Legacy) throw new InvalidOperationException($"{def.Name} installs through its own steps, not a component plan.");
+        var def = ComponentRegistry.Find(plan.Id) ?? throw new InvalidOperationException(Loc.F("is_not_a_registered_component", plan.Id));
+        if (def.Legacy) throw new InvalidOperationException(Loc.F("installs_through_its_own_steps_not", def.Name));
         var m = ctx.M;
         var c = m.Component(def.Id);
         // The whole plan is checked before anything is recorded or changed.
         var files = plan.Files.Select(f => (f.Source, Dest: FileUtil.Normalize(f.Dest), Entry: ctx.Rel(FileUtil.Normalize(f.Dest)))).ToList();
         foreach (var f in files)
         {
-            if (!File.Exists(f.Source)) throw new FileNotFoundException($"{def.Name}: {f.Source} is missing from the build.", f.Source);
+            if (!File.Exists(f.Source)) throw new FileNotFoundException(Loc.F("is_missing_from_the_build", def.Name, f.Source), f.Source);
             if (m.Components.FirstOrDefault(o => o != c && o.FileAt(f.Entry) is not null) is { } other)
-                throw new InvalidOperationException($"{f.Entry} belongs to {ComponentRegistry.Find(other.Id)?.Name ?? other.Id}; remove that first.");
+                throw new InvalidOperationException(Loc.F("belongs_to_remove_that_first", f.Entry, ComponentRegistry.Find(other.Id)?.Name ?? other.Id));
         }
         var edits = plan.ConfigEdits.Select(e => (Entry: ConfigEntryOf(ctx, e.File), e.Section, e.Key, e.Value)).ToList();
         var readOnly = plan.ReadOnly.Select(p => ConfigEntryOf(ctx, p)).ToList();
@@ -184,7 +184,7 @@ public sealed partial class Installer
     {
         var tag = InstallManifest.KnownFolderTags.FirstOrDefault(t => entry.StartsWith(t, StringComparison.Ordinal));
         var root = tag is not null ? InstallManifest.KnownFolder(tag)! : FileUtil.IsUnder(full, ctx.Root) ? ctx.Root : ctx.Target;
-        if (FileUtil.LinkBelow(root, full) is { } link) throw new UnsafeManifestException(ctx.Target, $"{link} is a link");
+        if (FileUtil.LinkBelow(root, full) is { } link) throw new UnsafeManifestException(ctx.Target, Loc.F("is_a_link", link));
     }
 
     /// <summary>
@@ -197,9 +197,9 @@ public sealed partial class Installer
         dest = FileUtil.Normalize(dest);
         var rel = ctx.Rel(dest);
         if (FileUtil.LinkBelow(FileUtil.IsUnder(dest, ctx.Root) ? ctx.Root : ctx.Target, dest) is { } link)
-            throw new UnsafeManifestException(ctx.Target, $"{link} is a link");
+            throw new UnsafeManifestException(ctx.Target, Loc.F("is_a_link", link));
         if (m.Components.FirstOrDefault(o => o != c && o.FileAt(rel) is not null) is { } other)
-            throw new InvalidOperationException($"{rel} belongs to {ComponentRegistry.Find(other.Id)?.Name ?? other.Id}; remove that first.");
+            throw new InvalidOperationException(Loc.F("belongs_to_remove_that_first", rel, ComponentRegistry.Find(other.Id)?.Name ?? other.Id));
         var sha = FileUtil.Sha256(src);
         var placed = c.FileAt(rel);
         var exists = File.Exists(dest);
@@ -252,7 +252,7 @@ public sealed partial class Installer
         {
             report.Files.Add(f.Path);
             Log.Warn($"  {f.Path}: changed since it was installed (by you or the game), left in place" +
-                     (backup is null ? "" : "; the original it had replaced is not put back over it"));
+                     (backup is null ? "" : Loc.T("the_original_it_had_replaced_is")));
             if (backup is not null)
             {
                 FileUtil.DeleteFile(Path.Combine(ctx.BackupDir, backup.Backup));

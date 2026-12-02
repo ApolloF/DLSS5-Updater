@@ -100,7 +100,7 @@ public sealed class HdrPicker
     public HdrChoice Pick(GameInfo game, bool? ueExtended, string? manualMod = null)
     {
         if (game.AntiCheat is { } ac)
-            return None($"{ac} anti-cheat: no add-on is installed in games with anti-cheat.");
+            return None(Loc.F("anti_cheat_no_add_on_is", ac));
 
         var tech = game.Effective;
         var bits = tech.Bits;
@@ -116,20 +116,20 @@ public sealed class HdrPicker
         {
             var how = match.Kind switch
             {
-                MatchKind.AppId => $"Steam AppID {game.SteamAppId}",
-                MatchKind.Override => "the catalog's name list",
-                _ => "its name",
+                MatchKind.AppId => Loc.F("Steam_AppID", game.SteamAppId),
+                MatchKind.Override => Loc.T("the_catalog_s_name_list"),
+                _ => Loc.T("its_name"),
             };
             if (mod.Files.Any(f => f.IsInstallable))
                 return Named(mod, how, bits);
             if (mod.Generic is UnrealId or UnityId)
             {
                 engine = mod.Generic;
-                why = $"{mod.Name} uses the generic {(engine == UnrealId ? "Unreal" : "Unity")} add-on (matched by {how}). ";
+                why = Loc.F("uses_the_generic_add_on_matched", mod.Name, (engine == UnrealId ? "Unreal" : "Unity"), how);
             }
             else
-                return None($"{mod.Name} has a RenoDX mod, but the catalog has no download for it" +
-                            (mod.Links?.Nexus is not null || mod.Links?.Discord is not null || mod.Links?.Discussion is not null ? "; see the mod's own page." : "."), mod);
+                return None(Loc.F("has_a_RenoDX_mod_but_the", mod.Name) +
+                            (mod.Links?.Nexus is not null || mod.Links?.Discord is not null || mod.Links?.Discussion is not null ? Loc.T("see_the_mod_s_own_page") : "."), mod);
         }
         else
         {
@@ -140,11 +140,11 @@ public sealed class HdrPicker
                 _ => null,
             };
             if (tech.Engine == GameEngine.UnrealLegacy)
-                return None("Unreal Engine 3 and older aren't supported by RenoDX.");
+                return None(Loc.T("Unreal_Engine_3_and_older_aren"));
             if (engine is null)
                 return None(tech.Engine == GameEngine.Unknown
-                    ? "No RenoDX mod is known for this game, and its engine isn't Unreal or Unity."
-                    : $"No RenoDX mod is known for this game, and the generic add-ons don't cover {tech.EngineLabel}.");
+                    ? Loc.T("No_RenoDX_mod_is_known_for")
+                    : Loc.F("No_RenoDX_mod_is_known_for_2", tech.EngineLabel));
         }
 
         // The generic add-ons only come in 32 or 64 bit; a game whose exe couldn't be read is taken as 64-bit.
@@ -160,16 +160,16 @@ public sealed class HdrPicker
         var size = bits == 32 ? 32 : 64;
         var note = IsBlocked(game, _catalog.Mods.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)));
         HdrChoice choice;
-        if (id.Equals(UeExtendedId, StringComparison.OrdinalIgnoreCase)) choice = Unreal(game, size, true, "You picked it by hand. ");
-        else if (id.Equals(UnrealId, StringComparison.OrdinalIgnoreCase)) choice = Unreal(game, size, false, "You picked it by hand. ");
-        else if (id.Equals(UnityId, StringComparison.OrdinalIgnoreCase)) choice = Unity(game, size, "You picked it by hand. ");
+        if (id.Equals(UeExtendedId, StringComparison.OrdinalIgnoreCase)) choice = Unreal(game, size, true, Loc.T("You_picked_it_by_hand"));
+        else if (id.Equals(UnrealId, StringComparison.OrdinalIgnoreCase)) choice = Unreal(game, size, false, Loc.T("You_picked_it_by_hand"));
+        else if (id.Equals(UnityId, StringComparison.OrdinalIgnoreCase)) choice = Unity(game, size, Loc.T("You_picked_it_by_hand"));
         else if (_catalog.Mods.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } mod)
         {
-            if (mod.Files.Any(f => f.IsInstallable)) choice = Named(mod, "your pick", size);
+            if (mod.Files.Any(f => f.IsInstallable)) choice = Named(mod, Loc.T("your_pick"), size);
             else if (mod.Generic is UnrealId or UnityId) choice = ByHand(game, mod.Generic, bits);
-            else choice = None($"{mod.Name} has no download in the catalog.", mod);
+            else choice = None(Loc.F("has_no_download_in_the_catalog", mod.Name), mod);
         }
-        else choice = None($"The mod you picked ({id}) isn't in the catalog now. Reset to auto or pick another.");
+        else choice = None(Loc.F("The_mod_you_picked_isn_t", id));
         return note is null || !choice.IsOffered ? choice : choice with { Notes = [.. choice.Notes, note] };
     }
 
@@ -187,14 +187,14 @@ public sealed class HdrPicker
     {
         var file = FileFor(mod.Files, bits);
         var notes = new List<string>();
-        if (mod.Compat == "in-progress") notes.Add("The mod is marked in progress by its author.");
+        if (mod.Compat == "in-progress") notes.Add(Loc.T("The_mod_is_marked_in_progress"));
         if (mod.Notes is { Length: > 0 } n) notes.Add(n.Replace('\n', ' '));
         if (file is null)
-            return None($"{mod.Name}: the catalog has no {(bits == 32 ? "32-bit" : bits == 64 ? "64-bit" : "usable")} build for this game.", mod);
+            return None(Loc.F("the_catalog_has_no_build_for", mod.Name, (bits == 32 ? "32-bit" : bits == 64 ? "64-bit" : "usable")), mod);
         return new HdrChoice
         {
             Kind = HdrKind.Named, ModId = mod.Id, Title = mod.Name, Mod = mod, File = file,
-            Reason = $"{mod.Name} has its own RenoDX mod (matched by {how}).",
+            Reason = Loc.F("has_its_own_RenoDX_mod_matched", mod.Name, how),
             Link = mod.Links?.Discussion ?? mod.Links?.Nexus ?? mod.Links?.Discord,
             Notes = notes,
         };
@@ -208,37 +208,37 @@ public sealed class HdrPicker
         var notes = new List<string>();
         if (optedOut)
             notes.Add(ueExtended == true
-                ? "The catalog says this game shouldn't get Unreal Extended by default."
-                : "The catalog opts this game out of Unreal Extended, so it gets the plain generic add-on.");
+                ? Loc.T("The_catalog_says_this_game_shouldn")
+                : Loc.T("The_catalog_opts_this_game_out"));
 
         if (bits == 32)
-            return None(why + "The Unreal add-ons are 64-bit only; this game is 32-bit.");
+            return None(why + Loc.T("The_Unreal_add_ons_are_64"));
 
         var entry = FindEngineGame("ue-extended", game.Name);
         if (wanted)
         {
             var g = _catalog.GenericFor(UeExtendedId);
             var file = g is null ? null : FileFor(g.Files, 64);
-            if (file is null) return None(why + "The catalog has no Unreal Extended build right now.");
-            if (entry?.Compat == "in-progress") notes.Add("Listed as in progress for Unreal Extended.");
+            if (file is null) return None(why + Loc.T("The_catalog_has_no_Unreal_Extended"));
+            if (entry?.Compat == "in-progress") notes.Add(Loc.T("Listed_as_in_progress_for_Unreal"));
             var ue = UeSettings.For(game.Effective, entry);
             return new HdrChoice
             {
                 Kind = HdrKind.UeExtended, ModId = UeExtendedId, Title = g!.Name, File = file, EngineGame = entry, Ue = ue,
-                Reason = why + (ueExtended == true ? "Unreal Extended, as you chose." : "Unreal game without its own mod: Unreal Extended is the default.") +
-                         (entry is null ? "" : " The wiki lists this game."),
+                Reason = why + (ueExtended == true ? Loc.T("Unreal_Extended_as_you_chose") : Loc.T("Unreal_game_without_its_own_mod")) +
+                         (entry is null ? "" : Loc.T("The_wiki_lists_this_game")),
                 Link = ModPage(UeExtendedId), Notes = notes, CanToggleUeExtended = true,
             };
         }
         var plain = _catalog.GenericFor(UnrealId);
         var plainFile = plain is null ? null : FileFor(plain.Files, 64);
-        if (plainFile is null) return None(why + "The catalog has no generic Unreal build right now.");
+        if (plainFile is null) return None(why + Loc.T("The_catalog_has_no_generic_Unreal"));
         var listed = FindEngineGame("unreal", game.Name);
-        if (listed?.Compat == "in-progress") notes.Add("Listed as in progress for the generic Unreal add-on.");
+        if (listed?.Compat == "in-progress") notes.Add(Loc.T("Listed_as_in_progress_for_the"));
         return new HdrChoice
         {
             Kind = HdrKind.UnrealGeneric, ModId = UnrealId, Title = plain!.Name, File = plainFile, EngineGame = listed,
-            Reason = why + (ueExtended == false ? "Plain generic Unreal add-on, as you chose." : "Plain generic Unreal add-on."),
+            Reason = why + (ueExtended == false ? Loc.T("Plain_generic_Unreal_add_on_as") : Loc.T("Plain_generic_Unreal_add_on")),
             Link = ModPage(UnrealId), Notes = notes, CanToggleUeExtended = true,
         };
     }
@@ -248,15 +248,15 @@ public sealed class HdrPicker
         var g = _catalog.GenericFor(UnityId);
         var file = g is null ? null : FileFor(g.Files, bits);
         if (file is null)
-            return None(why + (g is null ? "The catalog has no generic Unity add-on right now." : $"The catalog has no {bits}-bit generic Unity add-on."));
+            return None(why + (g is null ? Loc.T("The_catalog_has_no_generic_Unity") : Loc.F("The_catalog_has_no_bit_generic", bits)));
         var entry = FindEngineGame("unity", game.Name);
         var notes = new List<string>();
-        if (entry?.Compat == "in-progress") notes.Add("Listed as in progress for the generic Unity add-on.");
+        if (entry?.Compat == "in-progress") notes.Add(Loc.T("Listed_as_in_progress_for_the_2"));
         if (entry?.Notes is { Length: > 0 } n) notes.Add(n.Replace('\n', ' '));
         return new HdrChoice
         {
             Kind = HdrKind.UnityGeneric, ModId = UnityId, Title = g!.Name + $" ({bits}-bit)", File = file, EngineGame = entry,
-            Reason = why + $"Unity game without its own mod: the generic {bits}-bit Unity add-on.",
+            Reason = why + Loc.F("Unity_game_without_its_own_mod", bits),
             Link = ModPage(UnityId), Notes = notes,
         };
     }
@@ -276,7 +276,7 @@ public sealed class HdrPicker
     }
 
     private static string Blocked(string name, string? reason) =>
-        $"{name} is blocked in the catalog" + (string.IsNullOrWhiteSpace(reason) ? "." : $": {reason.Trim().TrimEnd('.')}.");
+        Loc.F("is_blocked_in_the_catalog", name) + (string.IsNullOrWhiteSpace(reason) ? "." : $": {reason.Trim().TrimEnd('.')}.");
 
     private CatalogEngineGame? FindEngineGame(string engine, string gameName)
     {

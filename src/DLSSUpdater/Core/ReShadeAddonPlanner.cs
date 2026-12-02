@@ -62,10 +62,10 @@ public static class ReShadeAddonPlanner
     /// <summary>Why the app can't install the add-on in a game of this bitness, or null.</summary>
     public static string? WhyNot(CatalogAddon addon, int bits)
     {
-        if (addon.ManagedLabel is { } managed) return $"managed as {managed}; use that instead";
+        if (addon.ManagedLabel is { } managed) return Loc.F("managed_as_use_that_instead", managed);
         if (addon.Manual is { } manual) return manual;
-        if (addon.Files.Count == 0 || !addon.Files.Any(f => f.IsInstallable)) return "the catalog has no verified download for it";
-        return FilesFor(addon, bits).Count == 0 ? $"there is no {bits}-bit build of it" : null;
+        if (addon.Files.Count == 0 || !addon.Files.Any(f => f.IsInstallable)) return Loc.T("the_catalog_has_no_verified_download_3");
+        return FilesFor(addon, bits).Count == 0 ? Loc.F("there_is_no_bit_build_of", bits) : null;
     }
 
     /// <param name="otherOwner">Who else owns a destination file (a name for the message), or null.</param>
@@ -88,20 +88,20 @@ public static class ReShadeAddonPlanner
                     if (!effect && !Fits(item.Arch ?? src.File.Arch, want)) continue;
                     var dest = Destination(item, effect, addonDir, effectsDir);
                     var source = SourcePath(src.Dir, item.Entry);
-                    if (dest is null) { problem = $"{item.Entry} is not a file the app places"; break; }
-                    if (source is null) { problem = $"{item.Entry} is missing from the download"; break; }
+                    if (dest is null) { problem = Loc.F("is_not_a_file_the_app", item.Entry); break; }
+                    if (source is null) { problem = Loc.F("is_missing_from_the_download", item.Entry); break; }
                     items.Add((source, dest, effect));
                 }
                 if (problem is not null) break;
             }
-            if (problem is null && items.Count == 0) problem = $"it has nothing for a {bits}-bit game";
+            if (problem is null && items.Count == 0) problem = Loc.F("it_has_nothing_for_a_bit", bits);
             if (problem is null)
                 foreach (var (source, dest, _) in items)
                 {
                     if (planned.TryGetValue(dest, out var first) && first.Id != addon.Id && !SameContent(first.Source, source))
-                        problem = $"{Path.GetFileName(dest)} is also placed by {first.Id}";
+                        problem = Loc.F("is_also_placed_by", Path.GetFileName(dest), first.Id);
                     else if (otherOwner(dest) is { } owner)
-                        problem = $"{Path.GetFileName(dest)} belongs to {owner}";
+                        problem = Loc.F("belongs_to", Path.GetFileName(dest), owner);
                     if (problem is not null) break;
                 }
             if (problem is not null)

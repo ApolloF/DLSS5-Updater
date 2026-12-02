@@ -1,3 +1,4 @@
+using DLSSUpdater.Core;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
@@ -49,10 +50,10 @@ public sealed class StateToText : IValueConverter
 {
     public static string Describe(RowState state) => state switch
     {
-        RowState.Current => "Up to date",
-        RowState.Update => "Update available",
-        RowState.Missing => "Not available",
-        _ => "Not applicable",
+        RowState.Current => Loc.T("Up_to_date_2"),
+        RowState.Update => Loc.T("Update_available"),
+        RowState.Missing => Loc.T("Not_available_2"),
+        _ => Loc.T("Not_applicable"),
     };
 
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
@@ -65,7 +66,7 @@ public sealed class StateToText : IValueConverter
 public sealed class HelpTip : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
-        HelpTopics.Tip(value as string) + "\n\nClick for the guide.";
+        HelpTopics.Tip(value as string) + Loc.T("Click_for_the_guide");
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) => throw new NotSupportedException();
 }

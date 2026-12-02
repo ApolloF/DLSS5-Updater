@@ -115,7 +115,7 @@ public sealed partial class BuildCleanupViewModel : ObservableObject
                 {
                     var builds = store.Library(r.Kind);
                     var size = builds.Sum(b => BuildCleanup.SizeOf(b.Dir));
-                    return builds.Count == 0 ? "none kept" : $"{builds.Count} build{(builds.Count == 1 ? "" : "s")}  ·  {BuildCleanup.FormatBytes(size)}";
+                    return builds.Count == 0 ? Loc.T("none_kept") : Loc.F("build_2", builds.Count, (builds.Count == 1 ? "" : "s"), BuildCleanup.FormatBytes(size));
                 }).ToList();
                 return (summaries, records.Unknown ? null : store.PlanCleanup(settings, records.Records),
                     records.Unknown ? null : store.KeepNotes(settings, records.Records, names), records.AutoSkipNote());
@@ -128,9 +128,9 @@ public sealed partial class BuildCleanupViewModel : ObservableObject
                 Rows[i].NoteDetails = notes?[Rows[i].Kind].Details ?? "";
             }
             AutoSkipped = skipped ?? "";
-            Freeable = plan is null ? "An install record or the list of known installs can't be read, so nothing is cleaned up. The details are in the log."
+            Freeable = plan is null ? Loc.T("An_install_record_or_the_list")
                 : plan.Count == 0 ? BuildCleanup.NothingToCleanText(notes!.Values)
-                : $"Clean up frees {BuildCleanup.FormatBytes(plan.Sum(p => p.Bytes))} ({plan.Count} item{(plan.Count == 1 ? "" : "s")}).";
+                : Loc.F("Clean_up_frees_item", BuildCleanup.FormatBytes(plan.Sum(p => p.Bytes)), plan.Count, (plan.Count == 1 ? "" : "s"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
         { Log.Error("Could not measure the build libraries", ex); }

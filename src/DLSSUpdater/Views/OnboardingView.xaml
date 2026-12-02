@@ -1,12 +1,13 @@
 <UserControl x:Class="DLSSUpdater.Views.OnboardingView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:DLSSUpdater.Views"
              xmlns:vm="clr-namespace:DLSSUpdater.ViewModels"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:OnboardingViewModel}"
              KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained"
-             AutomationProperties.Name="First-run setup">
+             AutomationProperties.Name="{v:Loc First_run_setup}">
     <UserControl.Resources>
         <!-- Choice cards: a title and one sentence each, accent border on the picked one; arrow keys move the pick -->
         <DataTemplate x:Key="ChoiceText">
@@ -99,75 +100,75 @@
                         <!-- 1: welcome -->
                         <StackPanel Visibility="{Binding IsWelcome, Converter={StaticResource BoolToVis}}">
                             <TextBlock TextWrapping="Wrap" LineHeight="19"
-                                       Text="DLSS5 Updater finds your games and installs or updates OptiScaler, DLSS, Streamline, MFG Unlock, ReShade and the NR add-ons in them." />
+                                       Text="{v:Loc DLSS5_Updater_finds_your_games_and}" />
                             <TextBlock TextWrapping="Wrap" LineHeight="19" Margin="0,10,0,0" Foreground="{StaticResource Muted}"
-                                       Text="Every file it replaces is backed up first, and Uninstall puts the originals back." />
+                                       Text="{v:Loc Every_file_it_replaces_is_backed}" />
                             <Border Background="{StaticResource Surface2}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="4" Padding="12,9" Margin="0,14,0,0">
                                 <StackPanel>
-                                    <TextBlock Text="nvngx_dlssnr.dll" Style="{StaticResource Mono}" />
+                                    <TextBlock Text="{v:Loc nvngx_dlssnr_dll}" Style="{StaticResource Mono}" />
                                     <TextBlock TextWrapping="Wrap" LineHeight="19" Foreground="{StaticResource Muted}" Margin="0,4,0,0"
-                                               Text="The DLSS 5 neural rendering runtime isn't built into the app. It is downloaded and installed automatically; you can import your own copy in Settings → Components → Local components." />
+                                               Text="{v:Loc The_DLSS_5_neural_rendering_runtime}" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
 
                         <!-- 2: install mode -->
                         <StackPanel Visibility="{Binding IsMode, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="What a new install puts into a game. Each game can still choose its own." Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                            <TextBlock Text="{v:Loc What_a_new_install_puts_into}" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,0,0,10" />
                             <ListBox Style="{StaticResource ChoiceList}" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}"
-                                     AutomationProperties.Name="Default install mode" />
+                                     AutomationProperties.Name="{v:Loc Default_install_mode}" />
                             <StackPanel Visibility="{Binding IsReShadeMode, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
-                                <TextBlock Text="NR ADD-ON" Style="{StaticResource Caps}" Margin="0,0,0,8" />
+                                <TextBlock Text="{v:Loc NR_ADD_ON}" Style="{StaticResource Caps}" Margin="0,0,0,8" />
                                 <ListBox Style="{StaticResource ChoiceList}" ItemsSource="{Binding Addons}" SelectedItem="{Binding Addon}"
-                                         AutomationProperties.Name="NR add-on" />
+                                         AutomationProperties.Name="{v:Loc NR_add_on_2}" />
                             </StackPanel>
                         </StackPanel>
 
                         <!-- 3: updates and space -->
                         <StackPanel Visibility="{Binding IsUpdates, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="DLSS5 UPDATER" Style="{StaticResource Caps}" Margin="0,0,0,4" />
-                            <CheckBox Content="Check for updates" IsChecked="{Binding CheckAppUpdates}" Margin="0,6" />
-                            <CheckBox IsChecked="{Binding AutoInstallAppUpdates}" Margin="0,6" AutomationProperties.Name="Install updates automatically">
+                            <TextBlock Text="{v:Loc DLSS5_UPDATER_2}" Style="{StaticResource Caps}" Margin="0,0,0,4" />
+                            <CheckBox Content="{v:Loc Check_for_updates}" IsChecked="{Binding CheckAppUpdates}" Margin="0,6" />
+                            <CheckBox IsChecked="{Binding AutoInstallAppUpdates}" Margin="0,6" AutomationProperties.Name="{v:Loc Install_updates_automatically}">
                                 <StackPanel>
-                                    <TextBlock Text="Install updates automatically" />
-                                    <TextBlock Text="Downloads in the background, checks it and installs when DLSS5 Updater closes." Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock Text="{v:Loc Install_updates_automatically}" />
+                                    <TextBlock Text="{v:Loc Downloads_in_the_background_checks_it_2}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 </StackPanel>
                             </CheckBox>
-                            <TextBlock Text="DOWNLOADS" Style="{StaticResource Caps}" Margin="0,14,0,4" />
-                            <CheckBox IsChecked="{Binding AutoDownloadReShade}" Margin="0,6" AutomationProperties.Name="Download ReShade automatically">
+                            <TextBlock Text="{v:Loc DOWNLOADS}" Style="{StaticResource Caps}" Margin="0,14,0,4" />
+                            <CheckBox IsChecked="{Binding AutoDownloadReShade}" Margin="0,6" AutomationProperties.Name="{v:Loc Download_ReShade_automatically}">
                                 <StackPanel>
-                                    <TextBlock Text="Download ReShade automatically" />
-                                    <TextBlock Text="Gets the add-on build from reshade.me when you haven't imported your own ReShade64.dll." Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock Text="{v:Loc Download_ReShade_automatically}" />
+                                    <TextBlock Text="{v:Loc Gets_the_add_on_build_from}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 </StackPanel>
                             </CheckBox>
-                            <CheckBox IsChecked="{Binding AutoDownloadLecram}" Margin="0,6" AutomationProperties.Name="Check for new Lecram builds automatically"
+                            <CheckBox IsChecked="{Binding AutoDownloadLecram}" Margin="0,6" AutomationProperties.Name="{v:Loc Check_for_new_Lecram_builds_automatically}"
                                       Visibility="{Binding ShowLecramChannel, Converter={StaticResource BoolToVis}}">
                                 <StackPanel>
-                                    <TextBlock Text="Check for new Lecram builds automatically" />
-                                    <TextBlock Text="Looks at Lecram's public MediaFire channel during update checks and adds new v11 builds to the library." Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock Text="{v:Loc Check_for_new_Lecram_builds_automatically}" />
+                                    <TextBlock Text="{v:Loc Looks_at_Lecram_s_public_MediaFire}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 </StackPanel>
                             </CheckBox>
-                            <TextBlock Text="DISK SPACE" Style="{StaticResource Caps}" Margin="0,14,0,4" />
-                            <CheckBox IsChecked="{Binding AutoCleanBuilds}" Margin="0,6" AutomationProperties.Name="Delete old downloads automatically after each download">
+                            <TextBlock Text="{v:Loc DISK_SPACE}" Style="{StaticResource Caps}" Margin="0,14,0,4" />
+                            <CheckBox IsChecked="{Binding AutoCleanBuilds}" Margin="0,6" AutomationProperties.Name="{v:Loc Delete_old_downloads_automatically_after_eac}">
                                 <StackPanel>
-                                    <TextBlock Text="Delete old downloads automatically after each download" TextWrapping="Wrap" />
-                                    <TextBlock Text="Imported builds always stay, and so do defaults and builds a game uses." Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                    <TextBlock Text="{v:Loc Delete_old_downloads_automatically_after_eac}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{v:Loc Imported_builds_always_stay_and_so}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 </StackPanel>
                             </CheckBox>
                             <StackPanel Orientation="Horizontal" Margin="40,6,0,0">
-                                <TextBlock Text="Keep newest" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBlock Text="{v:Loc Keep_newest}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                 <ComboBox x:Name="KeepBox" Width="64" ItemsSource="{Binding KeepChoices}" SelectedItem="{Binding KeepBuilds}"
-                                          AutomationProperties.Name="Keep this many newest builds of each library" />
-                                <TextBlock Text="builds of each library" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                          AutomationProperties.Name="{v:Loc Keep_this_many_newest_builds_of}" />
+                                <TextBlock Text="{v:Loc builds_of_each_library}" VerticalAlignment="Center" Margin="8,0,0,0" />
                             </StackPanel>
                         </StackPanel>
 
                         <!-- 4: done -->
                         <StackPanel Visibility="{Binding IsDone, Converter={StaticResource BoolToVis}}">
                             <TextBlock TextWrapping="Wrap" LineHeight="19"
-                                       Text="That's it. Pick a game on the left and press Install." />
+                                       Text="{v:Loc That_s_it_Pick_a_game}" />
                             <TextBlock TextWrapping="Wrap" LineHeight="19" Margin="0,10,0,0" Foreground="{StaticResource Muted}"
-                                       Text="Settings holds the defaults you just chose, the info buttons explain each option, and every game has its own options on its Install and Game config tabs. Settings → App → Run setup again brings this back." />
+                                       Text="{v:Loc Settings_holds_the_defaults_you_just}" />
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
@@ -178,14 +179,14 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Button Content="Skip" Style="{StaticResource BtnGhost}" Command="{Binding SkipCommand}"
+                    <Button Content="{v:Loc Skip}" Style="{StaticResource BtnGhost}" Command="{Binding SkipCommand}"
                             Visibility="{Binding IsLast, Converter={StaticResource InvBoolToVis}}"
-                            ToolTip="Close the setup and keep the current settings (Esc)" AutomationProperties.Name="Skip setup" />
+                            ToolTip="{v:Loc Close_the_setup_and_keep_the}" AutomationProperties.Name="{v:Loc Skip_setup}" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <Button Content="Back" Style="{StaticResource BtnGhost}" Command="{Binding BackCommand}" Margin="0,0,8,0"
+                        <Button Content="{v:Loc Back}" Style="{StaticResource BtnGhost}" Command="{Binding BackCommand}" Margin="0,0,8,0"
                                 Visibility="{Binding CanGoBack, Converter={StaticResource BoolToVis}}" />
                         <Button x:Name="NextButton" Content="{Binding NextText}" Style="{StaticResource BtnPrimary}" Command="{Binding NextCommand}"
-                                ToolTip="Enter" />
+                                ToolTip="{v:Loc Enter}" />
                     </StackPanel>
                 </Grid>
             </Grid>

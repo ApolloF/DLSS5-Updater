@@ -1,3 +1,4 @@
+using DLSSUpdater.Core;
 using System.Text.Json.Serialization;
 
 namespace DLSSUpdater.Scan;
@@ -139,9 +140,9 @@ public sealed class GameTech
         {
             var parts = new List<string>();
             if (Apis != GraphicsApis.None)
-                parts.Add((ApisGuessed ? "Graphics API (guessed from the engine): " : "Graphics API: ") + GraphicsApiInfo.List(Apis));
-            if (UeProject is not null) parts.Add("Unreal project: " + UeProject);
-            if (ModFolder is not null) parts.Add("Mod folder: " + ModFolder);
+                parts.Add((ApisGuessed ? Loc.T("Graphics_API_guessed_from_the_engine") : Loc.T("Graphics_API_2")) + GraphicsApiInfo.List(Apis));
+            if (UeProject is not null) parts.Add(Loc.T("Unreal_project") + UeProject);
+            if (ModFolder is not null) parts.Add(Loc.T("Mod_folder_2") + ModFolder);
             return string.Join("\n", parts);
         }
     }

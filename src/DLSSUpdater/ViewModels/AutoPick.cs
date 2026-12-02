@@ -1,3 +1,4 @@
+using DLSSUpdater.Core;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -22,7 +23,7 @@ public sealed partial class AutoPick(string label, string hint, Action<string?> 
 
     /// <summary>The user set a value (anything but the Auto entry).</summary>
     public bool IsSet => Selected?.Tag is not null;
-    public string StateText => IsSet ? "set by you" : "auto";
+    public string StateText => IsSet ? Loc.T("set_by_you") : "auto";
 
     /// <summary>False hides the row (the Unreal version of a game that isn't Unreal, for example).</summary>
     [ObservableProperty] private bool _visible = true;
@@ -32,7 +33,7 @@ public sealed partial class AutoPick(string label, string hint, Action<string?> 
     {
         _filling = true;
         Choices.Clear();
-        Choices.Add(new DlssChoice(null, $"Auto ({auto})"));
+        Choices.Add(new DlssChoice(null, Loc.F("Auto_3", auto)));
         foreach (var c in manual) Choices.Add(c);
         if (current is not null && Choices.All(c => c.Tag != current)) Choices.Add(new DlssChoice(current, current));
         Selected = Choices.FirstOrDefault(c => c.Tag == current) ?? Choices[0];

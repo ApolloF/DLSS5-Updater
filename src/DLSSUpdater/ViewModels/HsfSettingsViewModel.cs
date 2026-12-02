@@ -28,8 +28,8 @@ public sealed partial class HsfSettingsViewModel : ObservableObject
     public bool HasBuilds => BuildChoices.Count > 0;
 
     public string Info => HasBuilds
-        ? $"Installs use {BuildChoices[0].Label}, the newest import. Imported releases stay until you remove them."
-        : "HSF's licence is private and invite-only, so the app never downloads it: import the release you were given (the .zip or the extracted folder).";
+        ? Loc.F("Installs_use_the_newest_import_Imported", BuildChoices[0].Label)
+        : Loc.T("HSF_s_licence_is_private_and");
 
     public void Reload()
     {
@@ -44,14 +44,14 @@ public sealed partial class HsfSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task Import()
     {
-        var dlg = new OpenFileDialog { Filter = "HSF release|*.zip;hsf.addon64|All files|*.*", Title = "Select the HSF release .zip or hsf.addon64" };
+        var dlg = new OpenFileDialog { Filter = Loc.T("HSF_release_zip_hsf_addon64_All"), Title = Loc.T("Select_the_HSF_release_zip_or") };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FileName);
     }
 
     [RelayCommand]
     private async Task ImportFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "Select the extracted HSF release folder" };
+        var dlg = new OpenFolderDialog { Title = Loc.T("Select_the_extracted_HSF_release_folder") };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FolderName);
     }
 
@@ -61,7 +61,7 @@ public sealed partial class HsfSettingsViewModel : ObservableObject
         {
             var build = await Task.Run(() => HsfLibrary.Import(source));
             SelectedBuildChoice = null;
-            Status = $"Imported HSF {build.Label}.";
+            Status = Loc.F("Imported_HSF", build.Label);
             await _changed();
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
@@ -75,7 +75,7 @@ public sealed partial class HsfSettingsViewModel : ObservableObject
     {
         if (HsfLibrary.Builds().FirstOrDefault(b => b.Id == SelectedBuildChoice?.Tag) is not { } build) return;
         HsfLibrary.Remove(build);
-        Status = $"Removed HSF {build.Label}.";
+        Status = Loc.F("Removed_HSF", build.Label);
         await _changed();
     }
 }

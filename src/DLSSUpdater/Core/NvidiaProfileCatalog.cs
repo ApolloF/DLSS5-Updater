@@ -81,10 +81,9 @@ public static class NvidiaProfileCatalog
     /// <summary>Things people ask for that this list leaves out, and why. Shown in the help topic.</summary>
     public static readonly IReadOnlyList<string> NotOffered =
     [
-        "RTX HDR peak brightness (0x00DD48FC), middle grey (0x00DD48FD), contrast (0x00DD48FE) and saturation (0x00DD48FF): Profile Inspector names the ids but lists no values, " +
-        "and its notes on the driver flags say HDR applied through the driver ignores brightness, contrast and saturation (the NVIDIA App applies those itself). Not offered until the value encoding is documented.",
-        "Smooth Motion flip metering (0xB03A4546/7) and debug bars (0xB01B8B02): listed without a documented effect.",
-        "Frame Rate Limiter background/NVCPL variants (0x10835005, 0x1083500A) and the legacy limiter (0x10834FEE): not needed for a per-game cap.",
+        Loc.T("RTX_HDR_peak_brightness_0x00DD48FC_middle"),
+        Loc.T("Smooth_Motion_flip_metering_0xB03A4546_7"),
+        Loc.T("Frame_Rate_Limiter_background_NVCPL_variants"),
     ];
 
     private static NvChoice C(string label, string description, params (uint Id, uint Value)[] writes) => new(label, description, writes);
@@ -92,15 +91,15 @@ public static class NvidiaProfileCatalog
     /// <summary>A preset choice also turns the override switch on, the way the NVIDIA App stores a preset (a preset without its switch may not take effect).</summary>
     private static NvChoice Preset(uint id, uint overrideId, uint value, string label, string description) => C(label, description, (id, value), (overrideId, 1));
 
-    private static NvChoice Off(uint id, string description) => C("Off", description, (id, 0));
+    private static NvChoice Off(uint id, string description) => C(Loc.T("Off"), description, (id, 0));
 
     /// <summary>"Off" for the DLSS presets: preset 0 together with the override switch off.</summary>
-    private static NvChoice Off(uint id, uint overrideId, string description) => C("Off", description, (id, 0), (overrideId, 0));
+    private static NvChoice Off(uint id, uint overrideId, string description) => C(Loc.T("Off"), description, (id, 0), (overrideId, 0));
 
     private static NvChoice[] OnOff(uint id, string offDescription, string onDescription) =>
-        [C("Off", offDescription, (id, 0)), C("On", onDescription, (id, 1))];
+        [C(Loc.T("Off"), offDescription, (id, 0)), C(Loc.T("On"), onDescription, (id, 1))];
 
-    private static NvChoice Fps(uint id, int fps, string description) => C($"{fps} FPS", description, (id, (uint)fps));
+    private static NvChoice Fps(uint id, int fps, string description) => C(Loc.F("FPS", fps), description, (id, (uint)fps));
 
     private static readonly int[] LimiterSteps = [30, 40, 60, 72, 90, 117, 120, 138, 141, 144, 157, 162, 165, 225, 237, 240];
     private static readonly int[] DynamicTargetSteps = [60, 72, 90, 100, 120, 144, 165, 240];
@@ -109,126 +108,126 @@ public static class NvidiaProfileCatalog
     public static IReadOnlyList<NvOptionDef> Create() =>
     [
         // ---- DLSS overrides. Source: CustomSettingNames.xml 0x10E41DF3 / DF7 / DF1 (preset letters), 0x10E41E01-03 (DLL override), 0x10AFB768 + 0x10E41DF5 (quality level, scaling ratio).
-        new("sr-preset", NvGroup.Dlss, "DLSS Super Resolution preset", "Force a DLSS SR model preset for this game.", "nv-sr-preset", [SrPreset, SrOverride],
+        new("sr-preset", NvGroup.Dlss, Loc.T("DLSS_Super_Resolution_preset"), Loc.T("Force_a_DLSS_SR_model_preset"), "nv-sr-preset", [SrPreset, SrOverride],
         [
-            Off(SrPreset, SrOverride, "No SR preset forced for this game, even if the global profile has one (stored as 0, which Profile Inspector calls N/A)."),
-            Preset(SrPreset, SrOverride, RecommendedPreset, "Recommended", "DLSS picks per quality mode: K for DLAA / Quality / Balanced, M for Performance, L for Ultra Performance."),
-            Preset(SrPreset, SrOverride, 0x0B, "K", "Transformer generation 1. Default for DLAA, Quality and Balanced."),
-            Preset(SrPreset, SrOverride, 0x0A, "J", "Transformer generation 1. Like K with slightly less ghosting but more flicker."),
-            Preset(SrPreset, SrOverride, 0x0D, "M", "Transformer generation 2. Default for Performance mode."),
-            Preset(SrPreset, SrOverride, 0x0C, "L", "Transformer generation 2. Default for Ultra Performance mode."),
+            Off(SrPreset, SrOverride, Loc.T("No_SR_preset_forced_for_this")),
+            Preset(SrPreset, SrOverride, RecommendedPreset, Loc.T("Recommended"), Loc.T("DLSS_picks_per_quality_mode_K")),
+            Preset(SrPreset, SrOverride, 0x0B, "K", Loc.T("Transformer_generation_1_Default_for_DLAA")),
+            Preset(SrPreset, SrOverride, 0x0A, "J", Loc.T("Transformer_generation_1_Like_K_with")),
+            Preset(SrPreset, SrOverride, 0x0D, "M", Loc.T("Transformer_generation_2_Default_for_Perform")),
+            Preset(SrPreset, SrOverride, 0x0C, "L", Loc.T("Transformer_generation_2_Default_for_Ultra")),
         ]) { Requires = GameFeatures.SR, Source = "CustomSettingNames.xml 0x10E41DF3, 0x10E41E01" },
-        new("sr-mode", NvGroup.Dlss, "DLSS render resolution", "Override the game's DLSS quality mode.", "nv-sr-mode", [SrMode, SrRatio],
+        new("sr-mode", NvGroup.Dlss, Loc.T("DLSS_render_resolution"), Loc.T("Override_the_game_s_DLSS_quality"), "nv-sr-mode", [SrMode, SrRatio],
         [
-            C("Game setting", "Explicitly let the game choose (value 3, which Profile Inspector calls N/A).", (SrMode, 3)),
-            C("DLAA", "Native resolution, DLSS only as anti-aliasing. Highest cost.", (SrMode, 4)),
-            C("Quality (67%)", "Renders at 67% per axis.", (SrMode, 2)),
-            C("Balanced (58%)", "Renders at 58% per axis.", (SrMode, 1)),
-            C("Performance (50%)", "Renders at 50% per axis.", (SrMode, 0)),
-            C("Ultra Performance (33%)", "Renders at 33% per axis.", (SrMode, 5)),
-            .. ScaleSteps.Select(p => C($"Custom {p}%", p == 77 ? "Profile Inspector calls 77% 'Ultra Quality'." : "Exact render scale per axis (driver 572.83 or newer).", (SrMode, 6), (SrRatio, (uint)p))),
+            C(Loc.T("Game_setting"), Loc.T("Explicitly_let_the_game_choose_value"), (SrMode, 3)),
+            C("DLAA", Loc.T("Native_resolution_DLSS_only_as_anti"), (SrMode, 4)),
+            C(Loc.T("Quality_67_2"), Loc.T("Renders_at_67_per_axis"), (SrMode, 2)),
+            C(Loc.T("Balanced_58_2"), Loc.T("Renders_at_58_per_axis"), (SrMode, 1)),
+            C(Loc.T("Performance_50_2"), Loc.T("Renders_at_50_per_axis"), (SrMode, 0)),
+            C(Loc.T("Ultra_Performance_33"), Loc.T("Renders_at_33_per_axis"), (SrMode, 5)),
+            .. ScaleSteps.Select(p => C(Loc.F("Custom_4", p), p == 77 ? Loc.T("Profile_Inspector_calls_77_Ultra_Quality") : Loc.T("Exact_render_scale_per_axis_driver"), (SrMode, 6), (SrRatio, (uint)p))),
         ]) { Requires = GameFeatures.SR, Source = "CustomSettingNames.xml 0x10AFB768 (Custom = 6), 0x10E41DF5 (ratio = percent, 0x21..0x64)" },
-        new("rr-preset", NvGroup.Dlss, "DLSS Ray Reconstruction preset", "Force a DLSS RR model preset for this game.", "nv-rr-preset", [RrPreset, RrOverride],
+        new("rr-preset", NvGroup.Dlss, Loc.T("DLSS_Ray_Reconstruction_preset"), Loc.T("Force_a_DLSS_RR_model_preset"), "nv-rr-preset", [RrPreset, RrOverride],
         [
-            Off(RrPreset, RrOverride, "No RR preset forced for this game (stored as 0, N/A in Profile Inspector)."),
-            Preset(RrPreset, RrOverride, RecommendedPreset, "Recommended", "The driver picks the preset."),
-            Preset(RrPreset, RrOverride, 0x04, "D", "Transformer generation 1."),
-            Preset(RrPreset, RrOverride, 0x06, "F", "Transformer generation 2."),
+            Off(RrPreset, RrOverride, Loc.T("No_RR_preset_forced_for_this")),
+            Preset(RrPreset, RrOverride, RecommendedPreset, Loc.T("Recommended"), Loc.T("The_driver_picks_the_preset")),
+            Preset(RrPreset, RrOverride, 0x04, "D", Loc.T("Transformer_generation_1")),
+            Preset(RrPreset, RrOverride, 0x06, "F", Loc.T("Transformer_generation_2")),
         ]) { Requires = GameFeatures.RR, Source = "CustomSettingNames.xml 0x10E41DF7, 0x10E41E02" },
-        new("fg-preset", NvGroup.Dlss, "DLSS Frame Generation preset", "Force a DLSS FG model for this game.", "nv-fg-preset", [FgPreset, FgOverride],
+        new("fg-preset", NvGroup.Dlss, Loc.T("DLSS_Frame_Generation_preset"), Loc.T("Force_a_DLSS_FG_model_for"), "nv-fg-preset", [FgPreset, FgOverride],
         [
-            Off(FgPreset, FgOverride, "No FG preset forced for this game (stored as 0, N/A in Profile Inspector)."),
-            Preset(FgPreset, FgOverride, RecommendedFgPreset, "NVIDIA default", "The driver's recommended FG model."),
-            Preset(FgPreset, FgOverride, 0x01, "A", "Profile Inspector: 'Default Preset'."),
-            Preset(FgPreset, FgOverride, 0x02, "B", "Profile Inspector: 'UI Focus'."),
+            Off(FgPreset, FgOverride, Loc.T("No_FG_preset_forced_for_this")),
+            Preset(FgPreset, FgOverride, RecommendedFgPreset, Loc.T("NVIDIA_default"), Loc.T("The_driver_s_recommended_FG_model")),
+            Preset(FgPreset, FgOverride, 0x01, "A", Loc.T("Profile_Inspector_Default_Preset")),
+            Preset(FgPreset, FgOverride, 0x02, "B", Loc.T("Profile_Inspector_UI_Focus")),
         ]) { Requires = GameFeatures.FG, Source = "CustomSettingNames.xml 0x10E41DF1, 0x10E41E03" },
 
         // ---- Multi frame generation. Source: CustomSettingNames.xml 0x10308298, 0x104D6667, 0x10562D0F (driver 595.97+), 0x10CF4125 (driver 595.97+).
-        new("mfg-mode", NvGroup.FrameGeneration, "Multi frame generation mode", "Force fixed or dynamic multi frame generation.", "nv-mfg-mode", [MfgMode],
+        new("mfg-mode", NvGroup.FrameGeneration, Loc.T("Multi_frame_generation_mode"), Loc.T("Force_fixed_or_dynamic_multi_frame"), "nv-mfg-mode", [MfgMode],
         [
-            Off(MfgMode, "No mode forced (stored as 0, N/A in Profile Inspector)."),
-            C("Fixed", "Uses the fixed generation factor below.", (MfgMode, 2)),
-            C("Dynamic", "Uses the dynamic maximum and target frame rate below.", (MfgMode, 4)),
+            Off(MfgMode, Loc.T("No_mode_forced_stored_as_0")),
+            C(Loc.T("Fixed"), Loc.T("Uses_the_fixed_generation_factor_below"), (MfgMode, 2)),
+            C(Loc.T("Dynamic"), Loc.T("Uses_the_dynamic_maximum_and_target"), (MfgMode, 4)),
         ]) { Requires = GameFeatures.FG, Source = "CustomSettingNames.xml 0x10308298" },
-        new("mfg-factor", NvGroup.FrameGeneration, "Fixed generation factor", "Frames shown per rendered frame in fixed mode.", "nv-mfg", [MfgFactor],
+        new("mfg-factor", NvGroup.FrameGeneration, Loc.T("Fixed_generation_factor"), Loc.T("Frames_shown_per_rendered_frame_in"), "nv-mfg", [MfgFactor],
         [
-            C("Game setting", "Explicitly use the game's own multiplier (stored as 0, N/A in Profile Inspector).", (MfgFactor, 0)),
-            .. Enumerable.Range(2, 5).Select(n => C($"{n}x", $"{n - 1} generated frame{(n == 2 ? "" : "s")} per rendered frame. {n}x and up needs an RTX 50 card.", (MfgFactor, (uint)(n - 1)))),
+            C(Loc.T("Game_setting"), Loc.T("Explicitly_use_the_game_s_own"), (MfgFactor, 0)),
+            .. Enumerable.Range(2, 5).Select(n => C($"{n}x", Loc.F("generated_frame_per_rendered_frame_x", n - 1, (n == 2 ? "" : "s"), n), (MfgFactor, (uint)(n - 1)))),
         ]) { Requires = GameFeatures.FG, Source = "CustomSettingNames.xml 0x104D6667 (1 = 2x .. 5 = 6x)" },
-        new("mfg-dynamic-max", NvGroup.FrameGeneration, "Dynamic maximum", "Highest multiplier dynamic mode may use.", "nv-mfg-dynamic", [MfgDynamicMax],
-            [.. Enumerable.Range(2, 5).Select(n => C($"Up to {n}x", "Needs driver 595.97 or newer.", (MfgDynamicMax, (uint)(n - 1))))])
+        new("mfg-dynamic-max", NvGroup.FrameGeneration, Loc.T("Dynamic_maximum"), Loc.T("Highest_multiplier_dynamic_mode_may_use"), "nv-mfg-dynamic", [MfgDynamicMax],
+            [.. Enumerable.Range(2, 5).Select(n => C(Loc.F("Up_to_x", n), Loc.T("Needs_driver_595_97_or_newer"), (MfgDynamicMax, (uint)(n - 1))))])
             { Requires = GameFeatures.FG, Source = "CustomSettingNames.xml 0x10562D0F" },
-        new("mfg-dynamic-fps", NvGroup.FrameGeneration, "Dynamic target frame rate", "Output frame rate dynamic mode aims for.", "nv-mfg-dynamic-fps", [MfgTargetFps],
+        new("mfg-dynamic-fps", NvGroup.FrameGeneration, Loc.T("Dynamic_target_frame_rate"), Loc.T("Output_frame_rate_dynamic_mode_aims"), "nv-mfg-dynamic-fps", [MfgTargetFps],
         [
-            C("Max refresh rate", "Aim for the display's refresh rate.", (MfgTargetFps, MaxRefreshRate)),
-            .. DynamicTargetSteps.Select(f => Fps(MfgTargetFps, f, "Needs driver 595.97 or newer.")),
+            C(Loc.T("Max_refresh_rate"), Loc.T("Aim_for_the_display_s_refresh"), (MfgTargetFps, MaxRefreshRate)),
+            .. DynamicTargetSteps.Select(f => Fps(MfgTargetFps, f, Loc.T("Needs_driver_595_97_or_newer"))),
         ]) { Requires = GameFeatures.FG, Source = "CustomSettingNames.xml 0x10CF4125 (0x01000000 = max refresh, otherwise fps from 60)" },
 
         // ---- Smooth Motion. Source: CustomSettingNames.xml 0xB0D384C0 (driver 571.86+), 0xB0CC0875 (bitfield 1 DX12, 2 DX11, 4 Vulkan).
-        new("smooth-motion", NvGroup.SmoothMotion, "Smooth Motion", "Driver frame generation for games without DLSS FG.", "nv-smooth-motion", [SmoothMotion],
-            OnOff(SmoothMotion, "Off for this game.", "The driver interpolates frames (RTX 40 / 50, driver 571.86+)."))
+        new("smooth-motion", NvGroup.SmoothMotion, Loc.T("Smooth_Motion"), Loc.T("Driver_frame_generation_for_games_without"), "nv-smooth-motion", [SmoothMotion],
+            OnOff(SmoothMotion, Loc.T("Off_for_this_game"), Loc.T("The_driver_interpolates_frames_RTX_40")))
             { MayNeedAdmin = true, Source = "CustomSettingNames.xml 0xB0D384C0" },
-        new("smooth-motion-apis", NvGroup.SmoothMotion, "Smooth Motion graphics APIs", "Which graphics APIs Smooth Motion may act on.", "nv-smooth-motion-apis", [SmoothMotionApis],
+        new("smooth-motion-apis", NvGroup.SmoothMotion, Loc.T("Smooth_Motion_graphics_APIs"), Loc.T("Which_graphics_APIs_Smooth_Motion_may"), "nv-smooth-motion-apis", [SmoothMotionApis],
         [
-            C("DX12 + DX11", "Not Vulkan. Use this for Vulkan games that run the neural-rendering add-ons.", (SmoothMotionApis, 3)),
-            C("All (DX12 + DX11 + Vulkan)", "The driver default.", (SmoothMotionApis, 7)),
-            C("DX12 only", "", (SmoothMotionApis, 1)),
-            C("DX11 only", "", (SmoothMotionApis, 2)),
-            C("Vulkan only", "", (SmoothMotionApis, 4)),
-            C("None", "Smooth Motion acts on no API.", (SmoothMotionApis, 0)),
+            C(Loc.T("DX12_DX11"), Loc.T("Not_Vulkan_Use_this_for_Vulkan"), (SmoothMotionApis, 3)),
+            C(Loc.T("All_DX12_DX11_Vulkan"), Loc.T("The_driver_default"), (SmoothMotionApis, 7)),
+            C(Loc.T("DX12_only"), "", (SmoothMotionApis, 1)),
+            C(Loc.T("DX11_only"), "", (SmoothMotionApis, 2)),
+            C(Loc.T("Vulkan_only"), "", (SmoothMotionApis, 4)),
+            C(Loc.T("None_2"), Loc.T("Smooth_Motion_acts_on_no_API"), (SmoothMotionApis, 0)),
         ]) { MayNeedAdmin = true, Source = "CustomSettingNames.xml 0xB0CC0875" },
 
         // ---- RTX HDR. Source: Reference.xml 0x1077A11A (RTX HDR Allow); CustomSettingNames.xml 0x00DD48FB (enable), 0x00432F84 (driver flags).
-        new("rtx-hdr-allow", NvGroup.RtxHdr, "RTX HDR allowed", "Whether the profile may use RTX HDR at all.", "nv-rtx-hdr-allow", [RtxHdrAllow],
+        new("rtx-hdr-allow", NvGroup.RtxHdr, Loc.T("RTX_HDR_allowed"), Loc.T("Whether_the_profile_may_use_RTX"), "nv-rtx-hdr-allow", [RtxHdrAllow],
         [
-            C("Disallow", "RTX HDR can't be turned on for this game.", (RtxHdrAllow, 0)),
-            C("Allow", "RTX HDR may be turned on for this game.", (RtxHdrAllow, 1)),
+            C(Loc.T("Disallow"), Loc.T("RTX_HDR_can_t_be_turned"), (RtxHdrAllow, 0)),
+            C(Loc.T("Allow"), Loc.T("RTX_HDR_may_be_turned_on"), (RtxHdrAllow, 1)),
         ]) { Source = "Reference.xml 0x1077A11A" },
-        new("rtx-hdr", NvGroup.RtxHdr, "RTX HDR", "AI SDR-to-HDR conversion by the driver.", "nv-rtx-hdr", [RtxHdrEnable],
-            OnOff(RtxHdrEnable, "Off for this game.", "Converts SDR to HDR. Needs Windows HDR on; costs some FPS."))
+        new("rtx-hdr", NvGroup.RtxHdr, Loc.T("RTX_HDR"), Loc.T("AI_SDR_to_HDR_conversion_by"), "nv-rtx-hdr", [RtxHdrEnable],
+            OnOff(RtxHdrEnable, Loc.T("Off_for_this_game"), Loc.T("Converts_SDR_to_HDR_Needs_Windows")))
             { Source = "CustomSettingNames.xml 0x00DD48FB" },
-        new("rtx-hdr-debanding", NvGroup.RtxHdr, "RTX HDR debanding", "Driver flags: HDR applied by the driver, with a debanding strength.", "nv-rtx-hdr-debanding", [RtxHdrDriverFlags],
+        new("rtx-hdr-debanding", NvGroup.RtxHdr, Loc.T("RTX_HDR_debanding"), Loc.T("Driver_flags_HDR_applied_by_the"), "nv-rtx-hdr-debanding", [RtxHdrDriverFlags],
         [
-            C("Off", "No driver flags (0x00): the NVIDIA App applies RTX HDR.", (RtxHdrDriverFlags, 0x00)),
-            C("No debanding", "HDR applied via the driver (0x06).", (RtxHdrDriverFlags, 0x06)),
-            C("Medium debanding", "HDR applied via the driver (0x0A).", (RtxHdrDriverFlags, 0x0A)),
-            C("Very high debanding", "HDR applied via the driver (0x02).", (RtxHdrDriverFlags, 0x02)),
+            C(Loc.T("Off"), Loc.T("No_driver_flags_0x00_the_NVIDIA"), (RtxHdrDriverFlags, 0x00)),
+            C(Loc.T("No_debanding"), Loc.T("HDR_applied_via_the_driver_0x06"), (RtxHdrDriverFlags, 0x06)),
+            C(Loc.T("Medium_debanding"), Loc.T("HDR_applied_via_the_driver_0x0A"), (RtxHdrDriverFlags, 0x0A)),
+            C(Loc.T("Very_high_debanding"), Loc.T("HDR_applied_via_the_driver_0x02"), (RtxHdrDriverFlags, 0x02)),
         ]) { Source = "CustomSettingNames.xml 0x00432F84 (the 0x03 indicator and 0x23 debug values are left out)" },
 
         // ---- Sync and latency. Source: CustomSettingNames.xml 0x00A879CF + 0x005A375C (VSync), 0x0005F543 + 0x10835000 (low latency), 0x10835002 (limiter V3, driver 441.87+).
-        new("vsync", NvGroup.Sync, "Vertical sync", "Driver VSync override (same choices as the NVIDIA Control Panel).", "nv-vsync", [VsyncMode, VsyncTear],
+        new("vsync", NvGroup.Sync, Loc.T("Vertical_sync"), Loc.T("Driver_VSync_override_same_choices_as"), "nv-vsync", [VsyncMode, VsyncTear],
         [
-            C("Use the 3D application setting", "The game decides.", (VsyncMode, 0x60925292), (VsyncTear, TearStandard)),
-            C("Off", "Force off. Lowest latency, tearing without VRR.", (VsyncMode, 0x08416747), (VsyncTear, TearStandard)),
-            C("On", "Force on. The usual choice with G-Sync plus an FPS cap.", (VsyncMode, 0x47814940), (VsyncTear, TearStandard)),
-            C("Fast", "Fast Sync: no tearing above refresh without VSync's latency.", (VsyncMode, 0x18888888), (VsyncTear, TearStandard)),
-            C("Adaptive", "VSync on at refresh rate, off below it (tears instead of stuttering).", (VsyncMode, 0x47814940), (VsyncTear, TearAdaptive)),
-            C("Adaptive (half refresh rate)", "Adaptive at half the refresh rate.", (VsyncMode, 0x32610244), (VsyncTear, TearAdaptive)),
-            C("1/2 refresh rate", "One frame per two refreshes.", (VsyncMode, 0x32610244), (VsyncTear, TearStandard)),
-            C("1/3 refresh rate", "One frame per three refreshes.", (VsyncMode, 0x71271021), (VsyncTear, TearStandard)),
-            C("1/4 refresh rate", "One frame per four refreshes.", (VsyncMode, 0x13245256), (VsyncTear, TearStandard)),
+            C(Loc.T("Use_the_3D_application_setting"), Loc.T("The_game_decides"), (VsyncMode, 0x60925292), (VsyncTear, TearStandard)),
+            C(Loc.T("Off"), Loc.T("Force_off_Lowest_latency_tearing_without"), (VsyncMode, 0x08416747), (VsyncTear, TearStandard)),
+            C(Loc.T("On"), Loc.T("Force_on_The_usual_choice_with"), (VsyncMode, 0x47814940), (VsyncTear, TearStandard)),
+            C(Loc.T("Fast"), Loc.T("Fast_Sync_no_tearing_above_refresh"), (VsyncMode, 0x18888888), (VsyncTear, TearStandard)),
+            C(Loc.T("Adaptive"), Loc.T("VSync_on_at_refresh_rate_off"), (VsyncMode, 0x47814940), (VsyncTear, TearAdaptive)),
+            C(Loc.T("Adaptive_half_refresh_rate"), Loc.T("Adaptive_at_half_the_refresh_rate"), (VsyncMode, 0x32610244), (VsyncTear, TearAdaptive)),
+            C(Loc.T("1_2_refresh_rate"), Loc.T("One_frame_per_two_refreshes"), (VsyncMode, 0x32610244), (VsyncTear, TearStandard)),
+            C(Loc.T("1_3_refresh_rate"), Loc.T("One_frame_per_three_refreshes"), (VsyncMode, 0x71271021), (VsyncTear, TearStandard)),
+            C(Loc.T("1_4_refresh_rate"), Loc.T("One_frame_per_four_refreshes"), (VsyncMode, 0x13245256), (VsyncTear, TearStandard)),
         ]) { Source = "CustomSettingNames.xml 0x00A879CF, 0x005A375C" },
-        new("low-latency", NvGroup.Sync, "Low latency mode", "Driver low-latency mode (Control Panel: Off / On / Ultra).", "nv-low-latency", [LowLatencyState, LowLatencyEnabled],
+        new("low-latency", NvGroup.Sync, Loc.T("Low_latency_mode"), Loc.T("Driver_low_latency_mode_Control_Panel"), "nv-low-latency", [LowLatencyState, LowLatencyEnabled],
         [
-            C("Off", "Both low-latency settings off.", (LowLatencyState, 0), (LowLatencyEnabled, 0)),
-            C("On", "Control Panel state 'On'; the Ultra flag stays off.", (LowLatencyState, 1), (LowLatencyEnabled, 0)),
-            C("Ultra", "Control Panel state 'Ultra'; the Ultra flag is on.", (LowLatencyState, 2), (LowLatencyEnabled, 1)),
+            C(Loc.T("Off"), Loc.T("Both_low_latency_settings_off"), (LowLatencyState, 0), (LowLatencyEnabled, 0)),
+            C(Loc.T("On"), Loc.T("Control_Panel_state_On_the_Ultra"), (LowLatencyState, 1), (LowLatencyEnabled, 0)),
+            C(Loc.T("Ultra"), Loc.T("Control_Panel_state_Ultra_the_Ultra"), (LowLatencyState, 2), (LowLatencyEnabled, 1)),
         ]) { MayNeedAdmin = true, Source = "CustomSettingNames.xml 0x0005F543, 0x10835000" },
-        new("frame-limit", NvGroup.Sync, "Max frame rate", "Driver FPS limiter (Frame Rate Limiter V3).", "nv-fps", [FrameRateLimit],
+        new("frame-limit", NvGroup.Sync, Loc.T("Max_frame_rate"), Loc.T("Driver_FPS_limiter_Frame_Rate_Limiter_2"), "nv-fps", [FrameRateLimit],
         [
-            C("Off", "No limit for this game.", (FrameRateLimit, 0)),
+            C(Loc.T("Off"), Loc.T("No_limit_for_this_game"), (FrameRateLimit, 0)),
             .. LimiterSteps.Select(f => Fps(FrameRateLimit, f, f is 117 or 138 or 141 or 157 or 162 or 225 or 237
-                ? "A few FPS under a common refresh rate: keeps G-Sync / VRR active." : $"Cap at {f} FPS.")),
+                ? Loc.T("A_few_FPS_under_a_common") : Loc.F("Cap_at_FPS", f))),
         ]) { Source = "CustomSettingNames.xml 0x10835002 (0 = off, 20..1000)" },
 
         // ---- Not in the lists above, kept from the earlier version of the tab. Source: CustomSettingNames.xml 0x00980880, 0x1057EB71.
-        new("vibrance", NvGroup.Other, "RTX Dynamic Vibrance", "AI colour and saturation boost for SDR.", "nv-vibrance", [Vibrance],
-            OnOff(Vibrance, "Off for this game.", "Adds vibrance / clarity to SDR output.")) { Source = "CustomSettingNames.xml 0x00980880" },
-        new("power", NvGroup.Other, "Power management", "GPU clock behaviour.", "nv-power", [PowerMode],
+        new("vibrance", NvGroup.Other, Loc.T("RTX_Dynamic_Vibrance"), Loc.T("AI_colour_and_saturation_boost_for"), "nv-vibrance", [Vibrance],
+            OnOff(Vibrance, Loc.T("Off_for_this_game"), Loc.T("Adds_vibrance_clarity_to_SDR_output"))) { Source = "CustomSettingNames.xml 0x00980880" },
+        new("power", NvGroup.Other, Loc.T("Power_management"), Loc.T("GPU_clock_behaviour"), "nv-power", [PowerMode],
         [
-            C("Optimal power", "Clocks drop when the frame is unchanged.", (PowerMode, 5)),
-            C("Adaptive", "Clocks follow load.", (PowerMode, 0)),
-            C("Prefer max performance", "Holds high clocks; fewer stutters from clock changes, more power.", (PowerMode, 1)),
+            C(Loc.T("Optimal_power"), Loc.T("Clocks_drop_when_the_frame_is"), (PowerMode, 5)),
+            C(Loc.T("Adaptive"), Loc.T("Clocks_follow_load"), (PowerMode, 0)),
+            C(Loc.T("Prefer_max_performance"), Loc.T("Holds_high_clocks_fewer_stutters_from"), (PowerMode, 1)),
         ]) { Source = "CustomSettingNames.xml 0x1057EB71" },
     ];
 }

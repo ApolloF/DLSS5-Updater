@@ -20,21 +20,21 @@ public sealed partial class ComponentStore
         if (FileUtil.ReadVersion(source) is null)
         {
             if (File.Exists(source) && LooksLikeLecramV11(source))
-                throw new InvalidDataException($"This is Lecram's {Lecram11File}, a different neural-rendering add-on. Import it under Lecram's DLSS5 add-on instead.");
-            throw new InvalidDataException("Choose renodx-dlss.addon64 with a readable version resource. Extract archives first.");
+                throw new InvalidDataException(Loc.F("This_is_Lecram_s_a_different", Lecram11File));
+            throw new InvalidDataException(Loc.T("Choose_renodx_dlss_addon64_with_a"));
         }
         var original = FileUtil.OriginalFilename(source);
         if (!string.Equals(original, RenoDxFile, StringComparison.OrdinalIgnoreCase))
         {
-            var what = string.IsNullOrEmpty(original) ? "a file without an original filename" : original;
+            var what = string.IsNullOrEmpty(original) ? Loc.T("a_file_without_an_original_filename") : original;
             throw new InvalidDataException(
-                $"This file is {what}, not {RenoDxFile}. " +
+                Loc.F("This_file_is_not", what, RenoDxFile) +
                 (LegacyRenoDxFiles.Contains(original ?? "", StringComparer.OrdinalIgnoreCase)
-                    ? "That add-on has no neural rendering. "
+                    ? Loc.T("That_add_on_has_no_neural")
                     : original is not null && original.StartsWith("renodx-dlss5", StringComparison.OrdinalIgnoreCase)
-                        ? "That is Lecram's DLSS5 add-on: import it under Lecram's add-on instead. "
+                        ? Loc.T("That_is_Lecram_s_DLSS5_add")
                         : "") +
-                $"Choose ShortFuse's {RenoDxFile}.");
+                Loc.F("Choose_ShortFuse_s", RenoDxFile));
         }
         var version = FileUtil.Format(FileUtil.ReadVersion(source));
         var build = RetainAddon(AddonKind.RenoDx, source, RenoDxFile, version, null, RenoDxBuildLabel(File.ReadAllBytes(source), version), downloaded);
@@ -164,8 +164,8 @@ public sealed partial class ComponentStore
     {
         using var archive = ZipFile.OpenRead(zip);
         var entry = archive.Entries.FirstOrDefault(e => e.Name.Equals(RenoDxFile, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new InvalidDataException($"The download has no {RenoDxFile}.");
-        if (entry.Length is <= 0 or > MaxAddonBytes) throw new InvalidDataException($"{RenoDxFile} in the download has an unexpected size.");
+                    ?? throw new InvalidDataException(Loc.F("The_download_has_no", RenoDxFile));
+        if (entry.Length is <= 0 or > MaxAddonBytes) throw new InvalidDataException(Loc.F("in_the_download_has_an_unexpected", RenoDxFile));
         var dest = Path.Combine(dir, RenoDxFile);
         entry.ExtractToFile(dest, true);
         return dest;

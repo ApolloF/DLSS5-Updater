@@ -30,7 +30,7 @@ public sealed partial class IniOptionViewModel : ObservableObject
     }
 
     public static IniOptionViewModel Toggle(string label, string hint, string section, string key, string on, ObservableCollection<IniOverride> list) =>
-        new(label, hint, section, key, list, new OptionChoice("Off", null), new OptionChoice("On", on));
+        new(label, hint, section, key, list, new OptionChoice(Loc.T("Off"), null), new OptionChoice(Loc.T("On"), on));
 
     /// <summary>HelpTopics id behind the ⓘ button.</summary>
     public string? Topic { get; private set; }
@@ -103,7 +103,7 @@ public sealed partial class IniOptionViewModel : ObservableObject
         OnPropertyChanged(nameof(Choices));
         Refresh();
     }
-    public bool IsToggle => Choices.Length == 2 && Choices[0].Value is null && Choices[1].Label == "On";
+    public bool IsToggle => Choices.Length == 2 && Choices[0].Value is null && Choices[1].Label == Loc.T("On");
 
     /// <summary>Choices plus the current value when it isn't one of them (e.g. typed in Advanced).</summary>
     public IReadOnlyList<OptionChoice> DisplayChoices
@@ -124,7 +124,7 @@ public sealed partial class IniOptionViewModel : ObservableObject
         {
             var v = Entry?.Value;
             return Choices.FirstOrDefault(c => Same(c.Value, v))
-                   ?? (v is null ? Choices[0] : new OptionChoice($"{v} (custom)", v, "Set in the Advanced tab."));
+                   ?? (v is null ? Choices[0] : new OptionChoice(Loc.F("custom_2", v), v, Loc.T("Set_in_the_Advanced_tab")));
         }
         set
         {

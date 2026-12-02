@@ -123,9 +123,9 @@ public sealed partial class ComponentStore
     public LimiterBuild VerifiedLimiterBuild(LimiterBuild build)
     {
         var path = LimiterPathOf(build);
-        if (!File.Exists(path)) throw new FileNotFoundException($"{build.Label} is no longer in the library. Pick another build or import it again.", path);
+        if (!File.Exists(path)) throw new FileNotFoundException(Loc.F("is_no_longer_in_the_library", build.Label), path);
         if (!FileUtil.Sha256(path).Equals(build.Id, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"The stored file of {build.Label} changed. Remove the build in Settings and download or import it again.");
+            throw new InvalidDataException(Loc.F("The_stored_file_of_changed_Remove_2", build.Label));
         return build;
     }
 
@@ -141,11 +141,11 @@ public sealed partial class ComponentStore
     public async Task<LimiterBuild> EnsureLimiterBuildAsync(CatalogLimiter limiter, CatalogBinary file, CatalogDownloader downloader,
         IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        if (!file.IsInstallable) throw new InvalidOperationException($"{file.Name}: the catalog has no SHA-256 for it, so it isn't installed.");
+        if (!file.IsInstallable) throw new InvalidOperationException(Loc.F("the_catalog_has_no_SHA_256", file.Name));
         var sha = file.Sha256!.ToLowerInvariant();
         var spec = LimiterFiles.Find(file.Name);
         if (!ValidId(sha) || spec is null || spec.LimiterId != limiter.Id)
-            throw new InvalidDataException($"The catalog entry {file.Name} isn't a {limiter.Name} add-on file.");
+            throw new InvalidDataException(Loc.F("The_catalog_entry_isn_t_a_2", file.Name, limiter.Name));
 
         var dir = Path.Combine(LimiterRoot, limiter.Id, sha);
         var dest = Path.Combine(dir, file.Name);
@@ -156,7 +156,7 @@ public sealed partial class ComponentStore
         if (!result.Ok)
         {
             FileUtil.TryDeleteEmptyDir(dir);
-            throw new InvalidOperationException(result.Refusal ?? $"{file.Name} could not be downloaded.");
+            throw new InvalidOperationException(result.Refusal ?? Loc.F("could_not_be_downloaded_2", file.Name));
         }
 
         var build = new LimiterBuild(sha, limiter.Id, file.Name, spec.Arch, limiter.VersionOf(file), file.FirstSeen, file.Url, file.License ?? limiter.License, Imported: false, DateTime.UtcNow);
@@ -185,12 +185,12 @@ public sealed partial class ComponentStore
             {
                 if (source.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) found.AddRange(ExtractLimiters(source, work));
                 else if (LimiterFiles.Find(Path.GetFileName(source)) is { } spec) found.Add((spec, source));
-                else throw new InvalidDataException($"{Path.GetFileName(source)} isn't a limiter add-on. Expected {string.Join(" or ", LimiterFiles.All.Select(f => f.Name))}.");
+                else throw new InvalidDataException(Loc.F("isn_t_a_limiter_add_on", Path.GetFileName(source), string.Join(" or ", LimiterFiles.All.Select(f => f.Name))));
             }
-            else if (!Directory.Exists(source)) throw new FileNotFoundException("That file or folder does not exist.", source);
+            else if (!Directory.Exists(source)) throw new FileNotFoundException(Loc.T("That_file_or_folder_does_not"), source);
 
             if (found.Count == 0)
-                throw new InvalidDataException($"No limiter add-on found there. Expected {string.Join(" or ", LimiterFiles.All.Select(f => f.Name))}.");
+                throw new InvalidDataException(Loc.F("No_limiter_add_on_found_there", string.Join(" or ", LimiterFiles.All.Select(f => f.Name))));
             var builds = new List<LimiterBuild>();
             foreach (var (spec, path) in found.GroupBy(f => f.Spec.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.First()))
                 builds.Add(RetainLimiter(spec, path));
@@ -202,8 +202,8 @@ public sealed partial class ComponentStore
 
     private LimiterBuild RetainLimiter(LimiterFile spec, string path)
     {
-        var pe = PeReader.Read(path) ?? throw new InvalidDataException($"{spec.Name} is not a readable Windows add-on (DLL).");
-        if (pe.Bits != spec.Bits) throw new InvalidDataException($"{spec.Name} is a {pe.Bits}-bit file, but its name says {spec.Bits}-bit.");
+        var pe = PeReader.Read(path) ?? throw new InvalidDataException(Loc.F("is_not_a_readable_Windows_add", spec.Name));
+        if (pe.Bits != spec.Bits) throw new InvalidDataException(Loc.F("is_a_bit_file_but_its", spec.Name, pe.Bits, spec.Bits));
 
         var sha = FileUtil.Sha256(path);
         var dir = Path.Combine(LimiterRoot, spec.LimiterId, sha);
@@ -256,13 +256,13 @@ public sealed partial class ComponentStore
                 found.Add((spec, dest));
             }
         }
-        catch (InvalidDataException ex) { throw new InvalidDataException($"{Path.GetFileName(zipPath)} is not a readable zip ({ex.Message})."); }
+        catch (InvalidDataException ex) { throw new InvalidDataException(Loc.F("is_not_a_readable_zip", Path.GetFileName(zipPath), ex.Message)); }
         return found;
     }
 
     public void RemoveLimiter(string id)
     {
-        if (!ValidId(id)) throw new InvalidDataException("Invalid frame limiter build id.");
+        if (!ValidId(id)) throw new InvalidDataException(Loc.T("Invalid_frame_limiter_build_id"));
         foreach (var dir in Directory.Exists(LimiterRoot) ? Directory.EnumerateDirectories(LimiterRoot).ToList() : [])
         {
             var build = Path.Combine(dir, id);

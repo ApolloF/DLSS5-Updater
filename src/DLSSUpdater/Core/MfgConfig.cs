@@ -15,5 +15,5 @@ public static class MfgConfig
     public const string AddonIni = "MFGAdaUnlock.ini";
 
     public static string? Warning(string? tag) => FileUtil.ParseTag(tag) > FileUtil.ParseTag(TestedVersion)
-        ? $"MFG Unlock {tag} is newer than the tested {TestedVersion}; its settings may have changed." : null;
+        ? Loc.F("MFG_Unlock_is_newer_than_the", tag, TestedVersion) : null;
 }

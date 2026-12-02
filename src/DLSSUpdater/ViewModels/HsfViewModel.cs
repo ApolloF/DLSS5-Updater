@@ -21,28 +21,28 @@ public sealed partial class HsfViewModel(GameViewModel game, Services services) 
 
     public string StatusLine => (Installed, _build) switch
     {
-        ({ } i, _) => $"Installed HSF {i.Version ?? "?"}, {(i.Extras.GetValueOrDefault("bits") ?? "64")}-bit add-on" +
-                      (_build is { } b && b.Id != i.BuildId ? $" · {b.Label} is imported, press Reinstall to update" : ""),
-        (null, { } b) => $"Not installed · HSF {b.Label} imported",
+        ({ } i, _) => Loc.F("Installed_HSF_bit_add_on", i.Version ?? "?", (i.Extras.GetValueOrDefault("bits") ?? "64")) +
+                      (_build is { } b && b.Id != i.BuildId ? Loc.F("is_imported_press_Reinstall_to_update", b.Label) : ""),
+        (null, { } b) => Loc.F("Not_installed_HSF_imported", b.Label),
         _ => "",
     };
 
     public string BitsLine => game.Info.Effective.Is32Bit
-        ? "32-bit game: the app places hsf.addon32 and the HSF_streamline folder."
+        ? Loc.T("32_bit_game_the_app_places")
         : game.Info.Effective.Bits == 0
-            ? "Bitness unknown: the app places the 64-bit add-on only (hsf.addon64). Set the bitness under Detection if the game is 32-bit."
-            : "64-bit game: the app places hsf.addon64 and the HSF_streamline folder.";
+            ? Loc.T("Bitness_unknown_the_app_places_the")
+            : Loc.T("64_bit_game_the_app_places");
 
-    public string NeedsText => "Needs: " + string.Join("; ", HsfNeeds.For(HsfNeeds.NeedsFlowSource(game.Info.Effective.PrimaryApi, NativeDlss), services.Gpu)) + ". " + HsfNeeds.AntiCheat + ".";
+    public string NeedsText => Loc.T("Needs") + string.Join("; ", HsfNeeds.For(HsfNeeds.NeedsFlowSource(game.Info.Effective.PrimaryApi, NativeDlss), services.Gpu)) + ". " + HsfNeeds.AntiCheat + ".";
 
     private bool NativeDlss => Installer.HasNativeDlss(game.Info, game.Manifest, game.SelectedTarget?.Dir ?? game.Root);
 
-    public string? Blocked => game.Info.AntiCheat is { } ac ? $"{ac} anti-cheat: HSF is never used in online games with anti-cheat, so it isn't installed here." : null;
+    public string? Blocked => game.Info.AntiCheat is { } ac ? Loc.F("anti_cheat_HSF_is_never_used", ac) : null;
     public bool HasBlocked => Blocked is not null;
 
     public bool CanInstall => _build is not null && Blocked is null && game.SelectedTarget is not null;
     public bool CanRemove => Installed is not null && game.SelectedTarget is not null;
-    public string ActionText => Installed is null ? "Install" : "Reinstall";
+    public string ActionText => Installed is null ? Loc.T("Install") : Loc.T("Reinstall");
 
     public void Refresh()
     {
@@ -54,7 +54,7 @@ public sealed partial class HsfViewModel(GameViewModel game, Services services) 
     internal async Task InstallAsync(IProgress<TransferProgress>? progress, CancellationToken ct)
     {
         if (!CanInstall || game.SelectedTarget is not { } target || services.Hsf is not { } hsf)
-            throw new InvalidOperationException(Blocked ?? "No HSF release is imported.");
+            throw new InvalidOperationException(Blocked ?? Loc.T("No_HSF_release_is_imported"));
         var over = services.Settings.Games.GetValueOrDefault(game.Id);
         var reshade = new HdrReShade(game.ReShadeChoice?.Tag, over?.Proxy, GameConfig.EffectiveReShade(services.Settings, game.Id), ReShadeIniTemplate.Load());
         await hsf.InstallAsync(game.Info, target.Dir, reshade, progress, ct);

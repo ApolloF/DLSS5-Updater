@@ -8,19 +8,19 @@ public sealed record KeybindDef(string Label, bool ReShade, string Section, stri
 {
     public static readonly KeybindDef[] Opti =
     [
-        new("OptiScaler menu", false, "Menu", "ShortcutKey", 0x2D),
-        new("FPS overlay", false, "Menu", "FpsShortcutKey", 0x21),
-        new("FPS overlay type", false, "Menu", "FpsCycleShortcutKey", 0x22),
-        new("Frame generation on / off", false, "Menu", "FGShortcutKey", 0x23),
-        new("NR on / off", false, "DlssNr", "ToggleKey", 0),
+        new(Loc.T("OptiScaler_menu"), false, "Menu", "ShortcutKey", 0x2D),
+        new(Loc.T("FPS_overlay"), false, "Menu", "FpsShortcutKey", 0x21),
+        new(Loc.T("FPS_overlay_type"), false, "Menu", "FpsCycleShortcutKey", 0x22),
+        new(Loc.T("Frame_generation_on_off"), false, "Menu", "FGShortcutKey", 0x23),
+        new(Loc.T("NR_on_off"), false, "DlssNr", "ToggleKey", 0),
     ];
 
     public static readonly KeybindDef[] ReShadeKeys =
     [
-        new("ReShade overlay", true, "INPUT", "KeyOverlay", 0x24),
-        new("Effects on / off", true, "INPUT", "KeyEffects", 0),
-        new("Screenshot", true, "INPUT", "KeyScreenshot", 0x2C),
-        new("Reload effects", true, "INPUT", "KeyReload", 0),
+        new(Loc.T("ReShade_overlay"), true, "INPUT", "KeyOverlay", 0x24),
+        new(Loc.T("Effects_on_off"), true, "INPUT", "KeyEffects", 0),
+        new(Loc.T("Screenshot"), true, "INPUT", "KeyScreenshot", 0x2C),
+        new(Loc.T("Reload_effects"), true, "INPUT", "KeyReload", 0),
     ];
 }
 
@@ -41,9 +41,9 @@ public sealed partial class KeybindViewModel(KeybindDef def, ObservableCollectio
 
     public bool IsDefault => Current is null;
 
-    public string ButtonText => Capturing ? "Press a key…"
+    public string ButtonText => Capturing ? Loc.T("Press_a_key")
         : Current is { } k ? k.Display()
-        : Def.DefaultVk > 0 ? $"Default · {Hotkey.KeyName(Def.DefaultVk)}" : "Default";
+        : Def.DefaultVk > 0 ? Loc.F("Default_3", Hotkey.KeyName(Def.DefaultVk)) : Loc.T("Default");
 
     public void Set(Hotkey? key)
     {

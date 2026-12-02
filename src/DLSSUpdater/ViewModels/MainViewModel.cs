@@ -145,7 +145,7 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _search = "";
     [ObservableProperty] private string _filter = "All";
     [ObservableProperty] private string _lastLog = "";
-    [ObservableProperty] private string _status = "Ready";
+    [ObservableProperty] private string _status = Loc.T("Ready");
     [ObservableProperty] private double _progress;
     [ObservableProperty] private bool _progressIndeterminate;
     [ObservableProperty] private bool _progressVisible;
@@ -154,7 +154,7 @@ public sealed partial class MainViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(LogButtonName))]
     private bool _logOpen;
 
-    public string LogButtonName => LogOpen ? "Hide log" : "Show log";
+    public string LogButtonName => LogOpen ? Loc.T("Hide_log") : Loc.T("Show_log");
     [ObservableProperty] private bool _aboutOpen;
     [ObservableProperty] private string _streamlineVersion = "—";
     /// <summary>Guide entry to scroll to when the About page opens from an ⓘ button.</summary>
@@ -180,27 +180,27 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string AppVersion => "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
     public bool IsPrivateBuild => BuildFlags.LecramChannel;
-    public string PrivateBuildText => "Private build (Lecram channel on)";
+    public string PrivateBuildText => Loc.T("Private_build_Lecram_channel_on");
     public string LecramStripTip => BuildFlags.LecramChannel
-        ? "Lecram v11 update channel; builds are added to the library. Games keep their installed build."
-        : "Lecram's DLSS5 add-on, imported by you. Games keep their installed build.";
+        ? Loc.T("Lecram_v11_update_channel_builds_are")
+        : Loc.T("Lecram_s_DLSS5_add_on_imported");
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUpdates), nameof(UpdateAllName), nameof(StripSummary))]
     private int _updateCount;
 
     public bool HasUpdates => UpdateCount > 0;
 
-    public static string GamesText(int n) => n == 1 ? "1 game" : $"{n} games";
-    public static string UpdatesAvailableText(int n) => n == 1 ? "1 game has updates available" : $"{n} games have updates available";
-    public static string UpdateAllResultText(int updated, int failed) =>
-        failed == 0 ? $"Updated {GamesText(updated)}" : $"{GamesText(failed)} couldn't be updated. Details are in the log.";
+    public static string UpdatesAvailableText(int n) => n == 1 ? Loc.T("1_game_has_updates_available") : Loc.F("games_have_updates_available", n);
+    public static string UpdateAllResultText(int updated, int failed) => failed == 0
+        ? (updated == 1 ? Loc.T("Updated_1_game") : Loc.F("Updated_games", updated))
+        : (failed == 1 ? Loc.T("1_game_couldn_t_be_updated_Details") : Loc.F("games_couldn_t_be_updated_Details", failed));
 
     /// <summary>What a screen reader says for Update all, which otherwise shows the count in a coloured badge only.</summary>
     public string UpdateAllName => UpdateCount switch
     {
-        0 => "Update all",
-        1 => "Update all, 1 update",
-        _ => $"Update all, {UpdateCount} updates",
+        0 => Loc.T("Update_all"),
+        1 => Loc.T("Update_all_1_update"),
+        _ => Loc.F("Update_all_updates", UpdateCount),
     };
 
     [ObservableProperty]
@@ -214,8 +214,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _dlssVersion = "—";
     [ObservableProperty] private string _upliftVersion = "\u2014";
     [ObservableProperty] private string _mfgVersion = "—";
-    [ObservableProperty] private string _dlssNrText = "not downloaded yet";
-    [ObservableProperty] private string _reShadeText = "not imported";
+    [ObservableProperty] private string _dlssNrText = Loc.T("not_downloaded_yet");
+    [ObservableProperty] private string _reShadeText = Loc.T("not_imported");
     [ObservableProperty] private bool _dlssNrOk;
     [ObservableProperty] private bool _reShadeOk;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(StripSummary))] private bool _online = true;
@@ -282,9 +282,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     internal static string? EmptyListText(int total, int shown, bool scanning) =>
         shown > 0 ? null
-        : total > 0 ? "No games match the search or filter."
-        : scanning ? "Looking for games…"
-        : "No games found yet. Add a game or a library folder below.";
+        : total > 0 ? Loc.T("No_games_match_the_search_or")
+        : scanning ? Loc.T("Looking_for_games")
+        : Loc.T("No_games_found_yet_Add_a");
 
     private void RefreshGames()
     {
@@ -321,7 +321,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var lease = _startup;
         _startup = null;
-        await Run("Starting", async ct =>
+        await Run(Loc.T("Starting"), async ct =>
         {
             if (Demo.Active)
             {
@@ -376,14 +376,14 @@ public sealed partial class MainViewModel : ObservableObject
         S.ReShadeSha = rs;
 
         DlssNrOk = nr is not null;
-        DlssNrText = nr is null ? "not downloaded yet"
+        DlssNrText = nr is null ? Loc.T("not_downloaded_yet")
             : FileUtil.Format(FileUtil.ReadVersion(store.DlssNrPath)) +
               (ComponentStore.KnownDlssNr.TryGetValue(nr, out var variant) ? $" · {variant.Split(" · ")[0]}" : " · unverified");
         var auto = S.Settings.AutoDownloadReShade && !store.ReShadeImported;
         ReShadeOk = rs is not null || (auto && store.ReShade is not null);
         ReShadeText = rsPath is not null ? FileUtil.Format(FileUtil.ReadVersion(rsPath)) + (auto ? " · auto-download" : "")
             : auto && store.ReShade is { } r ? $"{r.Tag} · auto-download"
-            : auto ? "auto-download" : "not imported";
+            : auto ? "auto-download" : Loc.T("not_imported");
         // An imported ReShade doesn't follow releases, so there is nothing new to point at.
         ReShadeNews.Load(auto ? store.ReShade : null);
         // An import or a new download changes which cards are possible (the NR runtime, the add-ons in the library).
@@ -393,7 +393,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(LecramVersion));
     }
 
-    public string LecramVersion => S.Settings.LecramLastVersion ?? S.Store.LecramBuildFor(null)?.DetectedLabel ?? "not in library";
+    public string LecramVersion => S.Settings.LecramLastVersion ?? S.Store.LecramBuildFor(null)?.DetectedLabel ?? Loc.T("not_in_library");
 
     /// <summary>Lecram check on its own (Add-on library "Check now", even with automatic checks off), as a run like any other.</summary>
     internal Task CheckLecramNowAsync() => CheckLecramRun(force: true);
@@ -404,7 +404,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     private Task CheckLecramRun(bool force = false) => Demo.Active || !BuildFlags.LecramChannel
         ? Task.CompletedTask
-        : Run("Checking Lecram", async ct =>
+        : Run(Loc.T("Checking_Lecram"), async ct =>
         {
             await CheckLecramAsync(ct, force);
             await AutoCleanUpAsync();
@@ -423,18 +423,18 @@ public sealed partial class MainViewModel : ObservableObject
         if (offer is null || S.Catalog?.Document?.Sections is not { } sections)
         {
             Log.Info($"{name}: that build is no longer on offer from the catalog");
-            Status = $"{name} not downloaded. See the log.";
+            Status = Loc.F("not_downloaded_See_the_log", name);
             return false;
         }
         if (IsBusy)
         {
             Log.Info($"{name} {offer.Label}: not downloaded, another task is still running. Pick it again when that is done");
-            Status = $"{name} not downloaded: another task is running.";
+            Status = Loc.F("not_downloaded_another_task_is_running", name);
             return false;
         }
         string? id = null;
         var fetch = new CatalogDownloader(Gh);
-        await Run($"Downloading {name} {offer.Label}", async ct =>
+        await Run(Loc.F("Downloading", name, offer.Label), async ct =>
         {
             try { id = await S.Store.DownloadCatalogBuildAsync(kind, sections, offer.Sha256, fetch, TransferProgress(), BuildFlags.LecramCatalogOff, ct); }
             catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException)
@@ -442,7 +442,7 @@ public sealed partial class MainViewModel : ObservableObject
         });
         if (id is null)
         {
-            Status = $"{name} {offer.Label} not downloaded. See the log.";
+            Status = Loc.F("not_downloaded_See_the_log_2", name, offer.Label);
             return false;
         }
         select(id);
@@ -508,7 +508,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task CheckUpdates()
     {
-        await Run("Checking for updates", CheckUpdatesCore);
+        await Run(Loc.T("Checking_for_updates"), CheckUpdatesCore);
         await CheckLecramRun();
     }
 
@@ -546,11 +546,11 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private Task Rescan() => Run("Scanning games", ScanCore);
+    private Task Rescan() => Run(Loc.T("Scanning_games"), ScanCore);
 
     private async Task ScanCore(CancellationToken ct)
     {
-        var progress = new Progress<int>(p => Status = $"Scanning games  {p}%");
+        var progress = new Progress<int>(p => Status = Loc.F("Scanning_games_2", p));
         IsScanning = true;
         List<GameInfo> games;
         try { games = Demo.Active ? Demo.Games : await GameScanner.ScanAsync(S.Settings, progress, ct); }
@@ -642,7 +642,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
-    private Task UpdateAll() => Run("Updating", async ct =>
+    private Task UpdateAll() => Run(Loc.T("Updating"), async ct =>
     {
         var targets = UpdateTargets(Games);
         if (targets.Count == 0)
@@ -734,14 +734,14 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAddGames))]
     private async Task AddGameFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "Select a game folder" };
+        var dlg = new OpenFolderDialog { Title = Loc.T("Select_a_game_folder") };
         if (dlg.ShowDialog() != true) return;
         var path = FileUtil.Normalize(dlg.FolderName);
         if (!S.Settings.ManualGames.Contains(path, StringComparer.OrdinalIgnoreCase)) S.Settings.ManualGames.Add(path);
         S.Settings.HiddenGames.RemoveAll(h => h.Equals(GameInfo.MakeId(path), StringComparison.OrdinalIgnoreCase));
         S.Settings.Save();
 
-        await Run("Adding game", async _ =>
+        await Run(Loc.T("Adding_game"), async _ =>
         {
             var existing = Games.FirstOrDefault(g => g.Id == GameInfo.MakeId(path));
             if (existing is not null)
@@ -763,12 +763,12 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAddGames))]
     private async Task AddLibraryRoot()
     {
-        var dlg = new OpenFolderDialog { Title = "Select a folder that contains game folders" };
+        var dlg = new OpenFolderDialog { Title = Loc.T("Select_a_folder_that_contains_game") };
         if (dlg.ShowDialog() != true) return;
         var path = FileUtil.Normalize(dlg.FolderName);
         if (!S.Settings.LibraryRoots.Contains(path, StringComparer.OrdinalIgnoreCase)) S.Settings.LibraryRoots.Add(path);
         S.Settings.Save();
-        await Run("Scanning games", ScanCore);
+        await Run(Loc.T("Scanning_games"), ScanCore);
     }
 
     [RelayCommand]
@@ -858,7 +858,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool ConfirmCompat()
     {
         if (Compat is not { HasIssues: true } c) return true;
-        return Dialog.Confirm("OptiScaler config changed", c.Summary + "\n\nInstall anyway? Settings that still exist are applied normally.", "Install anyway");
+        return Dialog.Confirm(Loc.T("OptiScaler_config_changed"), c.Summary + Loc.T("Install_anyway_Settings_that_still_exist"), Loc.T("Install_anyway"));
     }
 
     [RelayCommand]
@@ -911,10 +911,10 @@ public sealed partial class MainViewModel : ObservableObject
         var lumaConfirmed = false;
         if (LumaConflict.ForRenoDx(g.Manifest) is { } clash && !LumaConflict.Confirmed(g.Manifest))
         {
-            if (!Dialog.Confirm("Luma is already here", clash, "Install anyway", danger: true)) return;
+            if (!Dialog.Confirm(Loc.T("Luma_is_already_here"), clash, Loc.T("Install_anyway"), danger: true)) return;
             lumaConfirmed = true;
         }
-        await Run($"Installing the HDR mod to {g.Name}", async ct =>
+        await Run(Loc.F("Installing_the_HDR_mod_to", g.Name), async ct =>
         {
             await g.Hdr.InstallAsync(TransferProgress(), ct, lumaConfirmed);
             // The install may have put ReShade into a game that had none.
@@ -928,7 +928,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g?.SelectedTarget is null || !g.Hdr.CanRemove) return;
-        await Run($"Removing the HDR mod from {g.Name}", async ct =>
+        await Run(Loc.F("Removing_the_HDR_mod_from", g.Name), async ct =>
         {
             await g.Hdr.RemoveAsync(ct);
             await RescanOne(g);
@@ -947,10 +947,10 @@ public sealed partial class MainViewModel : ObservableObject
         var confirmed = false;
         if (g.Luma.NeedsClashConfirm)
         {
-            if (!Dialog.Confirm("RenoDX HDR is already here", LumaConflict.Message, "Install anyway", danger: true)) return;
+            if (!Dialog.Confirm(Loc.T("RenoDX_HDR_is_already_here"), LumaConflict.Message, Loc.T("Install_anyway"), danger: true)) return;
             confirmed = true;
         }
-        await Run($"Installing the Luma mod to {g.Name}", async ct =>
+        await Run(Loc.F("Installing_the_Luma_mod_to", g.Name), async ct =>
         {
             await g.Luma.InstallAsync(TransferProgress(), ct, confirmed);
             await RescanOne(g);
@@ -963,7 +963,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g?.SelectedTarget is null || !g.Luma.CanRemove) return;
-        await Run($"Removing the Luma mod from {g.Name}", async ct =>
+        await Run(Loc.F("Removing_the_Luma_mod_from", g.Name), async ct =>
         {
             await g.Luma.RemoveAsync(ct);
             await RescanOne(g);
@@ -979,7 +979,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g?.SelectedTarget is null || !g.Hsf.CanInstall) return;
-        await Run($"Installing HSF to {g.Name}", async ct =>
+        await Run(Loc.F("Installing_HSF_to", g.Name), async ct =>
         {
             await g.Hsf.InstallAsync(TransferProgress(), ct);
             await RescanOne(g);
@@ -991,7 +991,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g?.SelectedTarget is null || !g.Hsf.CanRemove) return;
-        await Run($"Removing HSF from {g.Name}", async ct =>
+        await Run(Loc.F("Removing_HSF_from", g.Name), async ct =>
         {
             await g.Hsf.RemoveAsync(ct);
             await RescanOne(g);
@@ -1010,10 +1010,10 @@ public sealed partial class MainViewModel : ObservableObject
         var confirmed = false;
         if (g.FrameLimit.NeedsAntiCheatConfirm)
         {
-            if (!Dialog.Confirm($"{g.AntiCheat} detected", $"{g.FrameLimit.Note}\n\nOnly continue for offline / single-player use.", "Install anyway", danger: true)) return;
+            if (!Dialog.Confirm($"{g.AntiCheat} detected", Loc.F("Only_continue_for_offline_single_player", g.FrameLimit.Note), Loc.T("Install_anyway"), danger: true)) return;
             confirmed = true;
         }
-        await Run($"Setting the frame limit for {g.Name}", async ct =>
+        await Run(Loc.F("Setting_the_frame_limit_for", g.Name), async ct =>
         {
             await g.FrameLimit.ApplyAsync(TransferProgress(), ct, antiCheatConfirmed: confirmed);
             // An add-on may have put ReShade into a game that had none.
@@ -1034,10 +1034,10 @@ public sealed partial class MainViewModel : ObservableObject
         var confirmed = false;
         if (g.Dxvk.NeedsConfirm)
         {
-            if (!Dialog.Confirm(g.AntiCheat is { } ac ? $"{ac} detected" : "Before DXVK goes in", g.Dxvk.Warnings, "Install anyway", danger: true)) return;
+            if (!Dialog.Confirm(g.AntiCheat is { } ac ? $"{ac} detected" : Loc.T("Before_DXVK_goes_in"), g.Dxvk.Warnings, Loc.T("Install_anyway"), danger: true)) return;
             confirmed = true;
         }
-        await Run($"Installing DXVK in {g.Name}", async ct =>
+        await Run(Loc.F("Installing_DXVK_in", g.Name), async ct =>
         {
             await g.Dxvk.ApplyAsync(TransferProgress(), ct, confirmed: confirmed);
             // ReShade may have moved to its Vulkan layer.
@@ -1051,7 +1051,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g?.SelectedTarget is null || !g.Dxvk.CanRemove) return;
-        await Run($"Removing DXVK from {g.Name}", async ct =>
+        await Run(Loc.F("Removing_DXVK_from", g.Name), async ct =>
         {
             await g.Dxvk.RemoveAsync(ct);
             await RescanOne(g);
@@ -1063,7 +1063,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g?.SelectedTarget is null || !g.FrameLimit.CanRemove) return;
-        await Run($"Removing the frame limiter from {g.Name}", async ct =>
+        await Run(Loc.F("Removing_the_frame_limiter_from", g.Name), async ct =>
         {
             await g.FrameLimit.RemoveAsync(ct);
             await RescanOne(g);
@@ -1085,9 +1085,8 @@ public sealed partial class MainViewModel : ObservableObject
         if (g.HasAntiCheat && g.NeedsInjection(o) && !o.AntiCheatConfirmed)
         {
             var ok = Dialog.Confirm($"{g.AntiCheat} detected",
-                $"{g.Name} ships {g.AntiCheat}. Injecting OptiScaler, ReShade or add-ons into a game protected by anti-cheat can get your account banned, " +
-                "and online modes will usually refuse to start.\n\nOnly continue for offline / single-player use.",
-                "Install anyway", danger: true);
+                Loc.F("ships_Injecting_OptiScaler_ReShade_or_add", g.Name, g.AntiCheat),
+                Loc.T("Install_anyway"), danger: true);
             if (!ok) return;
             o = g.BuildOptions(dlssOnly, acConfirmed: true);
         }
@@ -1097,9 +1096,9 @@ public sealed partial class MainViewModel : ObservableObject
             var key = Installer.ConflictKey(conflicts);
             if (o.ConfirmedConflict != key)
             {
-                var ok = Dialog.Confirm("Check before installing",
-                    string.Join(Environment.NewLine + Environment.NewLine, conflicts) + Environment.NewLine + Environment.NewLine + "You can install them anyway, for example to compare. The warning stays on the game.",
-                    "Install anyway", danger: true);
+                var ok = Dialog.Confirm(Loc.T("Check_before_installing"),
+                    string.Join(Environment.NewLine + Environment.NewLine, conflicts) + Environment.NewLine + Environment.NewLine + Loc.T("You_can_install_them_anyway_for"),
+                    Loc.T("Install_anyway"), danger: true);
                 if (!ok) return;
                 o = g.BuildOptions(dlssOnly, acConfirmed: o.AntiCheatConfirmed, key);
             }
@@ -1109,12 +1108,12 @@ public sealed partial class MainViewModel : ObservableObject
 
         // ReShade replacing a dll that belongs to another mod: say so in one line first; the original is backed up either way.
         if (!dlssOnly && o.ReShade && g.ReShadeForeignWarning is { } foreign
-            && !Dialog.Confirm("Another mod's dll is in the way", foreign + "\n\nContinue?", "Install ReShade", danger: true)) return;
+            && !Dialog.Confirm(Loc.T("Another_mod_s_dll_is_in"), foreign + "\n\nContinue?", Loc.T("Install_ReShade"), danger: true)) return;
 
         if (!dlssOnly && o.Opti && g.SelectedTarget.Exe is null && !g.Info.Exes.Any())
             Log.Info($"{g.Name}: no game .exe found in the install location. OptiScaler only works next to the game's .exe; pick that folder under Install location.");
 
-        await Run(dlssOnly ? $"Updating DLSS for {g.Name}" : $"Installing to {g.Name}", async ct =>
+        await Run(dlssOnly ? Loc.F("Updating_DLSS_for", g.Name) : Loc.F("Installing_to", g.Name), async ct =>
         {
             await S.Installer.InstallAsync(g.Info, g.SelectedTarget.Dir, o, TransferProgress(), ct);
             await RescanOne(g);
@@ -1134,7 +1133,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (g?.SelectedTarget is null || !g.CanSwitchNr) return Task.CompletedTask;
         var id = undo ? g.Manifest?.PreviousDlssNrId : g.EffectiveNrId;
         if (undo && id is null) return Task.CompletedTask;
-        return Run($"Switching NR for {g.Name}", async ct =>
+        return Run(Loc.F("Switching_NR_for", g.Name), async ct =>
         {
             await S.Installer.SwitchDlssNrAsync(g.Info, g.SelectedTarget.Dir, id, ct);
             if (undo)
@@ -1151,9 +1150,9 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g?.SelectedTarget is null) return;
-        if (!Dialog.Confirm("Uninstall", $"Remove everything DLSS5 Updater installed in {g.Name} and restore the original files?", "Uninstall", danger: true))
+        if (!Dialog.Confirm(Loc.T("Uninstall"), Loc.F("Remove_everything_DLSS5_Updater_installed_in", g.Name), Loc.T("Uninstall"), danger: true))
             return;
-        await Run($"Uninstalling from {g.Name}", async ct =>
+        await Run(Loc.F("Uninstalling_from", g.Name), async ct =>
         {
             await S.Installer.UninstallAsync(g.Info, g.SelectedTarget.Dir, ct);
             if (g.DriverExe is { } exe)
@@ -1169,8 +1168,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g?.SelectedTarget is null) return Task.CompletedTask;
-        if (!Dialog.Confirm("Restore DLSS", "Puts the game's original DLSS files back. Mods stay installed.", "Restore")) return Task.CompletedTask;
-        return Run($"Restoring DLSS for {g.Name}", async ct =>
+        if (!Dialog.Confirm(Loc.T("Restore_DLSS"), Loc.T("Puts_the_game_s_original_DLSS"), Loc.T("Restore"))) return Task.CompletedTask;
+        return Run(Loc.F("Restoring_DLSS_for", g.Name), async ct =>
         {
             await S.Installer.RestoreDlssAsync(g.Info, g.SelectedTarget.Dir, ct);
             await RescanOne(g);
@@ -1231,22 +1230,21 @@ public sealed partial class MainViewModel : ObservableObject
                 : (null, null));
         if (plan is null)
         {
-            Dialog.Show("Cleanup skipped", "An install record can't be read, so nothing is deleted. The details are in the log.");
+            Dialog.Show(Loc.T("Cleanup_skipped"), Loc.T("An_install_record_can_t_be"));
             return;
         }
         if (plan.Count == 0)
         {
-            Dialog.Show("Nothing to clean up", "Every kept build is one of the newest, a default, chosen for a game or installed in one." +
-                (kept is null ? "" : $"{Environment.NewLine}{Environment.NewLine}Kept beyond the newest:{Environment.NewLine}{kept}"));
+            Dialog.Show(Loc.T("Nothing_to_clean_up"), Loc.T("Every_kept_build_is_one_of") +
+                (kept is null ? "" : Loc.F("Kept_beyond_the_newest", Environment.NewLine, kept)));
             return;
         }
         var list = string.Join(Environment.NewLine, plan.Take(12).Select(p => $"• {p.What} ({BuildCleanup.FormatBytes(p.Bytes)})"))
                    + (plan.Count > 12 ? $"{Environment.NewLine}… and {plan.Count - 12} more" : "");
-        if (!Dialog.Confirm("Clean up old builds",
-                $"Delete these for good and free {BuildCleanup.FormatBytes(plan.Sum(p => p.Bytes))}?{Environment.NewLine}{Environment.NewLine}{list}{Environment.NewLine}{Environment.NewLine}" +
-                "Defaults, builds chosen for a game and builds installed in one always stay." +
-                (kept is null ? "" : $"{Environment.NewLine}{Environment.NewLine}Kept beyond the newest:{Environment.NewLine}{kept}"), "Delete", danger: true)) return;
-        await Run("Cleaning up old builds", async _ =>
+        if (!Dialog.Confirm(Loc.T("Clean_up_old_builds_2"),
+                Loc.F("Delete_these_for_good_and_free", BuildCleanup.FormatBytes(plan.Sum(p => p.Bytes)), Environment.NewLine, list) +
+                (kept is null ? "" : Loc.F("Kept_beyond_the_newest", Environment.NewLine, kept)), Loc.T("Delete"), danger: true)) return;
+        await Run(Loc.T("Cleaning_up_old_builds"), async _ =>
         {
             // Something may have changed while the question was open: only what both plans name goes.
             var confirmed = plan.Select(p => p.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -1262,7 +1260,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>After an import outside a run: the automatic cleanup, when it is on, as a run of its own.</summary>
     internal Task AutoCleanUpAfterImportAsync() =>
-        S.Settings.AutoCleanBuilds && !IsBusy ? Run("Deleting old builds", _ => AutoCleanUpAsync()) : Task.CompletedTask;
+        S.Settings.AutoCleanBuilds && !IsBusy ? Run(Loc.T("Deleting_old_builds"), _ => AutoCleanUpAsync()) : Task.CompletedTask;
 
     /// <summary>
     /// Inside a run, after downloads or imports: deletes old downloads when automatic cleanup is on. Imported builds and
@@ -1301,13 +1299,13 @@ public sealed partial class MainViewModel : ObservableObject
     private void SaveGamePreset()
     {
         if (SelectedGame is not { } g) return;
-        if (Dialog.Prompt("Save as preset",
-                $"Saves {g.Name}'s settings, with the changes made for this game, under a name. The preset becomes the game's base and its own changes are cleared.",
-                g.PresetChoice?.Name ?? "My preset", "Only for this game (untick to let every game use it)", true) is not { } answer) return;
+        if (Dialog.Prompt(Loc.T("Save_as_preset_2"),
+                Loc.F("Saves_s_settings_with_the_changes", g.Name),
+                g.PresetChoice?.Name ?? "My preset", Loc.T("Only_for_this_game_untick_to"), true) is not { } answer) return;
         var (name, gameOnly) = answer;
         if (GameConfig.SavePreset(S.Settings, g.Id, name, gameOnly) is { } error)
         {
-            Dialog.Show("Save as preset", error);
+            Dialog.Show(Loc.T("Save_as_preset_2"), error);
             return;
         }
         S.Settings.Save();
@@ -1319,7 +1317,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void DeleteGamePreset()
     {
         if (SelectedGame is not { PresetChoice: { GameOnly: true, Name: { } name } } g) return;
-        if (!Dialog.Confirm("Delete preset", $"Delete '{name}'? {g.Name} falls back to the current settings.", "Delete", danger: true)) return;
+        if (!Dialog.Confirm(Loc.T("Delete_preset"), Loc.F("Delete_falls_back_to_the_current", name, g.Name), Loc.T("Delete"), danger: true)) return;
         GameConfig.DeleteLocalPreset(S.Settings, g.Id, name);
         S.Settings.Save();
         RefreshPresets();
@@ -1331,7 +1329,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (SelectedGame is not { PresetChoice: { GameOnly: true, Name: { } name } } g) return;
         if (GameConfig.MakeGlobal(S.Settings, g.Id, name) is { } error)
         {
-            Dialog.Show("Make global", error);
+            Dialog.Show(Loc.T("Make_global"), error);
             return;
         }
         S.Settings.Save();
@@ -1343,7 +1341,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void ResetGameConfig()
     {
         if (SelectedGame is not { } g) return;
-        if (!Dialog.Confirm("Reset game config", $"Remove every change made for {g.Name}? It follows its base again.", "Reset", danger: true)) return;
+        if (!Dialog.Confirm(Loc.T("Reset_game_config"), Loc.F("Remove_every_change_made_for_It", g.Name), Loc.T("Reset"), danger: true)) return;
         GameConfig.ResetLayer(S.Settings.For(g.Id));
         S.Settings.Save();
         g.RefreshConfig();
@@ -1361,7 +1359,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g is null) return;
-        var dlg = new OpenFolderDialog { Title = "Folder containing the game executable", InitialDirectory = g.Root };
+        var dlg = new OpenFolderDialog { Title = Loc.T("Folder_containing_the_game_executable"), InitialDirectory = g.Root };
         if (dlg.ShowDialog() == true) g.AddCustomTarget(FileUtil.Normalize(dlg.FolderName));
     }
 
@@ -1370,7 +1368,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var g = SelectedGame;
         if (g is null) return;
-        if (g.IsInstalled && !Dialog.Confirm("Remove from list", $"{g.Name} still has DLSS5 Updater files installed. Remove it from the list anyway?", "Remove"))
+        if (g.IsInstalled && !Dialog.Confirm(Loc.T("Remove_from_list"), Loc.F("still_has_DLSS5_Updater_files_installed", g.Name), Loc.T("Remove")))
             return;
         // A hidden game can come back, so the cleanup keeps what it has installed; a removed one is gone from the app.
         if (S.Settings.ManualGames.RemoveAll(p => GameInfo.MakeId(p) == g.Id) == 0)
@@ -1424,22 +1422,22 @@ public sealed partial class MainViewModel : ObservableObject
             await work(lease.Token);
             // An install may have downloaded ReShade for the first time.
             if (S.Store.ReShade is not null && !S.Store.ReShadeImported) await RefreshLocalComponentsAsync();
-            Status = "Ready";
+            Status = Loc.T("Ready");
         }
         catch (OperationCanceledException)
         {
-            Status = "Cancelled";
+            Status = Loc.T("Cancelled");
             Log.Info("Cancelled");
         }
         catch (NeedsAdminException ex)
         {
-            Status = "Needs administrator rights";
+            Status = Loc.T("Needs_administrator_rights");
             Log.Error(ex.Message);
-            if (Dialog.Confirm("Administrator rights needed", ex.Message, "Restart as admin")) App.RestartElevated();
+            if (Dialog.Confirm(Loc.T("Administrator_rights_needed"), ex.Message, Loc.T("Restart_as_admin"))) App.RestartElevated();
         }
         catch (Exception ex)
         {
-            Status = "Failed. See the log.";
+            Status = Loc.T("Failed_See_the_log");
             Log.Error(label, ex);
             Dialog.Show($"{label} didn't finish", UserErrors.Message(ex));
         }

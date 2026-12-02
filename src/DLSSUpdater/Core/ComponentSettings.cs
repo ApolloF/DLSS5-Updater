@@ -168,7 +168,7 @@ public sealed partial class AppSettings
     public void SetDefaultBuild(string id, string? build)
     {
         if (ComponentRegistry.Find(id)?.Legacy == true)
-            throw new InvalidOperationException($"{id} keeps its default in its own setting.");
+            throw new InvalidOperationException(Loc.F("keeps_its_default_in_its_own", id));
         Components = ComponentPicks.SetBuild(Components, id, build);
     }
 

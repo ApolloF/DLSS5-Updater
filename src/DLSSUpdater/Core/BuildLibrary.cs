@@ -83,8 +83,8 @@ public sealed record LibraryKeepNote(IReadOnlyList<KeptBuild> Kept)
             var parts = new List<string>();
             if (Kept.Count > 0)
             {
-                var reasons = Kept.SelectMany(k => k.Reasons.Select(r => r == "default" ? $"default ({k.Build.Version})" : r)).Distinct().ToList();
-                var more = reasons.Count > ShownReasons ? $" and {reasons.Count - ShownReasons} more" : "";
+                var reasons = Kept.SelectMany(k => k.Reasons.Select(r => r == "default" ? Loc.F("default_7", k.Build.Version) : r)).Distinct().ToList();
+                var more = reasons.Count > ShownReasons ? Loc.F("and_more", reasons.Count - ShownReasons) : "";
                 parts.Add($"{Kept.Count} kept: {string.Join(", ", reasons.Take(ShownReasons))}{more}");
             }
             return parts.Count == 0 ? null : string.Join("  ·  ", parts);
@@ -125,7 +125,7 @@ public static class BuildCleanup
 
     /// <summary>The status when a cleanup would delete nothing; says so when protected builds are why libraries hold more than the keep count.</summary>
     public static string NothingToCleanText(IEnumerable<LibraryKeepNote> notes) =>
-        notes.Any(n => n.Kept.Count > 0) ? "Nothing to clean up: the rest are defaults or used by games." : "Nothing to clean up.";
+        notes.Any(n => n.Kept.Count > 0) ? Loc.T("Nothing_to_clean_up_the_rest") : Loc.T("Nothing_to_clean_up_2");
 
     /// <summary>Bytes of every file under <paramref name="path"/>; links are not followed, unreadable parts count as zero.</summary>
     public static long SizeOf(string path)
@@ -312,21 +312,22 @@ public sealed partial class ComponentStore
         {
             if (!string.IsNullOrEmpty(id) && !found.Any(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase) && f.Reason == reason)) found.Add((id, reason));
         }
-        const string Default = "default", SwitchBack = "NR runtime to switch back to";
-        string PickedFor(string gameId) => "picked for " + GameName(gameNames, gameId, gameId);
-        string InstalledIn(InstallManifest m) => "installed in " + (m.Dir is null ? "a game" : GameName(gameNames, m.Dir, GameFolder(m)));
+        const string Default = "default";
+        var switchBack = Loc.T("NR_runtime_to_switch_back_to");
+        string PickedFor(string gameId) => Loc.T("picked_for") + GameName(gameNames, gameId, gameId);
+        string InstalledIn(InstallManifest m) => Loc.T("installed_in_2") + (m.Dir is null ? Loc.T("a_game") : GameName(gameNames, m.Dir, GameFolder(m)));
         var installed = manifests.ToList();
         switch (kind)
         {
             case LibraryKind.OptiScaler:
                 Add(s.OptiTag, Default);
-                Add(Opti?.Tag, "latest release");
+                Add(Opti?.Tag, Loc.T("latest_release"));
                 foreach (var (id, g) in s.Games) Add(g.OptiTag, PickedFor(id));
                 foreach (var m in installed) Add(m.OptiTag, InstalledIn(m));
                 break;
             case LibraryKind.Uplift:
                 Add(s.UpliftTag, Default);
-                Add(Uplift?.Tag, "latest release");
+                Add(Uplift?.Tag, Loc.T("latest_release"));
                 foreach (var (id, g) in s.Games) Add(g.UpliftTag, PickedFor(id));
                 foreach (var m in installed) Add(m.UpliftTag, InstalledIn(m));
                 break;
@@ -344,7 +345,7 @@ public sealed partial class ComponentStore
                     // Records from before the library only carry the tag.
                     foreach (var b in AddonBuilds(addon).Where(b => b.Matches(id, tag))) Add(b.Id, InstalledIn(m));
                 }
-                if (addon == AddonKind.Lecram) Add(s.LecramLastBuildId, "last downloaded Lecram build");
+                if (addon == AddonKind.Lecram) Add(s.LecramLastBuildId, Loc.T("last_downloaded_Lecram_build"));
                 break;
             case LibraryKind.ReShade:
                 if (!ReShadePick.IsChannel(s.ReShadeId)) Add(s.ReShadeId, Default);
@@ -358,12 +359,12 @@ public sealed partial class ComponentStore
             case LibraryKind.DlssNr:
                 Add(s.DlssNrId, Default);
                 Add(Path.GetFileName(Path.GetDirectoryName(DlssNrPath)), Default);
-                Add(s.PreviousDlssNrId, SwitchBack);
+                Add(s.PreviousDlssNrId, switchBack);
                 foreach (var (id, g) in s.Games) Add(g.DlssNrId, PickedFor(id));
                 foreach (var m in installed)
                 {
                     Add(m.DlssNrId, InstalledIn(m));
-                    Add(m.PreviousDlssNrId, SwitchBack);
+                    Add(m.PreviousDlssNrId, switchBack);
                 }
                 break;
         }
@@ -446,7 +447,7 @@ public sealed partial class ComponentStore
         LibraryKind.RenoDx => "ShortFuse RenoDX DLSS",
         LibraryKind.DlssNr => "NR runtime",
         LibraryKind.ReShade => "ReShade",
-        LibraryKind.FrameLimiter => "Frame limiters",
+        LibraryKind.FrameLimiter => Loc.T("Frame_limiters"),
         _ => ComponentRegistry.OfLibrary(kind).FirstOrDefault()?.Name ?? kind.ToString(),
     };
 
@@ -461,11 +462,11 @@ public sealed partial class ComponentStore
         var installed = manifests.ToList();
         if (Directory.Exists(AppPaths.Cache))
             foreach (var dir in Directory.EnumerateDirectories(AppPaths.Cache, "lecram-download-*"))
-                items.Add(new CleanupItem("Unfinished Lecram download", dir, BuildCleanup.SizeOf(dir)));
+                items.Add(new CleanupItem(Loc.T("Unfinished_Lecram_download"), dir, BuildCleanup.SizeOf(dir)));
         var walk = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
         foreach (var root in new[] { AppPaths.Components, AppPaths.Cache }.Where(Directory.Exists))
             foreach (var dir in Directory.EnumerateDirectories(root, "*" + DeletingSuffix, walk))
-                items.Add(new CleanupItem($"Rest of a deleted build {Path.GetFileName(dir)}", dir, BuildCleanup.SizeOf(dir)));
+                items.Add(new CleanupItem(Loc.F("Rest_of_a_deleted_build", Path.GetFileName(dir)), dir, BuildCleanup.SizeOf(dir)));
 
         foreach (var c in Enum.GetValues<Component>())
         {
@@ -475,14 +476,14 @@ public sealed partial class ComponentStore
             foreach (var root in roots.Where(Directory.Exists))
                 foreach (var dir in Directory.EnumerateDirectories(root))
                     if (!File.Exists(Path.Combine(dir, CompleteMarker)) && !dir.EndsWith(DeletingSuffix, StringComparison.OrdinalIgnoreCase))
-                        items.Add(new CleanupItem($"Unfinished {c} download {Path.GetFileName(dir)}", dir, BuildCleanup.SizeOf(dir)));
+                        items.Add(new CleanupItem(Loc.F("Unfinished_download", c, Path.GetFileName(dir)), dir, BuildCleanup.SizeOf(dir)));
             if (library)
             {
                 // A complete build the migration couldn't move: once the library holds the same build, the copy is spare.
                 if (Directory.Exists(LegacyDir(c)))
                     foreach (var dir in Directory.EnumerateDirectories(LegacyDir(c)))
                         if (File.Exists(Path.Combine(dir, CompleteMarker)) && File.Exists(Path.Combine(ComponentDir(c), Path.GetFileName(dir), CompleteMarker)))
-                            items.Add(new CleanupItem($"Leftover {c} download {Path.GetFileName(dir)}", dir, BuildCleanup.SizeOf(dir)));
+                            items.Add(new CleanupItem(Loc.F("Leftover_download", c, Path.GetFileName(dir)), dir, BuildCleanup.SizeOf(dir)));
                 continue;
             }
 
@@ -514,7 +515,7 @@ public sealed partial class ComponentStore
                 var name = Path.GetFileName(dir);
                 if (!File.Exists(Path.Combine(dir, CompleteMarker)) || keep.Contains(name) || name.EndsWith(DeletingSuffix, StringComparison.OrdinalIgnoreCase)) continue;
                 if (c == Component.Dlss && name.Contains("-local-", StringComparison.OrdinalIgnoreCase)) continue;
-                items.Add(new CleanupItem($"Old {c} download {name}", dir, BuildCleanup.SizeOf(dir)));
+                items.Add(new CleanupItem(Loc.F("Old_download", c, name), dir, BuildCleanup.SizeOf(dir)));
             }
         }
         return items;

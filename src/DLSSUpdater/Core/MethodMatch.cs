@@ -123,8 +123,8 @@ public static class MethodMatch
     public static string TurnsOnText(MethodOption m, InstallMode mode, Func<string, string>? nameOf = null)
     {
         if (!m.Selectable) return "";
-        var text = "Turns on: " + Names(ComponentTable.WithFollowers(m.Components, m.Mode ?? mode), nameOf);
-        return m.Mode == InstallMode.ReShadeOnly ? $"{text}. Turns off: {(nameOf ?? ComponentTable.NameOf)(ComponentRegistry.OptiScaler)}" : text;
+        var text = Loc.T("Turns_on") + Names(ComponentTable.WithFollowers(m.Components, m.Mode ?? mode), nameOf);
+        return m.Mode == InstallMode.ReShadeOnly ? Loc.F("Turns_off", text, (nameOf ?? ComponentTable.NameOf)(ComponentRegistry.OptiScaler)) : text;
     }
 
     /// <summary>The components on in the table (shown rows only, table order) that neither <paramref name="picked"/> nor an add-on brings.</summary>

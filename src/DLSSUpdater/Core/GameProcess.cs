@@ -38,7 +38,7 @@ public static partial class GameProcess
     {
         if (ExeDirFromLogs(targetDir) is not { } exeDir || exeDir.Equals(FileUtil.Normalize(targetDir), StringComparison.OrdinalIgnoreCase)) return null;
         var shown = gameRoot is not null && FileUtil.IsUnder(exeDir, gameRoot) ? Path.GetRelativePath(gameRoot, exeDir) : exeDir;
-        return $"This game runs from {shown}, not from this folder. OptiScaler loads ReShade (and the add-ons in it, such as MFG Unlock) and its own frame generation plugins from the exe's folder, so here they don't load. Pick the install folder {shown} for OptiScaler, or use ReShade + add-ons mode here.";
+        return Loc.F("This_game_runs_from_not_from", shown);
     }
 
     private static IEnumerable<string> ReadHead(string path, int lines)

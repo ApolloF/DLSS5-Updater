@@ -57,25 +57,25 @@ public sealed partial class ExtrasItemViewModel : ObservableObject
     }
 
     internal static string AddonDetail(CatalogAddon a) =>
-        string.Join(" · ", new[] { a.Imported ? "imported by you" : a.Author, a.License ?? (a.Imported ? null : "no licence listed"), SourceText(a.IsMirrored, a.Imported, a.Files.Count > 0) }.Where(s => !string.IsNullOrEmpty(s)));
+        string.Join(" · ", new[] { a.Imported ? Loc.T("imported_by_you") : a.Author, a.License ?? (a.Imported ? null : Loc.T("no_licence_listed")), SourceText(a.IsMirrored, a.Imported, a.Files.Count > 0) }.Where(s => !string.IsNullOrEmpty(s)));
 
     internal static string PackDetail(CatalogShaderPack p) =>
         string.Join(" · ", new[]
         {
-            p.Imported ? "imported by you" : CategoryLabel(p.Category), p.License ?? (p.Imported ? null : "no licence listed"), SourceText(p.IsMirrored, p.Imported, p.File is not null),
-            p.Layout is { Effects.Count: > 0 } l ? $"{l.Effects.Count} effects" : null,
+            p.Imported ? Loc.T("imported_by_you") : CategoryLabel(p.Category), p.License ?? (p.Imported ? null : Loc.T("no_licence_listed")), SourceText(p.IsMirrored, p.Imported, p.File is not null),
+            p.Layout is { Effects.Count: > 0 } l ? Loc.F("effects", l.Effects.Count) : null,
         }.Where(s => !string.IsNullOrEmpty(s)));
 
     private static string? SourceText(bool mirrored, bool imported, bool hasFile) =>
-        imported ? null : !hasFile ? null : mirrored ? "mirrored copy" : "pinned to the author's file";
+        imported ? null : !hasFile ? null : mirrored ? Loc.T("mirrored_copy") : Loc.T("pinned_to_the_author_s_file");
 
     public static string CategoryLabel(string category) => category switch
     {
         "hdr" => "HDR",
-        "general" => "General",
-        "color" => "Color",
-        "depth-3d" => "Depth & 3D",
-        "cinematic" => "Cinematic",
+        "general" => Loc.T("General"),
+        "color" => Loc.T("Color"),
+        "depth-3d" => Loc.T("Depth_3D"),
+        "cinematic" => Loc.T("Cinematic"),
         _ => category,
     };
 

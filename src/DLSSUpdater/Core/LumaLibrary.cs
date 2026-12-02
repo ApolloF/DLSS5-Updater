@@ -125,9 +125,9 @@ public sealed partial class ComponentStore
     public LumaBuild VerifiedLumaBuild(LumaBuild build)
     {
         var path = LumaPathOf(build);
-        if (!File.Exists(path)) throw new FileNotFoundException($"The pinned Luma build {build.Label} is no longer in the library. Pick another build or the default.", path);
+        if (!File.Exists(path)) throw new FileNotFoundException(Loc.F("The_pinned_Luma_build_is_no", build.Label), path);
         if (!FileUtil.Sha256(path).Equals(build.Id, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"The stored file of {build.Label} changed. Remove the build in Settings and let the app download it again.");
+            throw new InvalidDataException(Loc.F("The_stored_file_of_changed_Remove", build.Label));
         return build;
     }
 
@@ -142,9 +142,9 @@ public sealed partial class ComponentStore
     public async Task<LumaBuild> EnsureLumaBuildAsync(CatalogBinary file, string packageId, string release, CatalogDownloader downloader,
         IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        if (!file.IsInstallable) throw new InvalidOperationException($"{file.Name}: the catalog has no SHA-256 for it, so it isn't installed.");
+        if (!file.IsInstallable) throw new InvalidOperationException(Loc.F("the_catalog_has_no_SHA_256", file.Name));
         var sha = file.Sha256!.ToLowerInvariant();
-        if (!ValidId(sha) || !ValidLumaFile(file.Name)) throw new InvalidDataException($"The catalog entry {file.Name} isn't a Luma zip.");
+        if (!ValidId(sha) || !ValidLumaFile(file.Name)) throw new InvalidDataException(Loc.F("The_catalog_entry_isn_t_a", file.Name));
 
         var dir = Path.Combine(LumaRoot, sha);
         var dest = Path.Combine(dir, file.Name);
@@ -155,7 +155,7 @@ public sealed partial class ComponentStore
         if (!result.Ok)
         {
             FileUtil.TryDeleteEmptyDir(dir);
-            throw new InvalidOperationException(result.Refusal ?? $"{file.Name} could not be downloaded.");
+            throw new InvalidOperationException(result.Refusal ?? Loc.F("could_not_be_downloaded_2", file.Name));
         }
 
         var build = new LumaBuild(sha, packageId, file.Name, file.Arch, release, file.FirstSeen, file.Url, false, DateTime.UtcNow);
@@ -173,18 +173,18 @@ public sealed partial class ComponentStore
     public LumaBuild ImportLumaBuild(string path)
     {
         var name = Path.GetFileName(path);
-        if (!ValidLumaFile(name)) throw new InvalidDataException($"{name} isn't a zip file.");
+        if (!ValidLumaFile(name)) throw new InvalidDataException(Loc.F("isn_t_a_zip_file", name));
         var info = new FileInfo(path);
-        if (!info.Exists) throw new FileNotFoundException("The zip wasn't found.", path);
-        if (info.Length is 0 or > 1L << 30) throw new InvalidDataException($"{name} has an unexpected size.");
+        if (!info.Exists) throw new FileNotFoundException(Loc.T("The_zip_wasn_t_found"), path);
+        if (info.Length is 0 or > 1L << 30) throw new InvalidDataException(Loc.F("has_an_unexpected_size", name));
         string? addon;
         try
         {
             using var zip = ZipFile.OpenRead(path);
             addon = zip.Entries.Select(e => e.FullName).FirstOrDefault(LumaFiles.IsAddon);
         }
-        catch (InvalidDataException) { throw new InvalidDataException($"{name} isn't a readable zip file."); }
-        if (addon is null) throw new InvalidDataException($"{name} has no ReShade add-on (.addon64 or .addon32) in it, so it isn't a Luma zip.");
+        catch (InvalidDataException) { throw new InvalidDataException(Loc.F("isn_t_a_readable_zip_file", name)); }
+        if (addon is null) throw new InvalidDataException(Loc.F("has_no_ReShade_add_on_addon64", name));
 
         var sha = FileUtil.Sha256(path).ToLowerInvariant();
         if (LumaBuildFor(sha) is { } have && File.Exists(LumaPathOf(have))) return have;
@@ -203,7 +203,7 @@ public sealed partial class ComponentStore
 
     public void RemoveLuma(string id)
     {
-        if (!ValidId(id)) throw new InvalidDataException("Invalid Luma build id.");
+        if (!ValidId(id)) throw new InvalidDataException(Loc.T("Invalid_Luma_build_id"));
         var dir = Path.Combine(LumaRoot, id);
         if (Directory.Exists(dir)) FileUtil.DeleteDirectory(dir);
         ForgetLuma();

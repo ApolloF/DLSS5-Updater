@@ -24,11 +24,11 @@ public static class LimitMethods
 
     public static string Label(LimitMethod m) => m switch
     {
-        LimitMethod.Driver => "NVIDIA driver limiter",
+        LimitMethod.Driver => Loc.T("NVIDIA_driver_limiter"),
         LimitMethod.ReLimiter => "ReLimiter",
         LimitMethod.DisplayCommander => "Display Commander",
-        LimitMethod.Unreal => "Unreal Engine (t.MaxFPS)",
-        _ => "No limiter",
+        LimitMethod.Unreal => Loc.T("Unreal_Engine_t_MaxFPS"),
+        _ => Loc.T("No_limiter"),
     };
 
     public static bool IsAddon(LimitMethod m) => m is LimitMethod.ReLimiter or LimitMethod.DisplayCommander;
@@ -78,20 +78,20 @@ public static class FrameLimitRules
                 return LimitAvailability.Yes(method);
             case LimitMethod.Driver:
                 // Works for every API and in games with anti-cheat: nothing is placed in the game.
-                return env.NvidiaGpu ? LimitAvailability.Yes(method) : LimitAvailability.No(method, "Needs an NVIDIA graphics card and driver.");
+                return env.NvidiaGpu ? LimitAvailability.Yes(method) : LimitAvailability.No(method, Loc.T("Needs_an_NVIDIA_graphics_card_and"));
             case LimitMethod.Unreal:
-                if (!game.Effective.IsUnreal) return LimitAvailability.No(method, "Only for Unreal Engine games.");
+                if (!game.Effective.IsUnreal) return LimitAvailability.No(method, Loc.T("Only_for_Unreal_Engine_games"));
                 // An Engine.ini setting is no injection; it stays allowed with anti-cheat.
-                return env.EngineIniKnown ? LimitAvailability.Yes(method) : LimitAvailability.No(method, "The game's Engine.ini location couldn't be worked out (Unreal project not found).");
+                return env.EngineIniKnown ? LimitAvailability.Yes(method) : LimitAvailability.No(method, Loc.T("The_game_s_Engine_ini_location_2"));
             default:
                 var name = LimitMethods.Label(method);
                 if (!env.Addons.TryGetValue(method, out var have)) have = (false, false);
                 var ok = game.Effective.Is32Bit ? have.Has32 : have.Has64;
                 if (!ok)
-                    return LimitAvailability.No(method, game.Effective.Is32Bit ? $"{name} has no 32-bit build, and this game is 32-bit."
-                        : $"{name} isn't in the library yet and the catalog can't be reached. Import it in Settings or try again online.");
+                    return LimitAvailability.No(method, game.Effective.Is32Bit ? Loc.F("has_no_32_bit_build_and_2", name)
+                        : Loc.F("isn_t_in_the_library_yet", name));
                 return game.AntiCheat is { } ac
-                    ? LimitAvailability.Warn(method, $"{game.Name} has {ac} anti-cheat: an injected add-on can get an account banned and online modes may refuse to start. The driver limiter places nothing and is the safe choice.")
+                    ? LimitAvailability.Warn(method, Loc.F("has_anti_cheat_an_injected_add", game.Name, ac))
                     : LimitAvailability.Yes(method);
         }
     }
@@ -119,7 +119,7 @@ public static class FrameLimitRules
         var availability = Availability(chosen.Value, game, env);
         return availability.Available
             ? new FrameLimitSetting(chosen.Value, fps, gameChoice is not null, auto, availability.Warning.Length > 0 ? availability.Warning : null)
-            : new FrameLimitSetting(auto, fps, Manual: false, auto, $"{LimitMethods.Label(chosen.Value)} can't be used here: {availability.Reason}");
+            : new FrameLimitSetting(auto, fps, Manual: false, auto, Loc.F("can_t_be_used_here", LimitMethods.Label(chosen.Value), availability.Reason));
     }
 }
 
@@ -171,15 +171,15 @@ public static class FrameLimitHint
     /// <summary>Frame generation signals in the game files: NVIDIA's (DLSS-G), AMD's and Intel's runtimes. Null when none.</summary>
     public static string? FrameGenerationSource(GameInfo game)
     {
-        if (game.Features.HasFlag(GameFeatures.FG)) return "DLSS frame generation";
-        if (game.Effective.Upscalers.HasFlag(UpscalerSignals.FsrFrameGen)) return "FSR frame generation";
-        if (game.Effective.Upscalers.HasFlag(UpscalerSignals.XeSSFrameGen)) return "XeSS frame generation";
+        if (game.Features.HasFlag(GameFeatures.FG)) return Loc.T("DLSS_frame_generation");
+        if (game.Effective.Upscalers.HasFlag(UpscalerSignals.FsrFrameGen)) return Loc.T("FSR_frame_generation");
+        if (game.Effective.Upscalers.HasFlag(UpscalerSignals.XeSSFrameGen)) return Loc.T("XeSS_frame_generation");
         return null;
     }
 
     public static string? Text(GameInfo game, int refreshHz, int fgFactor = 2)
     {
         if (FrameGenerationSource(game) is not { } source || Recommend(refreshHz, fgFactor) is not { } cap) return null;
-        return $"This game ships {source}. With {fgFactor}x, a cap of {cap} FPS suits your {refreshHz} Hz display (refresh rate ÷ {fgFactor}); with a higher factor, divide by that factor instead. This is a suggestion, nothing is set for you.";
+        return Loc.F("This_game_ships_With_x_a", source, fgFactor, cap, refreshHz);
     }
 }

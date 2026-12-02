@@ -20,17 +20,17 @@ public sealed partial class TechOverrideViewModel : ObservableObject
     {
         _game = game;
         _services = services;
-        Api = new AutoPick("Graphics API", "Which API the game renders with. Decides the file name ReShade loads as and which mods fit.",
+        Api = new AutoPick(Loc.T("Graphics_API"), Loc.T("Which_API_the_game_renders_with"),
             v => Set(t => t with { Apis = v is null ? null : (GraphicsApis)int.Parse(v) }));
-        Bits = new AutoPick("Bitness", "32 or 64-bit. Decides which build of ReShade, the add-ons and the limiters is used.",
+        Bits = new AutoPick(Loc.T("Bitness_2"), Loc.T("32_or_64_bit_Decides_which"),
             v => Set(t => t with { Bits = v is null ? null : int.Parse(v) }));
-        Engine = new AutoPick("Engine", "The game engine. Decides which RenoDX add-on fits and whether the Unreal frame cap is offered.",
+        Engine = new AutoPick(Loc.T("Engine"), Loc.T("The_game_engine_Decides_which_RenoDX"),
             v => Set(t => t with { Engine = v is null ? null : Enum.Parse<GameEngine>(v), EngineVersion = null }));
-        UeVersion = new AutoPick("Unreal version", "Unreal 5 games get HDR switched on in Engine.ini; Unreal 4 games take the upgrade path.",
+        UeVersion = new AutoPick(Loc.T("Unreal_version"), Loc.T("Unreal_5_games_get_HDR_switched"),
             v => Set(t => t with { EngineVersion = v }));
-        MainExe = new AutoPick("Main executable", "The exe treated as the game; the next scan reads API and bitness from it.",
+        MainExe = new AutoPick(Loc.T("Main_executable"), Loc.T("The_exe_treated_as_the_game"),
             v => Set(t => t with { MainExe = v }, rescan: true));
-        ModFolder = new AutoPick("Mod folder", "Where mods and ReShade go by default.",
+        ModFolder = new AutoPick(Loc.T("Mod_folder"), Loc.T("Where_mods_and_ReShade_go_by"),
             v => Set(t => t with { ModFolder = v }));
     }
 
@@ -48,7 +48,7 @@ public sealed partial class TechOverrideViewModel : ObservableObject
     public bool Visible => !Demo.Active;
 
     /// <summary>One line with what the app uses now, for the section header.</summary>
-    public string Summary => _game.Info.Effective.Label is { Length: > 0 } l ? l : "nothing detected";
+    public string Summary => _game.Info.Effective.Label is { Length: > 0 } l ? l : Loc.T("nothing_detected");
 
     /// <summary>Rebuilds every picker from the scan and the saved overrides.</summary>
     public void Refresh()
@@ -57,10 +57,10 @@ public sealed partial class TechOverrideViewModel : ObservableObject
         var detected = info.Tech;
         var manual = info.Manual;
 
-        Api.Fill(TechOverrides.ApiText(detected.Apis) + (detected.ApisGuessed ? ", guessed" : ""),
+        Api.Fill(TechOverrides.ApiText(detected.Apis) + (detected.ApisGuessed ? Loc.T("guessed") : ""),
             TechOverrides.ApiChoices.Select(a => new DlssChoice(((int)a).ToString(), GraphicsApiInfo.List(a).Replace(", ", " + "))),
             manual?.Apis is { } apis ? ((int)apis).ToString() : null);
-        Bits.Fill(detected.Bits == 0 ? "not read" : detected.Bits + "-bit",
+        Bits.Fill(detected.Bits == 0 ? Loc.T("not_read") : detected.Bits + "-bit",
             [new DlssChoice("64", "64-bit"), new DlssChoice("32", "32-bit")], manual?.Bits?.ToString());
         Engine.Fill(TechOverrides.EngineText(detected.Engine),
             Enum.GetValues<GameEngine>().Where(e => e != GameEngine.Unknown).Select(e => new DlssChoice(e.ToString(), TechOverrides.EngineText(e))),
@@ -68,9 +68,9 @@ public sealed partial class TechOverrideViewModel : ObservableObject
         UeVersion.Fill(detected.EngineVersion ?? "unknown", TechOverrides.UnrealVersions.Select(v => new DlssChoice(v, v)), manual?.EngineVersion);
         UeVersion.Visible = info.Effective.Engine == GameEngine.Unreal;
 
-        MainExe.Fill(info.Exes.FirstOrDefault() is { } first ? Path.GetFileName(first) : "none found",
+        MainExe.Fill(info.Exes.FirstOrDefault() is { } first ? Path.GetFileName(first) : Loc.T("none_found"),
             info.Exes.Take(12).Select(e => new DlssChoice(e, Path.GetRelativePath(info.Root, e))), manual?.MainExe);
-        ModFolder.Fill(Rel(detected.ModFolder) ?? "the exe's folder",
+        ModFolder.Fill(Rel(detected.ModFolder) ?? Loc.T("the_exe_s_folder"),
             ModFolderCandidates(info).Select(d => new DlssChoice(d, Rel(d) ?? d)), manual?.ModFolder);
 
         OnPropertyChanged(nameof(AnySet));
@@ -115,7 +115,7 @@ public sealed partial class TechOverrideViewModel : ObservableObject
     [RelayCommand]
     private void BrowseExe()
     {
-        var dlg = new OpenFileDialog { Filter = "Game executable|*.exe", Title = "Select the game's main executable", InitialDirectory = _game.Info.Root };
+        var dlg = new OpenFileDialog { Filter = Loc.T("Game_executable_exe"), Title = Loc.T("Select_the_game_s_main_executable"), InitialDirectory = _game.Info.Root };
         if (dlg.ShowDialog() != true) return;
         if (!FileUtil.IsUnder(dlg.FileName, _game.Info.Root))
         {
@@ -128,7 +128,7 @@ public sealed partial class TechOverrideViewModel : ObservableObject
     [RelayCommand]
     private void BrowseModFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "Folder the mods go into", InitialDirectory = _game.Info.Root };
+        var dlg = new OpenFolderDialog { Title = Loc.T("Folder_the_mods_go_into"), InitialDirectory = _game.Info.Root };
         if (dlg.ShowDialog() == true) Set(t => t with { ModFolder = FileUtil.Normalize(dlg.FolderName) });
     }
 }
