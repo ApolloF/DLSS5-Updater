@@ -14,7 +14,23 @@ public sealed record OptiSource(
     string Repo, string Name, string Label, Regex Asset, string TagSuffix, string TestedTag,
     string[] ExtraFiles, (string Section, string Key)[] UnsupportedKeys, OptiKeyRange[]? VersionedKeys = null)
 {
+    /// <summary>
+    /// Mainline OptiScaler: the package is a flat folder that goes next to the game's exe (what its setup_windows.bat copies), not one
+    /// <c>OptiScaler\</c> folder, and it ships as a .7z.
+    /// </summary>
+    public bool Flat { get; init; }
+
+    /// <summary>Whole ini sections the build doesn't have (mainline has no neural rendering: no [DlssNr], [F5Low] or [MFGUnlock]).</summary>
+    public string[] UnsupportedSections { get; init; } = [];
+
+    /// <summary>The package folders the install mirrors into the game (the first one holds the build's own files).</summary>
+    public string[] PackageDirs { get; init; } = ["OptiScaler", "Licenses"];
+
+    /// <summary>True when the build can run DLSS neural rendering itself (the F5 fork); mainline OptiScaler can't.</summary>
+    public bool HasNr => !Flat;
+
     public bool IsUnsupported(string section, string key) =>
+        UnsupportedSections.Contains(section, StringComparer.OrdinalIgnoreCase) ||
         UnsupportedKeys.Any(u => u.Section.Equals(section, StringComparison.OrdinalIgnoreCase) && u.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
@@ -62,7 +78,7 @@ public static class OptiSources
     /// </summary>
     public static readonly OptiSource F5 = new(
         "janblade/OptiScaler-F5-DLSSNR-Multipass", "OptiScaler F5", "OptiScaler F5 (janblade)",
-        new Regex(@"^(OptiScaler-DLSSNR-F5-v?[\d.]+(-with-dlss-fg)?|v[\d.]+-Optiscaler-F5)\.zip$", RegexOptions.IgnoreCase), "-f5", "v0.1.39",
+        new Regex(@"^(OptiScaler-DLSSNR-F5-v?[\d.]+(-with-dlss-fg)?|v[\d.]+-Optiscaler-F5)\.zip$", RegexOptions.IgnoreCase), "-f5", "v0.1.40",
         ["nvngx.dll_dlssnr.dll"],
         [("DlssNr", "DenoiseFirst"), ("DlssNr", "PrivateUpscaler"), ("DlssNr", "ResidualAcrossRR"), ("DlssNr", "HdrTransfer"), ("DlssNr", "AutoExposureHighlightProtection")],
         [
@@ -78,17 +94,45 @@ public static class OptiSources
         ]);
 
     /// <summary>
+    /// Upstream OptiScaler (optiscaler/OptiScaler), the build without neural rendering. Tags keep a "-main" suffix inside this app so its cache
+    /// folders, records and picks stay apart from F5's. Assets: <c>Optiscaler_0.9.5-final.20261116.7z</c>, also with a letter after the version
+    /// (0.9.2a) and a trailing label (<c>._Reup</c>, <c>._MM</c>). The tested tag is the newest release (0.9.5, the last of the 0.9 line; its
+    /// v10 successor only exists as the "nightly" pre-release).
+    /// </summary>
+    public static readonly OptiSource Mainline = new(
+        "optiscaler/OptiScaler", Loc.T("OptiScaler_mainline"), Loc.T("OptiScaler_mainline"),
+        new Regex(@"^Optiscaler_[\d.]+[a-z]?-final\.\d+(\.[^.]*)?\.7z$", RegexOptions.IgnoreCase), "-main", "v0.9.5",
+        [],
+        [("DLSSG", "AdaMfgUnlock"), ("DLSSG", "AmpereMfgUnlock"), ("DLSSG", "Preset"), ("XeSS", "UnrealDepth"), .. HdrOutputKeys.Select(k => ("HDR", k))])
+    {
+        Flat = true,
+        PackageDirs = ["D3D12_Optiscaler", "Licenses"],
+        UnsupportedSections = ["DlssNr", "F5Low", "MFGUnlock", "Memory"],
+    };
+
+    public static readonly IReadOnlyList<OptiSource> All = [F5, Mainline];
+
+    /// <summary>
     /// What the app called OptiScaler-NR (ShyVortex's fork, earlier wilsjo2's), the second source until F5 became the only one. Its
-    /// app tags have no suffix, so a game whose record holds one still shows what it has until its next update installs F5.
+    /// app tags have no suffix, so a game whose record holds one still shows what it has until its next update installs the chosen build.
     /// </summary>
     public const string LegacyNrName = "OptiScaler-NR";
 
-    /// <summary>True for an app-internal tag of an F5 build; false for an OptiScaler-NR tag an older version recorded.</summary>
+    /// <summary>True for an app-internal tag of an F5 build; false for a mainline tag or an OptiScaler-NR tag an older version recorded.</summary>
     public static bool IsF5Tag(string? tag) => tag is not null && tag.EndsWith(F5.TagSuffix, StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>The product name for an app-internal tag; null means the build the app installs (F5).</summary>
-    public static string NameOf(string? tag) => tag is null || IsF5Tag(tag) ? F5.Name : LegacyNrName;
+    /// <summary>True for an app-internal tag of a mainline OptiScaler build.</summary>
+    public static bool IsMainTag(string? tag) => tag is not null && tag.EndsWith(Mainline.TagSuffix, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True for a tag of a build the app installs (F5 or mainline); false for null and for an old OptiScaler-NR tag.</summary>
+    public static bool IsInstallable(string? tag) => IsF5Tag(tag) || IsMainTag(tag);
+
+    /// <summary>The source an app-internal tag belongs to; null (the newest build the app installs) and unknown tags mean F5.</summary>
+    public static OptiSource OfTag(string? tag) => IsMainTag(tag) ? Mainline : F5;
+
+    /// <summary>The product name for an app-internal tag; null means the build the app installs by default (F5).</summary>
+    public static string NameOf(string? tag) => tag is null || IsInstallable(tag) ? OfTag(tag).Name : LegacyNrName;
 
     /// <summary>The GitHub tag behind an app-internal tag.</summary>
-    public static string RawTag(string tag) => IsF5Tag(tag) ? tag[..^F5.TagSuffix.Length] : tag;
+    public static string RawTag(string tag) => IsInstallable(tag) ? tag[..^OfTag(tag).TagSuffix.Length] : tag;
 }

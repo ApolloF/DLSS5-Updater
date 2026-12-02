@@ -65,8 +65,8 @@ public sealed record InstallOptions
     /// </summary>
     public InstallOptions KeepingInstalledVersions(InstallManifest m) => this with
     {
-        Opti = Opti && m.OptiTag is { } ot && (!OptiSources.IsF5Tag(ot) || ComponentStore.IsCached(Component.OptiScaler, ot)),
-        OptiTag = OptiSources.IsF5Tag(m.OptiTag) ? m.OptiTag : null,
+        Opti = Opti && m.OptiTag is { } ot && (!OptiSources.IsInstallable(ot) || ComponentStore.IsCached(Component.OptiScaler, ot)),
+        OptiTag = OptiSources.IsInstallable(m.OptiTag) ? m.OptiTag : null,
         Mfg = Mfg && m.MfgTag is { } mt && ComponentStore.HasMfg(mt),
         KeepMfg = Mfg && !(m.MfgTag is { } kt && ComponentStore.HasMfg(kt)),
         MfgTag = m.MfgTag,
@@ -94,7 +94,8 @@ public sealed partial class Installer(ComponentStore store)
     private static readonly string[] LegacyFiles =
         ["OptiScaler.asi", "nvngx.dll_dlssnr.dll", "Remove OptiScaler.bat", "Remove_OptiScaler.bat", "OptiScaler.dll"];
 
-    private static readonly string[] PackageDirs = ["OptiScaler", "Licenses"];
+    /// <summary>Every folder an OptiScaler package of any source puts in a game; the removal only touches the ones the record owns.</summary>
+    private static readonly string[] PackageDirs = [.. OptiSources.All.SelectMany(s => s.PackageDirs).Distinct(StringComparer.OrdinalIgnoreCase)];
     private static readonly string[] LogFiles = ["OptiScaler.log", "ReShade.log", "ReShade64.log"];
 
     private sealed record Ctx(string Root, string Target, InstallManifest M, IReadOnlySet<string>? Keep = null, GameInfo? Game = null)
@@ -157,6 +158,8 @@ public sealed partial class Installer(ComponentStore store)
         // Fetch everything first so a network failure never leaves a half-installed game.
         var pkg = o.Opti && !o.ReShadeOnly ? await store.EnsureOptiAsync(o.OptiTag, progress, ct) : null;
         var dlssNr = o.DlssNr;
+        if (pkg is not null && dlssNr && !OptiSources.OfTag(optiTag).HasNr)
+            Log.Info($"  {OptiSources.OfTag(optiTag).Name} has no neural rendering of its own: the NR runtime is placed for the ReShade add-ons.");
         var nrPath = dlssNr ? store.VerifiedDlssNrPath(o.DlssNrId ?? store.SelectedDlssNr()) : null;
         if (o.RenoDx && (!o.ReShade || !dlssNr))
             throw new InvalidOperationException(Loc.T("RenoDX_needs_ReShade_with_add_on"));
@@ -382,6 +385,7 @@ public sealed partial class Installer(ComponentStore store)
     internal static List<NrAddon> RoutesOf(InstallOptions o, string targetDir)
     {
         var routes = new List<NrAddon>();
+        // Any OptiScaler counts, mainline too: it takes over the NGX calls an add-on needs, so the two are warned about together.
         if (o.Opti && !o.ReShadeOnly) routes.Add(NrAddon.OptiScaler);
         if (o.RenoDx) routes.Add(NrAddon.RenoDx);
         if (o.Lecram) routes.Add(NrAddon.Lecram);
@@ -437,7 +441,14 @@ public sealed partial class Installer(ComponentStore store)
     private static void InstallOpti(Ctx ctx, string pkg, InstallOptions o, string? tag)
     {
         var m = ctx.M;
-        var source = OptiSources.F5;
+        var source = OptiSources.OfTag(tag);
+
+        // The other source's package goes (its folder and files, not the ini and proxy this run replaces anyway); a build of the same source is updated in place.
+        if (m.Opti && m.OptiTag is { } was && OptiSources.OfTag(was) != source)
+        {
+            RemoveOptiPackage(ctx, OptiSources.OfTag(was));
+            Log.Info($"  {OptiSources.NameOf(was)} replaced by {source.Name}");
+        }
 
         // Other proxies that are OptiScaler, plus files the fork no longer uses.
         foreach (var name in AppSettings.ProxyNames.Where(n => !n.Equals(o.Proxy, StringComparison.OrdinalIgnoreCase)))
@@ -457,8 +468,9 @@ public sealed partial class Installer(ComponentStore store)
             var extra = Path.Combine(pkg, name);
             if (File.Exists(extra)) Place(ctx, extra, Path.Combine(ctx.Target, name));
         }
+        if (source.Flat) PlaceLooseFiles(ctx, pkg);
 
-        foreach (var dir in PackageDirs)
+        foreach (var dir in source.PackageDirs)
         {
             var src = Path.Combine(pkg, dir);
             if (!Directory.Exists(src)) continue;
@@ -533,6 +545,57 @@ public sealed partial class Installer(ComponentStore store)
         FileUtil.AtomicWriteText(iniPath, merged.Text);
         m.OptiIni = merged.Applied;
         Log.Info($"  {o.Proxy} ← {source.Name}, OptiScaler.ini merged");
+    }
+
+    /// <summary>
+    /// Mainline OptiScaler goes next to the game's exe file by file, as its setup_windows.bat does it: every file at the top of the package
+    /// except the proxy dll, the ini (merged separately), the setup scripts and the text files. Each is recorded, a game file of the same name is
+    /// backed up first, and a file an older mainline build had that this one doesn't is removed again.
+    /// </summary>
+    private static void PlaceLooseFiles(Ctx ctx, string pkg)
+    {
+        var m = ctx.M;
+        var names = Directory.EnumerateFiles(pkg).Select(f => Path.GetFileName(f)!).Where(IsLooseOptiFile).ToList();
+        foreach (var gone in m.OptiLoose.Where(r => !names.Contains(r, StringComparer.OrdinalIgnoreCase)).ToList())
+            RemoveOwned(ctx, ctx.Full(gone));
+        m.OptiLoose.RemoveAll(r => !names.Contains(r, StringComparer.OrdinalIgnoreCase));
+        foreach (var name in names)
+        {
+            var dest = Path.Combine(ctx.Target, name);
+            Place(ctx, Path.Combine(pkg, name), dest);
+            if (!m.OptiLoose.Contains(ctx.Rel(dest), StringComparer.OrdinalIgnoreCase)) m.OptiLoose.Add(ctx.Rel(dest));
+        }
+        Persist(ctx);
+    }
+
+    internal static bool IsLooseOptiFile(string name) =>
+        !name.Equals("OptiScaler.dll", StringComparison.OrdinalIgnoreCase) && !name.Equals("OptiScaler.ini", StringComparison.OrdinalIgnoreCase)
+        && !name.StartsWith("setup_", StringComparison.OrdinalIgnoreCase) && !name.StartsWith('!')
+        && !name.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && !name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Takes one source's own package out (its folders and loose or extra files), restoring what they replaced. Proxy and ini stay for the new build to replace.</summary>
+    private static void RemoveOptiPackage(Ctx ctx, OptiSource source)
+    {
+        var m = ctx.M;
+        foreach (var rel in m.OptiLoose.ToList()) RemoveOwned(ctx, ctx.Full(rel));
+        m.OptiLoose.Clear();
+        foreach (var name in source.ExtraFiles) RemoveOwned(ctx, Path.Combine(ctx.Target, name));
+        foreach (var dir in source.PackageDirs.Where(d => !d.Equals("Licenses", StringComparison.OrdinalIgnoreCase)))
+            RemoveOwnedDir(ctx, dir);
+    }
+
+    /// <summary>A folder of ours goes whole when the record owns it, file by file when it only owns some of its files.</summary>
+    private static void RemoveOwnedDir(Ctx ctx, string dir)
+    {
+        var m = ctx.M;
+        var rel = ctx.Rel(Path.Combine(ctx.Target, dir));
+        if (m.Dirs.Remove(m.Dirs.FirstOrDefault(d => d.Equals(rel, StringComparison.OrdinalIgnoreCase)) ?? ""))
+        {
+            if (Directory.Exists(ctx.Full(rel))) Directory.Delete(ctx.Full(rel), true);
+            return;
+        }
+        foreach (var f in m.Files.Where(f => f.StartsWith(rel + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToList())
+            RemoveOwned(ctx, ctx.Full(f));
     }
 
     /// <summary>
@@ -896,7 +959,7 @@ public sealed partial class Installer(ComponentStore store)
 
     /// <summary>The unlock keys the build behind <paramref name="optiTag"/> has; all of them when the build is unknown.</summary>
     private static IEnumerable<(string Section, string Key)> MfgKeysOf(string? optiTag) =>
-        optiTag is null ? MfgConflictKeys : MfgConflictKeys.Where(k => !OptiSources.F5.Lacks(k.Section, k.Key, optiTag));
+        optiTag is null ? MfgConflictKeys : MfgConflictKeys.Where(k => !OptiSources.OfTag(optiTag).Lacks(k.Section, k.Key, optiTag));
 
     /// <summary>
     /// [DLSSG] keys are true/false (1 counts as on). [MFGUnlock] keys follow F5's MfgUnlock::ParseMode: true/on and detect run the
@@ -935,10 +998,10 @@ public sealed partial class Installer(ComponentStore store)
             : Loc.F("OptiScaler_s_built_in_MFG_unlock", string.Join(", ", on));
     }
 
-    /// <summary>Copies the package folder in place, skipping unchanged files and docs.</summary>
+    /// <summary>Copies the package folder in place, skipping unchanged files and docs (the licence texts in Licenses stay, mainline's are .md).</summary>
     private static IEnumerable<string> PackageFiles(string src) =>
         Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories)
-            .Where(f => !f.EndsWith(".md", StringComparison.OrdinalIgnoreCase));
+            .Where(f => !f.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(src).Equals("Licenses", StringComparison.OrdinalIgnoreCase));
 
     private static void MirrorDir(string src, string dest)
     {
@@ -1130,20 +1193,12 @@ public sealed partial class Installer(ComponentStore store)
         var m = ctx.M;
         if (m.Mode == InstallMode.OptiScaler && m.Opti && m.Proxy is { } p && !p.Equals(newProxy, StringComparison.OrdinalIgnoreCase))
             RemoveOwned(ctx, Path.Combine(ctx.Target, p));
-        foreach (var dir in PackageDirs)
-        {
-            var rel = ctx.Rel(Path.Combine(ctx.Target, dir));
-            if (m.Dirs.Remove(m.Dirs.FirstOrDefault(d => d.Equals(rel, StringComparison.OrdinalIgnoreCase)) ?? ""))
-            {
-                if (Directory.Exists(ctx.Full(rel))) Directory.Delete(ctx.Full(rel), true);
-                continue;
-            }
-            foreach (var f in m.Files.Where(f => f.StartsWith(rel + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToList())
-                RemoveOwned(ctx, ctx.Full(f));
-        }
+        foreach (var dir in PackageDirs) RemoveOwnedDir(ctx, dir);
+        foreach (var rel in m.OptiLoose.ToList()) RemoveOwned(ctx, ctx.Full(rel));
+        m.OptiLoose.Clear();
         foreach (var name in new[] { "OptiScaler.ini", ComponentStore.ReShadeFile, ComponentStore.DlssNrFile })
             if (!keepNr || name != ComponentStore.DlssNrFile) RemoveOwned(ctx, Path.Combine(ctx.Target, name));
-        foreach (var name in OptiSources.F5.ExtraFiles)
+        foreach (var name in OptiSources.All.SelectMany(x => x.ExtraFiles).Distinct())
             RemoveOwned(ctx, Path.Combine(ctx.Target, name));
         if (m.Opti || m.DlssNr) Log.Info($"  {OptiSources.NameOf(m.OptiTag)} removed (ReShade + add-ons mode)");
         m.Opti = false;

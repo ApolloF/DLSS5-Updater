@@ -203,20 +203,26 @@ public sealed partial class ComponentStore
     {
         var kind = c == Component.OptiScaler ? LibraryKind.OptiScaler : LibraryKind.Uplift;
         var found = new List<(LibraryBuild Build, string Raw)>();
-        // OptiScaler-NR's builds are not F5's: never listed, picked or cleaned up.
+        // OptiScaler-NR's builds are not ours any more: never listed, picked or cleaned up. F5 and mainline each keep their own newest.
         foreach (var (dir, meta) in CompleteBuilds(c, root))
         {
             if (!Path.GetFileName(dir).Equals(SafeName(meta.Tag), StringComparison.OrdinalIgnoreCase)) continue;
             var pre = meta.Prerelease ? " pre" : "";
             if (c == Component.OptiScaler)
             {
-                if (!OptiSources.IsF5Tag(meta.Tag)) continue;
+                if (!OptiSources.IsInstallable(meta.Tag)) continue;
+                var source = OptiSources.OfTag(meta.Tag);
                 var raw = OptiSources.RawTag(meta.Tag);
-                found.Add((new LibraryBuild(kind, meta.Tag, $"{OptiSources.F5.Name} {raw}{pre}", raw, meta.Published ?? meta.Fetched, dir, Downloaded: true), raw));
+                found.Add((new LibraryBuild(kind, meta.Tag, $"{source.Name} {raw}{pre}", raw, meta.Published ?? meta.Fetched, dir, source.Repo, Downloaded: true), raw));
             }
             else found.Add((new LibraryBuild(kind, meta.Tag, meta.Tag + pre, meta.Tag, meta.Published ?? meta.Fetched, dir, Downloaded: true), meta.Tag));
         }
-        return BuildOrder.NewestFirst(found, f => f.Raw, f => f.Build.Date, f => f.Build.Id).Select(f => f.Build).ToList();
+        // The sources number their releases differently (0.1.40 against 0.9.5), so each is its own newest-first run, F5 first.
+        return found.GroupBy(f => f.Build.Group)
+            .OrderBy(g => g.Key.Equals(OptiSources.Mainline.Repo, StringComparison.OrdinalIgnoreCase) ? 1 : 0)
+            .SelectMany(g => BuildOrder.NewestFirst(g, f => f.Raw, f => f.Build.Date, f => f.Build.Id))
+            .Select(f => f.Build)
+            .ToList();
     }
 
     /// <summary>A download completed or a build was deleted: the next list read sees it.</summary>

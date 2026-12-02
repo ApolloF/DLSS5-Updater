@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using SharpCompress.Archives;
 
 namespace DLSSUpdater.Core;
 
@@ -153,7 +154,10 @@ public sealed partial class ComponentStore
         _includePrereleases = includePrereleases;
     }
 
+    /// <summary>The newest OptiScaler F5 release (what "Newest" installs).</summary>
     public ReleaseInfo? Opti { get; internal set; }
+    /// <summary>The newest mainline OptiScaler release: offered next to F5 in the build pickers, never installed unless picked.</summary>
+    public ReleaseInfo? OptiMain { get; internal set; }
     public ReleaseInfo? Uplift { get; internal set; }
     public ReleaseInfo? Mfg { get; internal set; }
     public ReleaseInfo? Dlss { get; internal set; }
@@ -197,7 +201,8 @@ public sealed partial class ComponentStore
     public async Task RefreshAsync(CancellationToken ct)
     {
         await Task.WhenAll(
-            Resolve(Component.OptiScaler, ResolveOptiAsync, v => Opti = v, ct),
+            Resolve(Component.OptiScaler, c => ResolveOptiAsync(OptiSources.F5, c), v => Opti = v, ct),
+            ResolveMainlineAsync(ct),
             Resolve(Component.Uplift, ResolveUpliftAsync, v => Uplift = v, ct),
             Resolve(Component.MfgUnlock, ResolveMfgAsync, v => Mfg = v, ct),
             Resolve(Component.Dlss, ResolveDlssAsync, v => Dlss = v, ct),
@@ -245,9 +250,31 @@ public sealed partial class ComponentStore
 
     private bool Accept(GhRelease r) => !r.Draft && (!r.Prerelease || _includePrereleases());
 
-    private async Task<ReleaseInfo?> ResolveOptiAsync(CancellationToken ct)
+    /// <summary>The mainline release is a nice-to-have: an unreachable GitHub keeps the newest cached one, and nothing here ever throws at the user.</summary>
+    private async Task ResolveMainlineAsync(CancellationToken ct)
     {
-        var source = OptiSources.F5;
+        try
+        {
+            OptiMain = await ResolveOptiAsync(OptiSources.Mainline, ct) ?? NewestCachedMainline();
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException or IOException)
+        {
+            Log.Info($"{OptiSources.Mainline.Label}: GitHub unreachable ({ex.Message})");
+            OptiMain = NewestCachedMainline();
+        }
+    }
+
+    /// <summary>
+    /// The newest mainline OptiScaler as a build-picker entry ("OptiScaler (mainline) v0.9.5 · download") while the library doesn't hold it,
+    /// so the pickers can choose it next to F5 and the install fetches it. Empty when no release is known (offline, nothing cached) or it is in the library.
+    /// </summary>
+    public IReadOnlyList<PickerChoice> OptiOffers() =>
+        OptiMain is { } r && !IsCached(Component.OptiScaler, r.Tag) ? [new PickerChoice(r.Tag, $"{OptiSources.Mainline.Name} {OptiSources.RawTag(r.Tag)}", Download: true)] : [];
+
+    private static ReleaseInfo? NewestCachedMainline() => NewestCached(Component.OptiScaler, r => OptiSources.IsMainTag(r.Tag));
+
+    private async Task<ReleaseInfo?> ResolveOptiAsync(OptiSource source, CancellationToken ct)
+    {
         foreach (var r in await _gh.GetReleasesAsync(source.Repo, 15, ct))
         {
             if (!Accept(r)) continue;
@@ -414,7 +441,7 @@ public sealed partial class ComponentStore
     public async Task<string> EnsureOptiAsync(string? tag, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
         var name = OptiSources.NameOf(tag);
-        var r = CachedOrNewest(Component.OptiScaler, tag, Opti, name)
+        var r = CachedOrNewest(Component.OptiScaler, tag, OptiSources.IsMainTag(tag) ? OptiMain : Opti, name)
                 ?? throw new InvalidOperationException(Loc.F("release_unknown_offline_and_nothing_cached", name));
         var dir = TagDir(Component.OptiScaler, r.Tag);
         var pkg = Path.Combine(dir, "pkg");
@@ -432,7 +459,11 @@ public sealed partial class ComponentStore
 
             progress?.Report(new TransferProgress($"Extracting {name}", null));
             if (Directory.Exists(pkg)) Directory.Delete(pkg, true);
-            await Task.Run(() => ZipFile.ExtractToDirectory(zip, pkg, true), ct);
+            await Task.Run(() =>
+            {
+                if (file.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)) ExtractSevenZip(zip, pkg);
+                else ZipFile.ExtractToDirectory(zip, pkg, true);
+            }, ct);
             File.Delete(zip);
             if (!File.Exists(Path.Combine(pkg, "OptiScaler.dll")))
                 throw new InvalidDataException(Loc.T("OptiScaler_dll_missing_from_release_package"));
@@ -443,6 +474,27 @@ public sealed partial class ComponentStore
             return pkg;
         }
         finally { _locks[Component.OptiScaler].Release(); }
+    }
+
+    /// <summary>
+    /// Takes a .7z (mainline OptiScaler) apart into <paramref name="pkg"/>. Entries are written by their own relative path only: a name that
+    /// is rooted or climbs out of the folder (the archive is data from the internet) fails the whole extraction.
+    /// </summary>
+    internal static void ExtractSevenZip(string archivePath, string pkg)
+    {
+        var root = Path.GetFullPath(pkg).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(pkg);
+        using var archive = ArchiveFactory.OpenArchive(archivePath);
+        foreach (var entry in archive.Entries.Where(e => !e.IsDirectory && e.Key is not null))
+        {
+            var dest = Path.GetFullPath(Path.Combine(pkg, entry.Key!.Replace('/', Path.DirectorySeparatorChar)));
+            if (Path.IsPathRooted(entry.Key) || !dest.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException(Loc.F("refused_would_be_written_outside_the_package_folder", Path.GetFileName(archivePath), entry.Key));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            using var input = entry.OpenEntryStream();
+            using var output = File.Create(dest);
+            input.CopyTo(output);
+        }
     }
 
     /// <summary>

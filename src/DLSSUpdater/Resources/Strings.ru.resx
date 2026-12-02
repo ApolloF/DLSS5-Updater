@@ -8958,7 +8958,7 @@
     <value>GITC Uplift {0} новее проверенного {1}; его настройки или пакет могли измениться.</value>
   </data>
   <data name="GITC_Uplift_can_crash_a_game" xml:space="preserve">
-    <value>GITC Uplift {0} может вызывать вылет игры при запуске, когда другой слой тоже оборачивает фабрику DXGI Streamline (цепочка обмена интерполяции кадров FSR в Unreal, MFG Unlocker): исправлено в основном проекте после 2.0.0 (issue 18). Если игра вылетает, выберите для неё GITC Uplift 1.7.0.</value>
+    <value>GITC Uplift {0} может вызывать вылет игры при запуске, когда другой слой тоже оборачивает фабрику DXGI Streamline (цепочка обмена интерполяции кадров FSR в Unreal, MFG Unlocker): исправлено в 2.1.0 (issue 18; автор отозвал 2.0.0). Обновите GITC Uplift или выберите для игры 1.7.0, если она вылетает.</value>
   </data>
   <data name="ShortFuse_s_and_Lecram_s_add" xml:space="preserve">
     <value>Аддоны ShortFuse и Lecram включены вместе: NR выполняется дважды, что стоит больше FPS, и работают вместе не все пары сборок.</value>
@@ -9527,5 +9527,11 @@
   </data>
   <data name="Not_checked_yet" xml:space="preserve">
     <value>Ещё не проверялось.</value>
+  </data>
+  <data name="OptiScaler_mainline" xml:space="preserve">
+    <value>OptiScaler (основная версия)</value>
+  </data>
+  <data name="refused_would_be_written_outside_the_package_folder" xml:space="preserve">
+    <value>{0}: отказ, «{1}» был бы записан за пределы папки пакета.</value>
   </data>
 </root>

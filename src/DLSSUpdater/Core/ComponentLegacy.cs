@@ -94,9 +94,10 @@ public static class LegacyComponents
         if (m.Opti)
         {
             var proxy = m.Mode == InstallMode.OptiScaler ? m.Proxy : null;
-            var extras = OptiSources.F5.ExtraFiles;
+            var extras = OptiSources.All.SelectMany(x => x.ExtraFiles).ToArray();
+            var loose = m.OptiLoose.Select(r => Path.GetFileName(r)).ToArray();
             var opti = Add(ComponentRegistry.OptiScaler, m.OptiTag, m.OptiTag,
-                f => Local(f) is { } l && (l.Equals(proxy, StringComparison.OrdinalIgnoreCase) || extras.Contains(l, StringComparer.OrdinalIgnoreCase)
+                f => Local(f) is { } l && (l.Equals(proxy, StringComparison.OrdinalIgnoreCase) || extras.Contains(l, StringComparer.OrdinalIgnoreCase) || loose.Contains(l, StringComparer.OrdinalIgnoreCase)
                                            || ComponentRegistry.Find(ComponentRegistry.OptiScaler)!.OwnsFile(l)));
             Edits(opti, m.OptiIni, "OptiScaler.ini");
             if (proxy is not null) opti.Extras["Proxy"] = proxy;

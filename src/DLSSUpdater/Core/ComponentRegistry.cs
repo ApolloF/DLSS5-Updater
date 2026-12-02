@@ -74,7 +74,7 @@ public static class ComponentRegistry
     static ComponentRegistry()
     {
         // The components that keep their own fields in the install record.
-        Register(new(OptiScaler, "OptiScaler") { Library = LibraryKind.OptiScaler, Legacy = true, OwnedFiles = ["OptiScaler.ini", @"OptiScaler\*", @"Licenses\*"] });
+        Register(new(OptiScaler, "OptiScaler") { Library = LibraryKind.OptiScaler, Legacy = true, OwnedFiles = ["OptiScaler.ini", @"OptiScaler\*", @"D3D12_Optiscaler\*", @"Licenses\*"] });
         Register(new(ReShade, "ReShade") { Library = LibraryKind.ReShade, Legacy = true, OwnedFiles = [ComponentStore.ReShadeFile, "ReShade.ini"] });
         Register(new(RenoDx, "ShortFuse RenoDX DLSS") { Library = LibraryKind.RenoDx, Legacy = true, OwnedFiles = [ComponentStore.RenoDxFile, .. ComponentStore.LegacyRenoDxFiles] });
         Register(new(Lecram, "Lecram DLSS5") { Library = LibraryKind.Lecram, Legacy = true, OwnedFiles = [.. ComponentStore.LecramFiles, ComponentStore.Lecram32File, ComponentStore.LecramHostDir + @"\*"] });

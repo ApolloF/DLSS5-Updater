@@ -8958,7 +8958,7 @@ Nothing was saved.</value>
     <value>GITC Uplift {0} is newer than the tested {1}; its settings or package may have changed.</value>
   </data>
   <data name="GITC_Uplift_can_crash_a_game" xml:space="preserve">
-    <value>GITC Uplift {0} can crash a game at start when another layer also wraps Streamline's DXGI factory (Unreal's FSR frame interpolation swap chain, MFG Unlocker): fixed upstream after 2.0.0 (issue 18). If the game crashes, pick GITC Uplift 1.7.0 for it.</value>
+    <value>GITC Uplift {0} can crash a game at start when another layer also wraps Streamline's DXGI factory (Unreal's FSR frame interpolation swap chain, MFG Unlocker): fixed in 2.1.0 (issue 18; upstream has retired 2.0.0). Update GITC Uplift, or pick 1.7.0 for the game if it crashes.</value>
   </data>
   <data name="ShortFuse_s_and_Lecram_s_add" xml:space="preserve">
     <value>ShortFuse's and Lecram's add-ons both on: NR runs twice, which costs more FPS, and not every pair of builds works together.</value>
@@ -9527,5 +9527,11 @@ Click for the guide.</value>
   </data>
   <data name="Not_checked_yet" xml:space="preserve">
     <value>Not checked yet.</value>
+  </data>
+  <data name="OptiScaler_mainline" xml:space="preserve">
+    <value>OptiScaler (mainline)</value>
+  </data>
+  <data name="refused_would_be_written_outside_the_package_folder" xml:space="preserve">
+    <value>{0}: refused, "{1}" would be written outside the package folder.</value>
   </data>
 </root>

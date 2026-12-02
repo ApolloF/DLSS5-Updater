@@ -1,9 +1,9 @@
 namespace DLSSUpdater.Core;
 
-/// <summary>GITC Uplift v2.0.0's ReShade.ini contract; see docs/addons/gitc-uplift.md.</summary>
+/// <summary>GITC Uplift v2.1.0's ReShade.ini contract; see docs/addons/gitc-uplift.md.</summary>
 public static class UpliftConfig
 {
-    public const string TestedVersion = "2.0.0";
+    public const string TestedVersion = "2.1.0";
     public const string Section = "Uplift";
     public static bool IsUplift(IniOverride o) => o.Section.Trim().Equals(Section, StringComparison.OrdinalIgnoreCase);
     public static string NrPath(string target) => Path.Combine(target, ComponentStore.UpliftNrDir, ComponentStore.DlssNrFile);
