@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using System.Collections.ObjectModel;
 using DLSSUpdater.Core;
+using DLSSUpdater.ViewModels;
 
 namespace DLSSUpdater.Tests;
 
 /// <summary>Every text the UI shows has a key in Strings.resx and a translation in each language; see docs/translating.md.</summary>
+[Collection(CultureCollection.Name)]
 public sealed partial class LocalizationTests
 {
     private static readonly CultureInfo Russian = CultureInfo.GetCultureInfo("ru");
@@ -108,4 +111,33 @@ public sealed partial class LocalizationTests
 
     [Fact]
     public void The_language_setting_defaults_to_the_Windows_language() => Assert.Equal(Loc.Auto, new AppSettings().Language);
+
+    [Fact]
+    public void Ini_sections_keys_and_values_do_not_change_with_the_language()
+    {
+        static List<string> Describe()
+        {
+            static ObservableCollection<IniOverride> L() => new();
+            IniOptionViewModel[][] all = [SettingsOptions.ReShade(L()), SettingsOptions.Mfg(L()), SettingsOptions.RenoDx(L()), SettingsOptions.Lecram(L()),
+                SettingsOptions.Nr(L()), SettingsOptions.Tonemap(L()), SettingsOptions.HdrOutput(L()), SettingsOptions.Uplift(L())];
+            return all.SelectMany(a => a).Select(o => $"[{o.Section}] {o.Key} = {string.Join("|", o.Choices.Select(c => c.Value ?? "-"))}").ToList();
+        }
+        var english = Describe();
+        var before = Loc.Culture;
+        List<string> russian;
+        try
+        {
+            Loc.Use(Russian);
+            russian = Describe();
+        }
+        finally { Loc.Use(before); }
+        Assert.Equal(english, russian);
+    }
+}
+
+/// <summary>Tests that switch the UI language run alone, so no other test sees a changed culture.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class CultureCollection
+{
+    public const string Name = "Culture";
 }
