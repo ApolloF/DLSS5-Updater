@@ -33,6 +33,21 @@ public static class DxvkConf
         ("d3d9.dpiAware", "True"),
     ];
 
+    /// <summary>First stock DXVK without <c>dxvk.latencySleep</c> (3.2 rewrote the Reflex code and dropped the option, see its dxvk.conf).</summary>
+    private static readonly Version LatencySleepGone = new(3, 2);
+
+    /// <summary>
+    /// <see cref="Defaults"/> minus the keys the build no longer reads: a downloaded stable build from 3.2 on, and the development builds (always
+    /// newer than the newest release), have no <c>dxvk.latencySleep</c>. The Lilium fork is based on 3.1 and imports have no known version, so they keep it.
+    /// </summary>
+    public static IReadOnlyList<(string Key, string Value)> DefaultsFor(LibraryBuild build)
+    {
+        var channel = DxvkLibrary.ChannelOf(build);
+        var gone = build.Downloaded && (channel == DxvkChannel.Development
+            || (channel == DxvkChannel.Stable && FileUtil.ParseTag(build.Version) is { } v && v >= LatencySleepGone));
+        return gone ? [.. Defaults.Where(d => d.Key != "dxvk.latencySleep")] : Defaults;
+    }
+
     private static readonly string[] D3d9Formats =
         ["B5G6R5_UNORM", "BGR5A1_UNORM", "BGR5X1_UNORM", "BGRA4_UNORM", "BGRX4_UNORM", "RGBA8_UNORM", "RGBX8_UNORM", "BGRA8_UNORM", "BGRX8_UNORM", "RGB10A2_UNORM", "BGR10A2_UNORM", "RGBA16_UNORM"];
 
@@ -156,7 +171,7 @@ public static class DxvkPlanner
         bool Overridden(string key) => own.Any(o => o.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
         var current = Read(conf);
-        var defaults = HdrIni.MissingOnly(current, existing, entry, DxvkConf.Defaults.Where(d => !Overridden(d.Key)).Select(d => (DxvkConf.Section, d.Key, d.Value))).ToList();
+        var defaults = HdrIni.MissingOnly(current, existing, entry, DxvkConf.DefaultsFor(build).Where(d => !Overridden(d.Key)).Select(d => (DxvkConf.Section, d.Key, d.Value))).ToList();
         var tierKeys = DxvkConf.TierKeys(primary, lilium, tier).Where(k => !Overridden(k.Key)).Select(k => (DxvkConf.Section, k.Key, k.Value)).ToList();
         if (!force) tierKeys = HdrIni.MissingOnly(current, existing, entry, tierKeys).ToList();
 

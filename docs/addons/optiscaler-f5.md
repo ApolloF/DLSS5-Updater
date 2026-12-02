@@ -12,7 +12,8 @@ neural rendering (NR). Open source, so there is nothing to probe: the facts belo
 | v0.1.32 / v0.1.33 / v0.1.34 | `OptiScaler-DLSSNR-F5-0.1.32.zip`, `...-0.1.33-with-dlss-fg.zip`, `...-v0.1.34-with-dlss-fg.zip` | yes | 0.1.33: HDR output keys; 0.1.34: `[MFGUnlock]` keys |
 | v0.1.35.1, v0.1.36 | `OptiScaler-DLSSNR-F5-v0.1.36-with-dlss-fg.zip` | ini diffed | F5Low becomes the default frame generation output in 0.1.36 |
 | v0.1.37, v0.1.37.2, v0.1.38 | `v0.1.37-Optiscaler-F5.zip`, `v0.1.37.2-Optiscaler-F5.zip`, `v0.1.38-Optiscaler-F5.zip` | yes | new asset naming; tags can have four parts |
-| **v0.1.39** (pre-release, `OptiScaler v0.1.39-pre1 (956bb719)`) | `v0.1.39-Optiscaler-F5.zip` | yes (tested tag: v0.1.39), 2026-11-26 | Vulkan F5Low, `[Memory]`, `[DLSSG] Preset`, model weights; ini and zip diffed against 0.1.38, see below |
+| **v0.1.39** (pre-release, `OptiScaler v0.1.39-pre1 (956bb719)`) | `v0.1.39-Optiscaler-F5.zip` | yes, 2026-11-26 | Vulkan F5Low, `[Memory]`, `[DLSSG] Preset`, model weights; ini and zip diffed against 0.1.38, see below |
+| **v0.1.40** (2026-11-29) | `v0.1.40-Optiscaler-F5.zip` | yes (tested tag: v0.1.40), 2026-12-02 | Real download and install into a test folder pass (`IntegrationTests`). Ini diffed against 0.1.39, see below. Same zip root and asset naming. |
 
 Other assets of a release stay unmatched on purpose: `Optional-Vendor-Neutral-DLSS5-Forwarder.zip` (see design.md, known gaps),
 `Optional-F5Low-Update-1.1.0.184.zip` (an optional update of the F5Low plugin) and `OptiScaler-DLSSNR-Troubleshooting.md`.
@@ -61,6 +62,24 @@ There is one OptiScaler source now; F5's `VersionedKeys` say from which build ea
 ranges come from the 0.1.38 ini: `MultiViewScreens` 0 (a sum: 1, 2, 4, 8, ... per screen, 256 the combined view, +512 all screens
 as one picture), `SecondaryFeatures` 0 (stand aside; 1 own model; 2 share the main model), `DepthFade` false, far 0.5 / 0.85 /
 0.5, near 0.0 / 0.1 / 1.0, sky 1.0, all distances and strengths 0 to 1.
+
+## Config diff 0.1.39 to 0.1.40
+
+Nothing the app writes was removed or renamed, so the tested tag moved to v0.1.40. New keys, **not exposed in the app yet** (options and
+help text come in a follow-up PR; until then OptiScaler's own defaults apply, `auto` in the ini):
+
+- `[FrameGen] MotionSource` and `[DlssNr] MotionSource` (`auto`, `game`, `optical`; default game): motion from Optical F5Low instead of the
+  game's vectors, DirectX 12 games, Neural Rendering needs Finished Picture.
+- `[DlssNr] FinishedGpuWait` (0 to 3, default 2): present wait when a game renders on another queue than it presents on (Skyrim with Community Shaders).
+- `[DlssNr] PostLutExposure` (-3 to 3), `PostLutBrightness`, `PostLutGamma`, `PostLutBlacks`, `PostLutWhites`, `PostLutContrast`, `PostLutTemperature`,
+  `PostLutSaturation` (all in `[DlssNr]`, each -1 to 1, 0 is neutral): grade the picture after the LUT stack; all at 0 costs nothing.
+- `[Menu] FpsOverlayShowGpuTemp`, `...CpuTemp`, `...GpuHotspot`, `...GpuPower`, `...GpuUsage`, `...CpuHotspot`, `...CpuUsage` (default false; CPU temperature needs
+  HWiNFO, MSI Afterburner or Core Temp running).
+
+Changed comments on keys the app might manage: `[RCAS] Contrast` (now 0.0 to 2.0, below 0 counts as 0; the app doesn't write it), `CrashDump`
+(also dumps when the game ends itself with an error code), `RenderPresetOverride` (applies to "DLSS w/Dx12" too), relative paths in `[Libraries]`
+and `[Plugins]` resolve against OptiScaler's own folder first (`OptiDllPath` default "`.\OptiScaler`, or OptiScaler's folder if it doesn't exist").
+The zip root is unchanged; `f5low.dll` is 1.1.0.210, and the zip adds an optional `get_compatible_fsr4.ps1` and `docs\FSR4-OVERRIDES.md`.
 
 ## Config diff 0.1.38 to 0.1.39
 
