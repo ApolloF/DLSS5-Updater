@@ -312,12 +312,12 @@ public sealed partial class AppSettings
         var nr = _legacyOptiSource is { } repo && !repo.Equals(OptiSources.F5.Repo, StringComparison.OrdinalIgnoreCase);
         _legacyOptiSource = null;
         var picks = 0;
-        if (OptiTag is not null && !OptiSources.IsF5Tag(OptiTag))
+        if (OptiTag is not null && !OptiSources.IsInstallable(OptiTag))
         {
             OptiTag = null;
             picks++;
         }
-        foreach (var g in Games.Values.Where(g => g.OptiTag is not null && !OptiSources.IsF5Tag(g.OptiTag)))
+        foreach (var g in Games.Values.Where(g => g.OptiTag is not null && !OptiSources.IsInstallable(g.OptiTag)))
         {
             g.OptiTag = null;
             picks++;

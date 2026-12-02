@@ -280,18 +280,19 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _reloadingReleases = true;
         var store = _main.S.Store;
-        Fill(OptiVersionChoices, store.Library(LibraryKind.OptiScaler), GameViewModel.NewestOptiLabel(store), Settings.OptiTag);
-        Fill(UpliftVersionChoices, store.Library(LibraryKind.Uplift), GameViewModel.NewestUpliftLabel(store), Settings.UpliftTag);
+        Fill(OptiVersionChoices, store.Library(LibraryKind.OptiScaler), GameViewModel.NewestOptiLabel(store), Settings.OptiTag, store.OptiOffers());
+        Fill(UpliftVersionChoices, store.Library(LibraryKind.Uplift), GameViewModel.NewestUpliftLabel(store), Settings.UpliftTag, []);
         _reloadingReleases = false;
         ApplyOptiSource();
         OnPropertyChanged(nameof(SelectedOptiVersion));
         OnPropertyChanged(nameof(SelectedUpliftVersion));
 
-        static void Fill(ObservableCollection<DlssChoice> list, IReadOnlyList<LibraryBuild> builds, string newest, string? chosen)
+        static void Fill(ObservableCollection<DlssChoice> list, IReadOnlyList<LibraryBuild> builds, string newest, string? chosen, IReadOnlyList<PickerChoice> offers)
         {
             list.Clear();
             list.Add(new DlssChoice(null, char.ToUpperInvariant(newest[0]) + newest[1..]));
             foreach (var b in builds) list.Add(new DlssChoice(b.Id, b.Label));
+            foreach (var o in offers) list.Add(new DlssChoice(o.Tag, o.Label));
             if (chosen is not null && list.All(c => c.Tag != chosen)) list.Add(new DlssChoice(chosen, $"{chosen} · not downloaded"));
         }
     }
@@ -299,9 +300,9 @@ public sealed partial class SettingsViewModel : ObservableObject
     /// <summary>Hides the options the default OptiScaler build doesn't have.</summary>
     public void ApplyOptiSource()
     {
-        var source = OptiSources.F5;
         // Newest follows the latest release; unknown before the first check, which means the tested build.
         var tag = Settings.OptiTag ?? _main.S.Store.Opti?.Tag;
+        var source = OptiSources.OfTag(tag);
         var shared = GameOptionViewModel.Definitions.Nr.Concat(GameOptionViewModel.Definitions.Tonemap).Concat(GameOptionViewModel.Definitions.HdrOutput);
         foreach (var o in NrOptions.Concat(TonemapOptions).Concat(HdrOptions).Concat(shared))
             o.ApplySource(source, tag);

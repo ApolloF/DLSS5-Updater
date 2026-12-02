@@ -253,7 +253,8 @@ public sealed class RetiredComponentsTests : IDisposable
               "Components": { "DLSS5-Feeder": { "Build": "v1.18.0" }, "luma": { "Options": { "hdr": "on" } } },
               "ReShade": [ { "Section": "dfc", "Key": "passes", "Value": "3.0" }, { "Section": "Uplift", "Key": "Intensity", "Value": "0.5" } ]
             },
-            "f5-game": { "OptiTag": "v0.1.37.2-f5" }
+            "f5-game": { "OptiTag": "v0.1.37.2-f5" },
+            "main-game": { "OptiTag": "v0.9.5-main" }
           }
         }
         """;
@@ -275,6 +276,7 @@ public sealed class RetiredComponentsTests : IDisposable
             Assert.Null(s.OptiTag);
             Assert.Null(s.Games["nr-game"].OptiTag);
             Assert.Equal("v0.1.37.2-f5", s.Games["f5-game"].OptiTag);
+            Assert.Equal("v0.9.5-main", s.Games["main-game"].OptiTag);
             Assert.Null(s.Components);
             Assert.Null(s.Games["nr-game"].BuildPick(ComponentRegistry.Feeder));
             Assert.True(s.Games["nr-game"].LumaHdr);

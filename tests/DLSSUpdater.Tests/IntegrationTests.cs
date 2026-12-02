@@ -126,6 +126,20 @@ public class IntegrationTests
         await installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
         Assert.Equal(["G-Win64-Shipping.exe"], Directory.EnumerateFileSystemEntries(target).Select(f => Path.GetFileName(f)!).ToArray());
 
+        // Mainline OptiScaler (a 70 MB .7z): picked by its tag, downloaded with the GitHub digest check, placed beside the exe.
+        Assert.NotNull(store.OptiMain);
+        var mainTag = store.OptiMain!.Tag;
+        Assert.EndsWith("-main", mainTag);
+        await installer.InstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target,
+            new InstallOptions { Opti = true, Proxy = "dxgi.dll", OptiTag = mainTag, Overrides = TestProfiles.Recommended() }, null, default);
+        Assert.True(Installer.IsOptiScaler(Path.Combine(target, "dxgi.dll")));
+        Assert.True(File.Exists(Path.Combine(target, "fakenvapi.dll")), "mainline's loose files are missing");
+        Assert.False(File.Exists(Path.Combine(target, "setup_windows.bat")));
+        Assert.Null(IniFile.Load(Path.Combine(target, "OptiScaler.ini")).Get("DlssNr", "Enabled"));
+        Assert.Equal(mainTag, InstallManifest.Load(target)!.OptiTag);
+        await installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
+        Assert.Equal(["G-Win64-Shipping.exe"], Directory.EnumerateFileSystemEntries(target).Select(f => Path.GetFileName(f)!).ToArray());
+
         var dxvk = new DxvkLibrary(github);
         foreach (var channel in new[] { DxvkChannel.Stable, DxvkChannel.Lilium })
         {

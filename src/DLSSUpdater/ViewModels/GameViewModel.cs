@@ -262,7 +262,7 @@ public sealed partial class GameViewModel : ObservableObject
     /// The build the next install writes this game's OptiScaler options for: its pick, else the default, else the newest release
     /// (unknown before the first check, which means the tested build).
     /// </summary>
-    internal (OptiSource Source, string? Tag) OptiBuildForRows => (OptiSources.F5, EffectiveOptiTag ?? _s.Store.Opti?.Tag);
+    internal (OptiSource Source, string? Tag) OptiBuildForRows => (OptiSources.OfTag(EffectiveOptiTag ?? _s.Store.Opti?.Tag), EffectiveOptiTag ?? _s.Store.Opti?.Tag);
     public string? EffectiveUpliftTag => UpliftChoice?.Tag ?? _s.Settings.UpliftTag;
     public bool RenoDxEnabled => On("renodx");
     public bool LecramEnabled => On("lecram");
@@ -669,7 +669,7 @@ public sealed partial class GameViewModel : ObservableObject
         RenoDxChoice = FillAddonChoices(RenoDxChoices, AddonKind.RenoDx, over?.RenoDxId, CatalogBuildKind.RenoDx, m?.RenoDx == true ? (m.RenoDxId, m.RenoDxTag) : null);
         LecramChoice = FillAddonChoices(LecramChoices, AddonKind.Lecram, over?.LecramId, CatalogBuildKind.Lecram, m?.Lecram == true ? (m.LecramId, m.LecramTag) : null);
         ReShadeChoice = FillReShadeChoices(over?.ReShadeId, m?.ReShade == true ? m.ReShadeId : null);
-        OptiChoice = FillBuildChoices(OptiChoices, _s.Store.Library(LibraryKind.OptiScaler), _s.Settings.OptiTag, _s.Store.Opti?.Tag, over?.OptiTag, m?.Opti == true ? m.OptiTag : null);
+        OptiChoice = FillBuildChoices(OptiChoices, _s.Store.Library(LibraryKind.OptiScaler), _s.Settings.OptiTag, _s.Store.Opti?.Tag, over?.OptiTag, m?.Opti == true ? m.OptiTag : null, _s.Store.OptiOffers());
         UpliftChoice = FillBuildChoices(UpliftChoices, _s.Store.Library(LibraryKind.Uplift), _s.Settings.UpliftTag, _s.Store.Uplift?.Tag, over?.UpliftTag, m?.Uplift == true ? m.UpliftTag : null);
         _loading = loading;
         OnPropertyChanged(nameof(EffectiveLecramGeneration));
@@ -687,13 +687,15 @@ public sealed partial class GameViewModel : ObservableObject
     /// The default first ("Newest · OptiScaler F5 v0.1.38", "· download" while the release isn't in the library), then the library
     /// newest first, then a game pick the library lost (downloaded on install).
     /// </summary>
-    private static DlssChoice FillBuildChoices(ObservableCollection<DlssChoice> list, IReadOnlyList<LibraryBuild> builds, string? global, string? newest, string? pin, string? installed)
+    private static DlssChoice FillBuildChoices(ObservableCollection<DlssChoice> list, IReadOnlyList<LibraryBuild> builds, string? global, string? newest, string? pin, string? installed,
+        IReadOnlyList<PickerChoice>? offers = null)
     {
         var tag = global ?? newest;
         var inLibrary = builds.FirstOrDefault(b => b.Id == tag);
-        var def = new PickerDefault(tag, inLibrary?.Label ?? tag ?? "newest", global is null, Download: tag is not null && inLibrary is null);
+        var offered = offers?.FirstOrDefault(o => o.Tag == tag);
+        var def = new PickerDefault(tag, inLibrary?.Label ?? offered?.Name ?? tag ?? "newest", global is null, Download: tag is not null && inLibrary is null);
         list.Clear();
-        foreach (var c in GamePickerLabels.Compose(def, builds.Select(b => new PickerChoice(b.Id, b.Label)).ToList(), installed, pin, newest))
+        foreach (var c in GamePickerLabels.Compose(def, builds.Select(b => new PickerChoice(b.Id, b.Label)).Concat(offers ?? []).ToList(), installed, pin, newest))
             list.Add(new DlssChoice(c.Tag, c.Label));
         if (pin is not null && list.All(c => c.Tag != pin)) list.Add(new DlssChoice(pin, pin + BuildPickerList.DownloadSuffix));
         return list.FirstOrDefault(c => c.Tag == pin) ?? list[0];
