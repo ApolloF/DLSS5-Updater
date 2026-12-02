@@ -12,6 +12,8 @@ public class ComponentStoreTests
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
+            // A real handler stops on a cancelled token; HttpClient itself no longer does since .NET 10.
+            ct.ThrowIfCancellationRequested();
             lock (Requests) Requests.Add($"{request.Method} {request.RequestUri}");
             return Task.FromResult(respond(request));
         }
@@ -128,6 +130,91 @@ public class ComponentStoreTests
         Assert.Equal("v0.1.32-f5", store.Opti?.Tag);
         Assert.Equal("OptiScaler-DLSSNR-F5-0.1.32.zip", store.Opti!.Files[0].Name);
         Assert.Equal(new Version(0, 1, 32), store.Opti.Version);
+    }
+
+    private const string MainlineReleases =
+        """[{"tag_name":"v0.9.5","prerelease":false,"assets":[""" +
+        """{"name":"Optiscaler_0.9.5-final.20261116.7z","browser_download_url":"https://example.invalid/main.7z","digest":"sha256:77e3ed76bed04e1fb32bacb5a72799ff172f3da22ed5231c0cf3e84fe6761662"}]},""" +
+        """{"tag_name":"nightly","prerelease":true,"assets":[{"name":"Optiscaler_nightly.7z","browser_download_url":"https://example.invalid/nightly.7z"}]}]""";
+
+    [Fact]
+    public async Task MainlineSource_PicksTheFinal7z_SuffixesTheTag_AndStaysApartFromF5()
+    {
+        var gh = new FakeGitHub(r =>
+        {
+            var url = r.RequestUri!.ToString();
+            if (url.Contains(OptiSources.Mainline.Repo + "/releases")) return Json(MainlineReleases);
+            if (url.Contains(OptiSources.F5.Repo + "/releases")) return Json(F5Release);
+            if (url.StartsWith("https://api.github.com/")) return Json("[]");
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var store = new ComponentStore(new GitHubClient(gh), () => true);
+        await store.RefreshAsync(default);
+
+        Assert.Equal("v0.1.32-f5", store.Opti?.Tag);
+        Assert.Equal("v0.9.5-main", store.OptiMain?.Tag);
+        Assert.Equal("Optiscaler_0.9.5-final.20261116.7z", store.OptiMain!.Files[0].Name);
+        Assert.Equal("77e3ed76bed04e1fb32bacb5a72799ff172f3da22ed5231c0cf3e84fe6761662", store.OptiMain.Files[0].Sha256);
+        var offer = Assert.Single(store.OptiOffers());
+        Assert.Equal("v0.9.5-main", offer.Tag);
+        Assert.Equal("OptiScaler (mainline) v0.9.5 · download", offer.Label);
+    }
+
+    [Fact]
+    public async Task MainlineSource_UnreachableGitHub_NeverFailsTheRefresh_AndOffersNothingUnknown()
+    {
+        var store = new ComponentStore(new GitHubClient(new FakeGitHub(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable))), () => true);
+        await store.RefreshAsync(default);
+        Assert.Null(store.OptiMain);
+        Assert.Empty(store.OptiOffers());
+    }
+
+    [Theory]
+    [InlineData("Optiscaler_0.9.5-final.20261116.7z", true)]
+    [InlineData("Optiscaler_0.9.2a-final.20260517._Reup.7z", true)]
+    [InlineData("Optiscaler_0.9.4-final.20260718._MM.7z", true)]
+    [InlineData("Optiscaler_0.9.5-final.20261116.7z.sha256", false)]
+    [InlineData("Optiscaler_nightly.7z", false)]
+    [InlineData("OptiScaler-DLSSNR-F5-0.1.32.zip", false)]
+    public void MainlineAsset_MatchesTheFinal7z_NotNightliesOrChecksums(string name, bool match) =>
+        Assert.Equal(match, OptiSources.Mainline.Asset.IsMatch(name));
+
+    [Theory]
+    [InlineData("v0.9.5-main", "OptiScaler (mainline)", "v0.9.5", true, false)]
+    [InlineData("v0.1.40-f5", "OptiScaler F5", "v0.1.40", false, true)]
+    [InlineData("v0.9.51", "OptiScaler-NR", "v0.9.51", false, false)]
+    public void OptiTags_TellTheirSource(string tag, string name, string raw, bool main, bool f5)
+    {
+        Assert.Equal(name, OptiSources.NameOf(tag));
+        Assert.Equal(raw, OptiSources.RawTag(tag));
+        Assert.Equal(main, OptiSources.IsMainTag(tag));
+        Assert.Equal(f5, OptiSources.IsF5Tag(tag));
+        Assert.Equal(main || f5, OptiSources.IsInstallable(tag));
+    }
+
+    [Fact]
+    public void Mainline_LacksTheNeuralRenderingKeys_ButKeepsTheMenuAndPluginKeys()
+    {
+        var main = OptiSources.Mainline;
+        foreach (var (section, key) in new[] { ("DlssNr", "Enabled"), ("F5Low", "FrameGenerator"), ("MFGUnlock", "RTX40"), ("DLSSG", "Preset"), ("HDR", "PeakNits"), ("Memory", "ProtectMemory") })
+            Assert.True(main.Lacks(section, key, "v0.9.5-main"), $"[{section}] {key}");
+        foreach (var (section, key) in new[] { ("Menu", "ShortcutKey"), ("Plugins", "LoadReshade"), ("Hotfix", "ManualInputPolling") })
+            Assert.False(main.Lacks(section, key, "v0.9.5-main"), $"[{section}] {key}");
+        Assert.False(OptiSources.F5.Lacks("DlssNr", "Enabled", "v0.1.40-f5"));
+    }
+
+    [Fact]
+    public void Library_ListsF5AndMainlineBuilds_EachNewestFirstInItsOwnGroup()
+    {
+        foreach (var tag in new[] { "v0.1.39-f5", "v0.1.40-f5", "v0.9.4-main", "v0.9.5-main" })
+            ComponentStore.MarkComplete(Component.OptiScaler, new ReleaseInfo { Tag = tag });
+
+        var builds = new ComponentStore(new GitHubClient(), () => true).Library(LibraryKind.OptiScaler);
+
+        Assert.Equal(["v0.1.40-f5", "v0.1.39-f5", "v0.9.5-main", "v0.9.4-main"], builds.Select(b => b.Id));
+        Assert.Equal("OptiScaler (mainline) v0.9.5", builds[2].Label);
+        Assert.Equal(2, BuildCleanup.BeyondKeep(builds, 1).Count);
+        Assert.DoesNotContain(BuildCleanup.BeyondKeep(builds, 1), b => b.Id is "v0.1.40-f5" or "v0.9.5-main");
     }
 
     [Theory]

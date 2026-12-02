@@ -285,7 +285,7 @@ public sealed class UpliftTests : IDisposable
     [Fact]
     public async Task Install_WarnsForANewerTag_AndWritesAllExposedOptions()
     {
-        var release = new ReleaseInfo { Tag = "v2.0.1" };
+        var release = new ReleaseInfo { Tag = "v2.1.1" };
         var pkg = Path.Combine(ComponentStore.TagDir(Component.Uplift, release.Tag), "pkg");
         foreach (var rel in ComponentStore.UpliftFiles) FileUtil.AtomicWriteText(Path.Combine(pkg, rel), rel);
         ComponentStore.MarkComplete(Component.Uplift, release);
@@ -301,7 +301,7 @@ public sealed class UpliftTests : IDisposable
             }, null, default);
         }
         finally { Log.Line -= Capture; }
-        Assert.Contains(lines, l => l.Contains("WARNING") && l.Contains("newer than the tested 2.0.0"));
+        Assert.Contains(lines, l => l.Contains("WARNING") && l.Contains("newer than the tested 2.1.0"));
         Assert.All(UpliftConfig.Defaults, kv => Assert.Equal(kv.Value, Ini().Get("Uplift", kv.Key)));
         Assert.Equal("1", Ini().Get("Uplift", "Enabled"));
     }
@@ -330,13 +330,15 @@ public sealed class UpliftTests : IDisposable
     [InlineData("v1.6.2", false)]
     [InlineData("1.4.2", false)]
     [InlineData("v1.7.0", false)]
-    [InlineData("v2.0.1", true)]
+    [InlineData("v2.1.0", false)]
+    [InlineData("v2.1.1", true)]
     public void TestedVersion_WarnsOnlyForNewerTags(string tag, bool warns) => Assert.Equal(warns, UpliftConfig.Warning(tag) is not null);
 
     [Theory]
     [InlineData("v1.7.0", false)]
     [InlineData("v1.8.0", true)]
     [InlineData("v2.0.0", true)]
+    [InlineData("v2.1.0", false)]
     public void StreamlineProbeBug_WarnsFor180To200_AndNamesTheWorkingBuild(string tag, bool warns)
     {
         var warning = UpliftConfig.Warning(tag);

@@ -12,6 +12,12 @@ matter here: `SHA256SUMS.txt` now uses the binary-mode marker (`<hash> *<name>`)
 (`src/addon/host_common.hpp`, `ApplyStartEnabled`); and Uplift now runs beside a DLSS 5 game's own `nvngx_dlssnr.dll`
 instead of refusing to start.
 
+v2.1.0 (2026-11-26; upstream retired 2.0.0 as "should not be used") fixes that probe crash (see below) and checked against 2.0.0: `reshade_config_store.cpp`,
+`dlss_settings.cpp` and the package layout are identical (same three add-on files, `Uplift.fx`, `UpliftMask.fx`, `SHA256SUMS.txt` in binary mode; real download,
+hash check, install and uninstall pass in `IntegrationTests`). One new key, **not exposed in the app yet**: `HideHudless` (ADVANCED, default on: hide the HUD-less
+image from frame generation when NR can't use it; only matters with NR before or after frame generation). `UICorrection` On now also works at Before Framegen
+(was "may not work"). Tested version: 2.1.0.
+
 ## Known issue: Before FG probe (1.8.0 to 2.0.0)
 
 From 1.8.0, Uplift's Before FG start-up probe (`streamline_present.cpp`, `Poll`) creates a DXGI factory through Streamline's
@@ -19,7 +25,7 @@ own `CreateDXGIFactory1` export and hooks it, whatever the settings. When anothe
 (MFG Unlocker, or Unreal's FSR plugin with `r.FidelityFX.FI.OverrideSwapChainDX12=1`), DLSS-G's hooks run twice and the game
 faults at swap-chain creation: Phantom Blade Zero (2026-11-26) crashed in `dxgi.dll` with Uplift, `sl.interposer.dll` and
 NVIDIA's OTA `sl_dlss_g_override` on the stack, with and without MFG Unlock. Upstream issues 18 and 26; fixed in 29f0d43
-("Probe Streamline's factories without calling its export"), after 2.0.0. Avatar: Frontiers of Pandora runs 2.0.0 fine.
+("Probe Streamline's factories without calling its export"), after 2.0.0 and shipped in 2.1.0. Avatar: Frontiers of Pandora runs 2.0.0 fine.
 The app warns at install for 1.8.0 to 2.0.0 and names 1.7.0, the last build without the probe, as the per-game pick.
 
 ## Release package

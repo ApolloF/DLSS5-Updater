@@ -16,12 +16,12 @@ public sealed class OptiBuildNameTests : IDisposable
 
     public void Dispose() => Directory.Delete(_tmp, true);
 
-    private GameViewModel NewGame(AppSettings settings, Action<string>? seedGameDir = null)
+    private GameViewModel NewGame(AppSettings settings, Action<string>? seedGameDir = null, ComponentStore? store = null)
     {
         var root = Path.Combine(_tmp, "game");
         Directory.CreateDirectory(root);
         seedGameDir?.Invoke(root);
-        var store = new ComponentStore(new GitHubClient(), () => true);
+        store ??= new ComponentStore(new GitHubClient(), () => true);
         return new GameViewModel(new GameInfo { Id = root, Root = root, Name = "Build game", Installs = [root] },
             new Services { Settings = settings, Store = store, Installer = new Installer(store) });
     }
@@ -73,6 +73,32 @@ public sealed class OptiBuildNameTests : IDisposable
             m.Save(root);
         });
         Assert.Equal("OptiScaler F5", OptiRowName(f5Game));
+    }
+
+    [Fact]
+    public void ComponentRow_NamesAMainlineInstall_AndAMainlinePickSwitchesTheRowsToItsKeys()
+    {
+        var installed = NewGame(new AppSettings(), root => new InstallManifest { Opti = true, OptiTag = "v0.9.5-main", Mode = InstallMode.OptiScaler }.Save(root));
+        Assert.Equal("OptiScaler (mainline)", OptiRowName(installed));
+
+        var settings = new AppSettings();
+        var picked = NewGame(settings);
+        Assert.Same(OptiSources.F5, picked.OptiBuildForRows.Source);
+        settings.For(picked.Id).OptiTag = "v0.9.5-main";
+        picked.OptiChoice = new DlssChoice("v0.9.5-main", "x");
+        Assert.Same(OptiSources.Mainline, picked.OptiBuildForRows.Source);
+        Assert.Equal("v0.9.5-main", picked.OptiBuildForRows.Tag);
+    }
+
+    [Fact]
+    public void BuildPickers_OfferTheNewestMainlineRelease_NextToTheLibraryBuilds()
+    {
+        var store = new ComponentStore(new GitHubClient(), () => true) { OptiMain = new ReleaseInfo { Tag = "v0.9.5-main" } };
+        var game = NewGame(new AppSettings(), store: store);
+        game.RebuildAddonChoices();
+
+        Assert.Contains(game.OptiChoices, c => c.Tag == "v0.9.5-main" && c.Label.Contains("OptiScaler (mainline) v0.9.5") && c.Label.EndsWith(BuildPickerList.DownloadSuffix));
+        Assert.Equal(OptiSources.F5.Name, OptiSources.NameOf(game.OptiChoices[0].Tag));
     }
 
     [Fact]

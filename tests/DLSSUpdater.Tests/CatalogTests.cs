@@ -13,6 +13,8 @@ public sealed class CatalogTests : IDisposable
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
+            // A real handler stops on a cancelled token; HttpClient itself no longer does since .NET 10.
+            ct.ThrowIfCancellationRequested();
             lock (Requests) Requests.Add(request);
             return Task.FromResult(respond(request));
         }

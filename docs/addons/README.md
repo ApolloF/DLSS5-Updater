@@ -13,6 +13,7 @@ checked, and keep the "Checked builds" table current.
 | DLSS5 Neural Rendering | Lecram | `renodx-dlss5.addon64` (≤ v10.x), `dlss5-nr.addon64` (v11+) | [lecram-dlss5.md](lecram-dlss5.md) |
 | MFG Unlock | mavismmg | `renodx-mfgunlock.addon64` | [mfg-unlock.md](mfg-unlock.md) (open source, MIT; checked builds, config keys by version, DLSS 5 NR rule) |
 | OptiScaler F5 | janblade | `OptiScaler.dll` + `OptiScaler\` folder | [optiscaler-f5.md](optiscaler-f5.md) (open source; checked builds, keys by version, not-exposed keys) |
+| OptiScaler (mainline) | optiscaler team | `OptiScaler.dll` + loose files beside the exe | [optiscaler-mainline.md](optiscaler-mainline.md) (open source; second build next to F5, no neural rendering) |
 
 HSF's licence is private (no sharing of builds), so none of the methods below apply to it.
 

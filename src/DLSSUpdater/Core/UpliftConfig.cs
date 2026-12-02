@@ -1,9 +1,9 @@
 namespace DLSSUpdater.Core;
 
-/// <summary>GITC Uplift v2.0.0's ReShade.ini contract; see docs/addons/gitc-uplift.md.</summary>
+/// <summary>GITC Uplift v2.1.0's ReShade.ini contract; see docs/addons/gitc-uplift.md.</summary>
 public static class UpliftConfig
 {
-    public const string TestedVersion = "2.0.0";
+    public const string TestedVersion = "2.1.0";
     public const string Section = "Uplift";
     public static bool IsUplift(IniOverride o) => o.Section.Trim().Equals(Section, StringComparison.OrdinalIgnoreCase);
     public static string NrPath(string target) => Path.Combine(target, ComponentStore.UpliftNrDir, ComponentStore.DlssNrFile);
@@ -12,7 +12,7 @@ public static class UpliftConfig
         var v = FileUtil.ParseTag(tag);
         if (v > FileUtil.ParseTag(TestedVersion)) return $"GITC Uplift {tag} is newer than the tested {TestedVersion}; its settings or package may have changed.";
         return v >= StreamlineProbeBug.From && v <= StreamlineProbeBug.Until
-            ? $"GITC Uplift {tag} can crash a game at start when another layer also wraps Streamline's DXGI factory (Unreal's FSR frame interpolation swap chain, MFG Unlocker): fixed upstream after 2.0.0 (issue 18). If the game crashes, pick GITC Uplift 1.7.0 for it."
+            ? $"GITC Uplift {tag} can crash a game at start when another layer also wraps Streamline's DXGI factory (Unreal's FSR frame interpolation swap chain, MFG Unlocker): fixed in 2.1.0 (issue 18; upstream has retired 2.0.0). Update GITC Uplift, or pick 1.7.0 for the game if it crashes."
             : null;
     }
 
