@@ -30,8 +30,8 @@ public sealed partial class LumaSettingsViewModel : ObservableObject
     public bool HasBuilds => BuildChoices.Count > 0;
 
     public string Info => HasBuilds
-        ? "Luma zips are downloaded when a game that uses one is installed, checked against the SHA-256 in the catalog. Imported zips stay until you remove them."
-        : "Nothing downloaded or imported yet: a game's Luma zip is downloaded the first time you install it.";
+        ? Loc.T("Luma_zips_are_downloaded_when_a")
+        : Loc.T("Nothing_downloaded_or_imported_yet_a");
 
     public void Reload()
     {
@@ -46,13 +46,13 @@ public sealed partial class LumaSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task Import()
     {
-        var dlg = new OpenFileDialog { Filter = "Luma zip|*.zip|All files|*.*", Title = "Select a Luma zip (Luma-<Game>.zip)" };
+        var dlg = new OpenFileDialog { Filter = Loc.T("Luma_zip_zip_All_files"), Title = Loc.T("Select_a_Luma_zip_Luma_Game") };
         if (dlg.ShowDialog() != true) return;
         try
         {
             var build = await Task.Run(() => _main.S.Store.ImportLumaBuild(dlg.FileName));
             SelectedBuildChoice = null;
-            Status = $"Imported {build.Label}.";
+            Status = Loc.F("Imported", build.Label);
             await _changed();
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or FileNotFoundException)
@@ -74,7 +74,7 @@ public sealed partial class LumaSettingsViewModel : ObservableObject
             }
         _main.S.Store.RemoveLuma(id);
         settings.Save();
-        Status = $"Removed {build.Label}.";
+        Status = Loc.F("Removed", build.Label);
         await _changed();
     }
 }

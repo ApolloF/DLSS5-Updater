@@ -114,10 +114,10 @@ public static class ComponentRegistry
     public static ComponentDefinition Register(ComponentDefinition def)
     {
         if (string.IsNullOrWhiteSpace(def.Id) || def.Id.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_')))
-            throw new ArgumentException($"\"{def.Id}\" is not a component id (letters, digits, '-', '.', '_').", nameof(def));
+            throw new ArgumentException(Loc.F("is_not_a_component_id_letters", def.Id), nameof(def));
         var added = Defs.GetOrAdd(def.Id, def);
         if (!ReferenceEquals(added, def) && !SameDefinition(added, def))
-            throw new InvalidOperationException($"Component id \"{def.Id}\" is already registered for {added.Name}.");
+            throw new InvalidOperationException(Loc.F("Component_id_is_already_registered_for", def.Id, added.Name));
         return added;
     }
 

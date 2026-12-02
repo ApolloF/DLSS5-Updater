@@ -14,7 +14,7 @@ public sealed record PickerEntry(string Tag, string Version, string Label, strin
 /// </summary>
 public static class BuildPickerList
 {
-    public const string DownloadSuffix = " · download";
+    public static string DownloadSuffix => " · " + Loc.T("marker_download");
 
     public static IReadOnlyList<PickerChoice> Merge(IEnumerable<PickerEntry> library, IEnumerable<PickerEntry> offers)
     {
@@ -62,8 +62,8 @@ public sealed record PickerDefault(string? Tag, string Name, bool FollowsNewest,
 /// </summary>
 public static class GamePickerLabels
 {
-    public const string Newest = "Newest";
-    public const string Default = "Default";
+    public static string Newest => Loc.T("Newest_label");
+    public static string Default => Loc.T("Default_label");
 
     /// <param name="builds">The builds newest first (library builds and catalog offers, see <see cref="BuildPickerList.Merge"/>).</param>
     /// <param name="installed">The tag of the build installed in this game, if any.</param>
@@ -78,13 +78,13 @@ public static class GamePickerLabels
         var head = def.FollowsNewest && (defIsNewest || def.Tag is null && def.Download) ? Newest : Default;
         var list = new List<PickerChoice>
         {
-            new(null, Join(head, def.Name, head == Default && defIsNewest ? "newest" : null, def.Tag is not null && Same(def.Tag, installed) ? "installed" : null,
-                def.Download ? "download" : null)),
+            new(null, Join(head, def.Name, head == Default && defIsNewest ? Loc.T("marker_newest") : null, def.Tag is not null && Same(def.Tag, installed) ? Loc.T("marker_installed") : null,
+                def.Download ? Loc.T("marker_download") : null)),
         };
         foreach (var b in builds)
         {
             if (Same(b.Tag, def.Tag) && !Same(b.Tag, pin)) continue;
-            var name = Join(b.Name, Same(b.Tag, newestTag) && !(defIsNewest && Same(b.Tag, def.Tag)) ? "newest" : null, Same(b.Tag, installed) ? "installed" : null);
+            var name = Join(b.Name, Same(b.Tag, newestTag) && !(defIsNewest && Same(b.Tag, def.Tag)) ? Loc.T("marker_newest") : null, Same(b.Tag, installed) ? Loc.T("marker_installed") : null);
             list.Add(b with { Name = name });
         }
         return list;

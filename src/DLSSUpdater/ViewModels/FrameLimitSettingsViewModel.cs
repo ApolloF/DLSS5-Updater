@@ -57,11 +57,10 @@ public sealed partial class FrameLimitSettingsViewModel : ObservableObject
         }
     }
 
-    public string FpsHint => $"{FrameLimitRules.MinFps} to {FrameLimitRules.MaxFps}";
+    public string FpsHint => Loc.F("to_2", FrameLimitRules.MinFps, FrameLimitRules.MaxFps);
 
     public string Explanation =>
-        "Used by every game that has no choice of its own on its page. Auto picks the NVIDIA driver limiter on NVIDIA cards (nothing is placed in the game). " +
-        "Nothing changes in a game until you press Apply on its page.";
+        Loc.T("Used_by_every_game_that_has");
 
     private void Save()
     {
@@ -73,7 +72,7 @@ public sealed partial class FrameLimitSettingsViewModel : ObservableObject
     {
         _filling = true;
         MethodChoices.Clear();
-        MethodChoices.Add(new DlssChoice(null, "Auto (NVIDIA driver limiter on NVIDIA cards)"));
+        MethodChoices.Add(new DlssChoice(null, Loc.T("Auto_NVIDIA_driver_limiter_on_NVIDIA")));
         foreach (var m in LimitMethods.All) MethodChoices.Add(new DlssChoice(LimitMethods.Id(m), LimitMethods.Label(m)));
         var own = FrameLimitSettings.Method(Settings.PickOf(ComponentRegistry.FrameLimit));
         MethodChoice = MethodChoices.FirstOrDefault(c => own is not null && c.Tag == LimitMethods.Id(own.Value)) ?? MethodChoices[0];
@@ -103,7 +102,7 @@ public sealed partial class LimiterLibraryRow : ObservableObject
 
     public string Title => ComponentRegistry.Find(_id)?.Name ?? _id;
     public string FileNames => LimiterFiles.Names(_id);
-    public string AutomationName => $"{Title} builds in the library";
+    public string AutomationName => Loc.F("builds_in_the_library_2", Title);
 
     public ObservableCollection<DlssChoice> Choices { get; } = [];
 
@@ -112,8 +111,8 @@ public sealed partial class LimiterLibraryRow : ObservableObject
     public bool HasBuilds => Choices.Count > 0;
 
     public string Info => HasBuilds
-        ? $"{Choices.Count} build{(Choices.Count == 1 ? "" : "s")} in the library. Downloaded builds come from the catalog (checked against its SHA-256); imported ones are copied as they are and only go when you remove them."
-        : $"Nothing in the library yet. It is downloaded from the catalog when a game needs it, or import {FileNames} (a file, the release folder or its .zip).";
+        ? Loc.F("build_in_the_library_Downloaded_builds", Choices.Count, (Choices.Count == 1 ? "" : "s"))
+        : Loc.F("Nothing_in_the_library_yet_It", FileNames);
 
     public void Reload()
     {
@@ -128,14 +127,14 @@ public sealed partial class LimiterLibraryRow : ObservableObject
     [RelayCommand]
     private async Task Import()
     {
-        var dlg = new OpenFileDialog { Filter = $"{Title}|{string.Join(';', LimiterFiles.All.Where(f => f.LimiterId == _id).Select(f => f.Name))};*.zip", Title = $"Select {FileNames} or a .zip of the release" };
+        var dlg = new OpenFileDialog { Filter = Loc.F("zip", Title, string.Join(';', LimiterFiles.All.Where(f => f.LimiterId == _id).Select(f => f.Name))), Title = Loc.F("Select_or_a_zip_of_the", FileNames) };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FileName);
     }
 
     [RelayCommand]
     private async Task ImportFolder()
     {
-        var dlg = new OpenFolderDialog { Title = $"Select the folder with {FileNames}" };
+        var dlg = new OpenFolderDialog { Title = Loc.F("Select_the_folder_with", FileNames) };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FolderName);
     }
 
@@ -150,14 +149,14 @@ public sealed partial class LimiterLibraryRow : ObservableObject
             await _main.AutoCleanUpAfterImportAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or FileNotFoundException)
-        { Log.Error($"Import of {Title} failed", ex); Views.Dialog.Show("Import failed", UserErrors.Message(ex)); }
+        { Log.Error($"Import of {Title} failed", ex); Views.Dialog.Show(Loc.T("Import_failed"), UserErrors.Message(ex)); }
     }
 
     [RelayCommand]
     private async Task Remove()
     {
         if (Selected?.Tag is not { } id || Store.LimiterBuildFor(id) is not { } build) return;
-        if (!Views.Dialog.Confirm("Remove from library", $"Remove {build.Label} from the library? Games that already have it keep their copy.", "Remove", danger: true)) return;
+        if (!Views.Dialog.Confirm(Loc.T("Remove_from_library"), Loc.F("Remove_from_the_library_Games_that_2", build.Label), Loc.T("Remove"), danger: true)) return;
         try
         {
             Store.RemoveLimiter(id);

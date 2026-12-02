@@ -13,53 +13,53 @@ public static partial class SettingsOptions
             var value = UpliftConfig.Defaults[key];
             var def = choices.First(c => IniOptionViewModel.Same(c.Value, value));
             return new IniOptionViewModel(label, hint, UpliftConfig.Section, key, rs,
-                [new($"Default · {def.Label}", value, def.Description), .. choices, new("Leave game setting", null)]).About("uplift");
+                [new(Loc.F("Default_3", def.Label), value, def.Description), .. choices, new(Loc.T("Leave_game_setting"), null)]).About("uplift");
         }
         IniOptionViewModel Enum(string label, string hint, string key, params string[] labels) =>
             Choices(label, hint, key, labels.Select((name, i) => new OptionChoice(name, i.ToString(CultureInfo.InvariantCulture))).ToArray());
-        IniOptionViewModel Bool(string label, string hint, string key) => Enum(label, hint, key, "Off", "On");
+        IniOptionViewModel Bool(string label, string hint, string key) => Enum(label, hint, key, Loc.T("Off"), Loc.T("On"));
         IniOptionViewModel Number(string label, string hint, string key, params double[] values) =>
             Choices(label, hint, key, values.Select(v => new OptionChoice(v.ToString(CultureInfo.InvariantCulture), v.ToString(CultureInfo.InvariantCulture))).ToArray());
         double[] Unit() => Enumerable.Range(0, 11).Select(i => i / 10d).ToArray();
         return
         [
-            Bool("Start enabled", "2.0.0+. Off: every game session starts with NR off, so the game starts up without it; turn it on in the overlay or with the hotkey. On: NR runs from the first frame.", "StartEnabled"),
-            Number("Enable hotkey", "Virtual-key code 0-255; 0 means no hotkey.", "EnableKey", Enumerable.Range(0, 256).Select(i => (double)i).ToArray()),
-            Number("Intensity", "NR strength, 0-10; the overlay slider covers 0-1.", "Intensity", [.. Unit(), 2, 3, 4, 5, 6, 7, 8, 9, 10]),
-            Enum("Style", "NR style A, B or C.", "Style", "Style A", "Style B", "Style C"),
-            Enum("Network preset", "Preset B (Small FP8) needs NR 310.9.16; its kernels are experimental and RTX 50 only.", "Preset", "Runtime default", "A: Legacy", "B: Small FP8"),
-            Number("Pass count", "Number of NR passes, 1-10.", "PassCount", Enumerable.Range(1, 10).Select(i => (double)i).ToArray()),
-            Enum("Model resolution", "Resolution at which NR runs. Custom uses Resolution scale.", "ResolutionMode", "Full", "Quality 67%", "Balanced 58%", "Performance 50%", "Match game", "Custom"),
-            Number("Resolution scale", "Custom model resolution, 25-100%.", "ResolutionScale", Enumerable.Range(25, 76).Select(i => (double)i).ToArray()),
-            Enum("NR stage", "Auto chooses the NR stage; After DLSS and Present select it explicitly.", "Source", "Auto", "After DLSS", "Present"),
-            Bool("Before upscaling", "Run NR before upscaling (experimental).", "PreUpscale"),
-            Bool("Keep faces", "Preserve faces; costs one extra NR run per frame.", "KeepFaces"),
-            Number("Face protection", "Face protection strength, 0-1.", "FaceProtection", Unit()),
-            Number("Lighting scale", "Lighting scale as a percentage of image height, 0.5-10%.", "LightingScale", 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10),
-            Bool("Character mask", "Enable the automatic character mask.", "AutoMask"),
-            Number("Structure", "Local structure strength, 0-1.", "LocalStructure", Unit()),
-            Number("Tone", "Local tone strength, 0-1.", "LocalTone", Unit()),
-            Number("Skin structure", "Skin structure strength, 0-1; -1 follows Structure.", "SkinStructure", [-1, .. Unit()]),
-            Enum("UI correction", "Auto, disable or enable UI correction.", "UICorrection", "Auto", "Off", "On"),
-            Enum("Motion vectors", "Motion-vector source for NR.", "MotionVectors", "Auto", "DLSS", "Launchpad", "None", "Lumenite"),
-            Enum("Upsampling", "Classic or edge-aware upsampling.", "Upsampling", "Classic", "Edge-aware"),
-            Bool("Present with frame generation", "Runs NR on generated frames too: 3-4x the Present cost at 3x/4x frame generation, can wipe out its gain. After DLSS avoids this.", "PresentWithFrameGen"),
-            Bool("Cross-queue passes", "Experimental, 64-bit DX12 only: a DLSS-stage pass and a later Present pass may run on different GPU queues. Can cost FPS and latency; with frame generation it also needs Present with frame generation.", "AllowCrossQueuePasses"),
-            Enum("Input encoding", "Auto detects the input encoding; other choices select it explicitly.", "Encoding", "Auto", "Linear BT.709", "sRGB", "BT.2100 PQ", "scRGB", "scRGB-nl"),
-            Number("Diffuse white", "0 = automatic; otherwise 48-500 nits.", "DiffuseWhiteNits", 0, 48, 80, 100, 150, 200, 250, 300, 400, 500),
-            Enum("Input exposure", "Exposure source; Auto combines the game and Uplift meter.", "InputExposure", "Auto", "Game", "Metered", "Manual"),
-            Enum("Auto exposure mode", "Blend or switch exposure sources; used only with Input exposure Auto.", "AutoExposureMode", "Blend", "Switch"),
-            Number("Auto exposure blend", "0 = game exposure; 1 = Uplift meter. Used with automatic exposure.", "AutoExposureBlend", Unit()),
-            Enum("Exposure adaptation", "Off or smooth exposure adaptation.", "ExposureAdapt", "Off", "Smooth"),
-            Enum("VRAM check", "VRAM budget check policy.", "VramCheck", "Careful", "Relaxed", "Off"),
-            Number("Grace period", "Grace period in seconds, 0-60.", "GraceSeconds", Enumerable.Range(0, 61).Select(i => (double)i).ToArray()),
-            Enum("NGX hooks", "Off is safe mode: Present only. Takes effect from the next game start.", "NgxHooks", "Auto", "Off"),
-            Enum("Foreign NR", "Yield stands down for a foreign NR producer; Observe watches it. Keep other NR routes uninstalled.", "ForeignNr", "Yield", "Observe"),
-            Enum("Vulkan NR", "Native, Direct3D 12 or a separate helper process. Vulkan needs ReShade 6.8+.", "VulkanNr", "Native", "Direct3D 12", "Helper"),
-            Bool("Use D3D9Ex", "From next start; exclusive fullscreen becomes borderless.", "UseD3D9Ex"),
-            Bool("NVIDIA indicator", "Show NVIDIA's indicator from the next load.", "ShowNvIndicator"),
-            Enum("Log level", "Amount of information written to the log.", "LogLevel", "Error", "Warning", "Info", "Debug"),
-            Enum("Mask blend mode", "NR 310.9.16 only. The meanings of values 0-3 are undocumented.", "MaskBlendMode", "0 (undocumented)", "1 (undocumented)", "2 (undocumented)", "3 (undocumented)"),
+            Bool(Loc.T("Start_enabled"), Loc.T("2_0_0_Off_every_game"), "StartEnabled"),
+            Number(Loc.T("Enable_hotkey"), Loc.T("Virtual_key_code_0_255_0"), "EnableKey", Enumerable.Range(0, 256).Select(i => (double)i).ToArray()),
+            Number(Loc.T("Intensity"), Loc.T("NR_strength_0_10_the_overlay"), "Intensity", [.. Unit(), 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+            Enum(Loc.T("Style"), Loc.T("NR_style_A_B_or_C"), "Style", Loc.T("Style_A"), Loc.T("Style_B"), Loc.T("Style_C")),
+            Enum(Loc.T("Network_preset"), Loc.T("Preset_B_Small_FP8_needs_NR"), "Preset", Loc.T("Runtime_default"), Loc.T("A_Legacy"), Loc.T("B_Small_FP8")),
+            Number(Loc.T("Pass_count"), Loc.T("Number_of_NR_passes_1_10"), "PassCount", Enumerable.Range(1, 10).Select(i => (double)i).ToArray()),
+            Enum(Loc.T("Model_resolution"), Loc.T("Resolution_at_which_NR_runs_Custom"), "ResolutionMode", Loc.T("Full"), Loc.T("Quality_67"), Loc.T("Balanced_58"), Loc.T("Performance_50"), Loc.T("Match_game"), Loc.T("Custom_3")),
+            Number(Loc.T("Resolution_scale"), Loc.T("Custom_model_resolution_25_100"), "ResolutionScale", Enumerable.Range(25, 76).Select(i => (double)i).ToArray()),
+            Enum(Loc.T("NR_stage"), Loc.T("Auto_chooses_the_NR_stage_After"), "Source", Loc.T("Auto"), Loc.T("After_DLSS"), Loc.T("Present")),
+            Bool(Loc.T("Before_upscaling"), Loc.T("Run_NR_before_upscaling_experimental"), "PreUpscale"),
+            Bool(Loc.T("Keep_faces"), Loc.T("Preserve_faces_costs_one_extra_NR"), "KeepFaces"),
+            Number(Loc.T("Face_protection"), Loc.T("Face_protection_strength_0_1"), "FaceProtection", Unit()),
+            Number(Loc.T("Lighting_scale"), Loc.T("Lighting_scale_as_a_percentage_of"), "LightingScale", 0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 7.5, 10),
+            Bool(Loc.T("Character_mask"), Loc.T("Enable_the_automatic_character_mask"), "AutoMask"),
+            Number(Loc.T("Structure"), Loc.T("Local_structure_strength_0_1"), "LocalStructure", Unit()),
+            Number(Loc.T("Tone"), Loc.T("Local_tone_strength_0_1"), "LocalTone", Unit()),
+            Number(Loc.T("Skin_structure"), Loc.T("Skin_structure_strength_0_1_1"), "SkinStructure", [-1, .. Unit()]),
+            Enum(Loc.T("UI_correction"), Loc.T("Auto_disable_or_enable_UI_correction"), "UICorrection", Loc.T("Auto"), Loc.T("Off"), Loc.T("On")),
+            Enum(Loc.T("Motion_vectors"), Loc.T("Motion_vector_source_for_NR"), "MotionVectors", Loc.T("Auto"), "DLSS", Loc.T("Launchpad"), Loc.T("None_2"), Loc.T("Lumenite")),
+            Enum(Loc.T("Upsampling"), Loc.T("Classic_or_edge_aware_upsampling"), "Upsampling", Loc.T("Classic"), Loc.T("Edge_aware")),
+            Bool(Loc.T("Present_with_frame_generation"), Loc.T("Runs_NR_on_generated_frames_too"), "PresentWithFrameGen"),
+            Bool(Loc.T("Cross_queue_passes"), Loc.T("Experimental_64_bit_DX12_only_a"), "AllowCrossQueuePasses"),
+            Enum(Loc.T("Input_encoding"), Loc.T("Auto_detects_the_input_encoding_other"), "Encoding", Loc.T("Auto"), Loc.T("Linear_BT_709"), "sRGB", Loc.T("BT_2100_PQ"), "scRGB", "scRGB-nl"),
+            Number(Loc.T("Diffuse_white"), Loc.T("0_automatic_otherwise_48_500_nits"), "DiffuseWhiteNits", 0, 48, 80, 100, 150, 200, 250, 300, 400, 500),
+            Enum(Loc.T("Input_exposure"), Loc.T("Exposure_source_Auto_combines_the_game"), "InputExposure", Loc.T("Auto"), Loc.T("Game"), Loc.T("Metered"), Loc.T("Manual")),
+            Enum(Loc.T("Auto_exposure_mode"), Loc.T("Blend_or_switch_exposure_sources_used"), "AutoExposureMode", Loc.T("Blend"), Loc.T("Switch")),
+            Number(Loc.T("Auto_exposure_blend"), Loc.T("0_game_exposure_1_Uplift_meter"), "AutoExposureBlend", Unit()),
+            Enum(Loc.T("Exposure_adaptation"), Loc.T("Off_or_smooth_exposure_adaptation"), "ExposureAdapt", Loc.T("Off"), Loc.T("Smooth")),
+            Enum(Loc.T("VRAM_check"), Loc.T("VRAM_budget_check_policy"), "VramCheck", Loc.T("Careful"), Loc.T("Relaxed"), Loc.T("Off")),
+            Number(Loc.T("Grace_period"), Loc.T("Grace_period_in_seconds_0_60"), "GraceSeconds", Enumerable.Range(0, 61).Select(i => (double)i).ToArray()),
+            Enum(Loc.T("NGX_hooks"), Loc.T("Off_is_safe_mode_Present_only"), "NgxHooks", Loc.T("Auto"), Loc.T("Off")),
+            Enum(Loc.T("Foreign_NR"), Loc.T("Yield_stands_down_for_a_foreign"), "ForeignNr", Loc.T("Yield"), Loc.T("Observe")),
+            Enum(Loc.T("Vulkan_NR"), Loc.T("Native_Direct3D_12_or_a_separate"), "VulkanNr", Loc.T("Native"), Loc.T("Direct3D_12"), Loc.T("Helper")),
+            Bool(Loc.T("Use_D3D9Ex"), Loc.T("From_next_start_exclusive_fullscreen_becomes"), "UseD3D9Ex"),
+            Bool(Loc.T("NVIDIA_indicator"), Loc.T("Show_NVIDIA_s_indicator_from_the"), "ShowNvIndicator"),
+            Enum(Loc.T("Log_level"), Loc.T("Amount_of_information_written_to_the"), "LogLevel", Loc.T("Error"), Loc.T("Warning"), Loc.T("Info"), Loc.T("Debug")),
+            Enum(Loc.T("Mask_blend_mode"), Loc.T("NR_310_9_16_only_The"), "MaskBlendMode", Loc.T("0_undocumented"), Loc.T("1_undocumented"), Loc.T("2_undocumented"), Loc.T("3_undocumented")),
         ];
     }
 }

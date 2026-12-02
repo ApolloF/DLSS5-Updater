@@ -31,11 +31,11 @@ public sealed partial class ComponentStore
         {
             var channel = await client.CheckFoldersAsync(settings.LecramFolderKey, ct);
             if (!channel.Offline) settings.LecramFolderKey = channel.Key;
-            if (channel.Offline) settings.LecramLastResult = "Offline; keeping the Lecram library (cached listing).";
-            else if (channel.Latest is not { } latest) settings.LecramLastResult = "No v11 or newer builds found; keeping the Lecram library.";
+            if (channel.Offline) settings.LecramLastResult = Loc.T("Offline_keeping_the_Lecram_library_cached");
+            else if (channel.Latest is not { } latest) settings.LecramLastResult = Loc.T("No_v11_or_newer_builds_found");
             else if (latest.Hash.Equals(settings.LecramLastAssetHash, StringComparison.OrdinalIgnoreCase)
                      && settings.LecramLastBuildId is { } id && LecramBuilds.Any(b => b.Id == id))
-                settings.LecramLastResult = $"Up to date: {settings.LecramLastVersion}.";
+                settings.LecramLastResult = Loc.F("Up_to_date", settings.LecramLastVersion);
             else
             {
                 Directory.CreateDirectory(temp);
@@ -50,16 +50,16 @@ public sealed partial class ComponentStore
                     File.Move(package, addon);
                 }
                 else host = MediaFireClient.ExtractPackage(package, set);
-                if (!LooksLikeLecramV11(addon)) throw new InvalidDataException("Downloaded add-on is not a recognised Lecram v11 build.");
+                if (!LooksLikeLecramV11(addon)) throw new InvalidDataException(Loc.T("Downloaded_add_on_is_not_a"));
                 var before = LecramBuilds.Select(b => b.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var build = ImportLecram(addon, downloaded: true);
-                if (build.Generation != Generation.V11) throw new InvalidDataException("Downloaded add-on is not Lecram v11.");
+                if (build.Generation != Generation.V11) throw new InvalidDataException(Loc.T("Downloaded_add_on_is_not_Lecram"));
                 if (host) StoreLecramHost(build, set);
                 if (!before.Contains(build.Id)) AdoptImportedAddon(settings, AddonKind.Lecram, build);
                 settings.LecramLastAssetHash = latest.Hash;
                 settings.LecramLastBuildId = build.Id;
                 settings.LecramLastVersion = build.DetectedLabel;
-                settings.LecramLastResult = $"Available in library: {build.DetectedLabel}.";
+                settings.LecramLastResult = Loc.F("Available_in_library", build.DetectedLabel);
             }
             if (!string.IsNullOrWhiteSpace(channel.Notice)) settings.LecramLastResult += " " + channel.Notice;
             Log.Info("Lecram: " + settings.LecramLastResult);
@@ -68,7 +68,7 @@ public sealed partial class ComponentStore
                                    && ex is HttpRequestException or OperationCanceledException or IOException or InvalidDataException
                                       or UnauthorizedAccessException or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
-            settings.LecramLastResult = "Check failed; keeping the Lecram library. " + (UserErrors.IsCurated(ex) ? ex.Message : "The details are in the log.");
+            settings.LecramLastResult = Loc.T("Check_failed_keeping_the_Lecram_library") + (UserErrors.IsCurated(ex) ? ex.Message : Loc.T("The_details_are_in_the_log"));
             if (!UserErrors.IsCurated(ex)) Log.Warn($"Lecram check failed ({ex.Message})");
             Log.Info("Lecram: " + settings.LecramLastResult);
         }
@@ -108,7 +108,7 @@ public sealed partial class ComponentStore
     /// <summary>The package is read in memory and only its known entries are written (<see cref="MediaFireClient.ExtractPackage"/>); the exe is never run.</summary>
     private AddonBuild ImportLecramPackage(string source)
     {
-        if (!File.Exists(source)) throw new FileNotFoundException("The file doesn't exist.", source);
+        if (!File.Exists(source)) throw new FileNotFoundException(Loc.T("The_file_doesn_t_exist"), source);
         var temp = Path.Combine(AppPaths.Cache, "lecram-import-" + Guid.NewGuid().ToString("N"));
         try
         {
@@ -167,7 +167,7 @@ public sealed partial class ComponentStore
         var present = LecramHostFiles.Count(rel => File.Exists(Path.Combine(dir, rel)));
         if (present == 0) return null;
         return present == LecramHostFiles.Length ? dir
-            : throw new InvalidDataException($"The Lecram build {build.Name} has only part of NR's host in the library. Import its setup exe or add-on zip again.");
+            : throw new InvalidDataException(Loc.F("The_Lecram_build_has_only_part", build.Name));
     }
 
     /// <summary>Whether <paramref name="build"/> carries the 32-bit add-on and NR's host; a partial set counts as none.</summary>
@@ -181,14 +181,14 @@ public sealed partial class ComponentStore
     /// <param name="knownLabel">The version the catalog names the build by (its release tag); it wins over the binary's strings.</param>
     internal AddonBuild ImportLecram(string source, bool downloaded, string? knownLabel = null)
     {
-        if (!File.Exists(source)) throw new FileNotFoundException("The add-on file doesn't exist.", source);
+        if (!File.Exists(source)) throw new FileNotFoundException(Loc.T("The_add_on_file_doesn_t"), source);
         var original = FileUtil.OriginalFilename(source);
         Generation generation;
         if (string.IsNullOrEmpty(original))
         {
             if (!LooksLikeLecramV11(source))
                 throw new InvalidDataException(
-                    $"This file isn't Lecram's add-on. Choose {Lecram10File} (v10 and older), {Lecram11File} (v11 and newer), the author's DLSS5 NR setup exe or his add-on zip.");
+                    Loc.F("This_file_isn_t_Lecram_s", Lecram10File, Lecram11File));
             generation = Generation.V11;
         }
         else if (original.Equals(Lecram10File, StringComparison.OrdinalIgnoreCase)) generation = Generation.V10;
@@ -196,11 +196,11 @@ public sealed partial class ComponentStore
         else
         {
             var which = original.Equals(RenoDxFile, StringComparison.OrdinalIgnoreCase) || LegacyRenoDxFiles.Contains(original, StringComparer.OrdinalIgnoreCase)
-                ? "ShortFuse's add-on; import it under the RenoDX DLSS add-on instead"
-                : original.Equals(DfcFile, StringComparison.OrdinalIgnoreCase) ? "Deep Fried Chicken, which this app no longer installs"
+                ? Loc.T("ShortFuse_s_add_on_import_it")
+                : original.Equals(DfcFile, StringComparison.OrdinalIgnoreCase) ? Loc.T("Deep_Fried_Chicken_which_this_app")
                 : null;
             throw new InvalidDataException(
-                $"This file is {original}, {(which is null ? "not Lecram's add-on" : "which is " + which)}. Choose {Lecram10File} (v10 and older) or {Lecram11File} (v11 and newer).");
+                Loc.F("This_file_is_Choose_v10_and", original, (which is null ? "not Lecram's add-on" : "which is " + which), Lecram10File, Lecram11File));
         }
 
         var file = generation == Generation.V10 ? Lecram10File : Lecram11File;

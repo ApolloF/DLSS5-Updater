@@ -1,3 +1,4 @@
+using DLSSUpdater.Core;
 namespace DLSSUpdater.ViewModels;
 
 /// <summary>The one line the collapsed component strip shows instead of the release chips.</summary>
@@ -9,11 +10,11 @@ public static class ComponentStripSummary
     /// <param name="online">The last check reached GitHub; offline, the releases come from the cache.</param>
     public static string Text(int newReleases, int gamesWithUpdates, bool checkedOnce, bool online)
     {
-        if (!checkedOnce) return "Components: checking…";
+        if (!checkedOnce) return Loc.T("Components_checking");
         var parts = new List<string>(3);
-        if (newReleases > 0) parts.Add(newReleases == 1 ? "1 new release" : $"{newReleases} new releases");
-        if (gamesWithUpdates > 0) parts.Add(gamesWithUpdates == 1 ? "1 game needs updates" : $"{gamesWithUpdates} games need updates");
+        if (newReleases > 0) parts.Add(newReleases == 1 ? Loc.T("1_new_release") : Loc.F("new_releases", newReleases));
+        if (gamesWithUpdates > 0) parts.Add(gamesWithUpdates == 1 ? Loc.T("1_game_needs_updates") : Loc.F("games_need_updates", gamesWithUpdates));
         if (!online) parts.Add("offline");
-        return "Components: " + (parts.Count == 0 ? "all current" : string.Join(" · ", parts));
+        return Loc.T("Components_3") + (parts.Count == 0 ? Loc.T("all_current") : string.Join(" · ", parts));
     }
 }

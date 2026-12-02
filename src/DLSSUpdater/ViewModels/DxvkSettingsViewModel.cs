@@ -49,8 +49,8 @@ public sealed partial class DxvkSettingsViewModel : ObservableObject
             var pin = Settings.DefaultBuild(ComponentRegistry.Dxvk);
             var auto = DxvkLibrary.Choose(null, pin);
             return auto is null
-                ? "Nothing downloaded or imported yet: the newest release is downloaded from GitHub on the first install."
-                : $"Installs {auto.Label}{(IsManual ? " (your choice)" : " (Auto follows the newest Stable release)")}. Imported builds stay until you remove them; downloaded ones are cleaned up like the other libraries.";
+                ? Loc.T("Nothing_downloaded_or_imported_yet_the")
+                : Loc.F("Installs_Imported_builds_stay_until_you", auto.Label, (IsManual ? " (your choice)" : " (Auto follows the newest Stable release)"));
         }
     }
 
@@ -62,9 +62,9 @@ public sealed partial class DxvkSettingsViewModel : ObservableObject
         DefaultChoices.Clear();
         DefaultChoices.Add(new DlssChoice(null, DxvkLibrary.AutoLabel(null)));
         foreach (var c in Enum.GetValues<DxvkChannel>().Where(c => c != DxvkChannel.Stable))
-            DefaultChoices.Add(new DlssChoice(DxvkChannels.Id(c), $"Newest {DxvkChannels.Label(c)}"));
+            DefaultChoices.Add(new DlssChoice(DxvkChannels.Id(c), Loc.F("Newest_2", DxvkChannels.Label(c))));
         foreach (var b in builds) DefaultChoices.Add(new DlssChoice(b.Id, b.Label));
-        if (pin is not null && DefaultChoices.All(c => c.Tag != pin)) DefaultChoices.Add(new DlssChoice(pin, $"{pin} · not in the library"));
+        if (pin is not null && DefaultChoices.All(c => c.Tag != pin)) DefaultChoices.Add(new DlssChoice(pin, Loc.F("not_in_the_library", pin)));
         DefaultChoice = DefaultChoices.FirstOrDefault(c => c.Tag == pin) ?? DefaultChoices[0];
 
         var selected = SelectedBuildChoice?.Tag;
@@ -96,14 +96,14 @@ public sealed partial class DxvkSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task Import()
     {
-        var dlg = new OpenFileDialog { Filter = "DXVK release|*.tar.gz;*.tgz;*.zip;*.7z|All files|*.*", Title = "Select a DXVK release (.tar.gz, .zip or .7z)" };
+        var dlg = new OpenFileDialog { Filter = Loc.T("DXVK_release_tar_gz_tgz_zip"), Title = Loc.T("Select_a_DXVK_release_tar_gz") };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FileName);
     }
 
     [RelayCommand]
     private async Task ImportFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "Select the extracted DXVK folder (the one with x32 and x64)" };
+        var dlg = new OpenFolderDialog { Title = Loc.T("Select_the_extracted_DXVK_folder_the") };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FolderName);
     }
 
@@ -113,7 +113,7 @@ public sealed partial class DxvkSettingsViewModel : ObservableObject
         {
             var build = await Task.Run(() => DxvkLibrary.Import(source));
             SelectedBuildChoice = null;
-            Status = $"Imported {build.Label}.";
+            Status = Loc.F("Imported", build.Label);
             await _changed();
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException or FileNotFoundException)
@@ -131,9 +131,9 @@ public sealed partial class DxvkSettingsViewModel : ObservableObject
         {
             var library = new DxvkLibrary(_main.Gh);
             var latest = await library.LatestAsync(channel, default);
-            if (latest is null) { Status = $"No {DxvkChannels.Label(channel)} build with a published SHA-256 was found (offline, or GitHub has none)."; return; }
+            if (latest is null) { Status = Loc.F("No_build_with_a_published_SHA", DxvkChannels.Label(channel)); return; }
             var build = await library.EnsureAsync(latest, null, default);
-            Status = $"{build.Label} is in the library.";
+            Status = Loc.F("is_in_the_library", build.Label);
             await _changed();
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or HttpRequestException or UnauthorizedAccessException)
@@ -148,7 +148,7 @@ public sealed partial class DxvkSettingsViewModel : ObservableObject
         if (SelectedBuild is not { } build) return;
         DxvkLibrary.Remove(build, Settings);
         Settings.Save();
-        Status = $"Removed {build.Label}.";
+        Status = Loc.F("Removed", build.Label);
         await _changed();
     }
 }

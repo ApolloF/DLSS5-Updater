@@ -13,20 +13,20 @@ public sealed record ModChoice(Mod Mod, string Label)
 /// <summary>Which mod's options the config pages show: the dropdown entries, the preselection and what each choice shows.</summary>
 public static class ModPicker
 {
-    public static readonly ModChoice AllMods = new(Mod.All, "All mods");
+    public static readonly ModChoice AllMods = new(Mod.All, Loc.T("All_mods"));
 
     private static readonly ModChoice[] Always =
     [
         new(Mod.OptiScalerNr, OptiSources.F5.Name),
         new(Mod.ReShade, "ReShade"),
-        new(Mod.Mfg, "MFG Unlock"),
+        new(Mod.Mfg, Loc.T("MFG_Unlock_2")),
     ];
 
     private static readonly ModChoice[] AddOns =
     [
-        new(Mod.RenoDx, "ShortFuse RenoDX"),
-        new(Mod.Lecram, "Lecram DLSS5"),
-        new(Mod.Uplift, "GITC Uplift"),
+        new(Mod.RenoDx, Loc.T("ShortFuse_RenoDX")),
+        new(Mod.Lecram, Loc.T("Lecram_DLSS5_2")),
+        new(Mod.Uplift, Loc.T("GITC_Uplift_2")),
     ];
 
     /// <summary>The add-ons replace OptiScaler's NR pass, so their options exist in ReShade-only mode alone.</summary>

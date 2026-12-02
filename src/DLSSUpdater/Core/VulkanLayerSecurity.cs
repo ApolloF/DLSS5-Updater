@@ -23,9 +23,9 @@ public static class VulkanLayerSecurity
     public static string? Refusal(string what, string? ownerSid, IEnumerable<LayerAce> rules)
     {
         if (!IsTrustedOwner(ownerSid))
-            return $"{what} is owned by another account than Administrators or SYSTEM, so the Vulkan layer was not installed. Delete it as an administrator and try again.";
+            return Loc.F("is_owned_by_another_account_than", what);
         if (rules.Any(r => r.Allow && r.CanWrite && !IsTrustedOwner(r.Sid)))
-            return $"{what} can be changed by non-administrators, so the Vulkan layer was not installed.";
+            return Loc.F("can_be_changed_by_non_administrators", what);
         return null;
     }
 
@@ -49,7 +49,7 @@ public static class VulkanLayerSecurity
             var existing = info.GetAccessControl();
             // Writable-by-others rules don't matter here: the DACL is replaced below. Only the owner decides.
             if (!IsTrustedOwner(OwnerSid(existing)))
-                throw new VulkanLayerException(Refusal("The folder " + dir, OwnerSid(existing), [])!);
+                throw new VulkanLayerException(Refusal(Loc.T("The_folder") + dir, OwnerSid(existing), [])!);
         }
         var security = new DirectorySecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
@@ -63,7 +63,7 @@ public static class VulkanLayerSecurity
 
         // A race (someone replaced the folder between the check and now) shows here.
         var applied = new DirectoryInfo(dir).GetAccessControl();
-        if (Refusal("The folder " + dir, OwnerSid(applied), Describe(applied)) is { } why) throw new VulkanLayerException(why);
+        if (Refusal(Loc.T("The_folder") + dir, OwnerSid(applied), Describe(applied)) is { } why) throw new VulkanLayerException(why);
     }
 
     /// <summary>Throws unless <paramref name="path"/> is owned by SYSTEM/Administrators and nobody else can write it.</summary>

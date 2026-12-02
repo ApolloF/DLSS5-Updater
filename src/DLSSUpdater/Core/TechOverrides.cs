@@ -28,7 +28,7 @@ public static class TechOverrides
     /// <summary>Every field back to what the scan found.</summary>
     public static void ResetAll(AppSettings settings, GameInfo game) => Update(settings, game, _ => new TechOverride());
 
-    public static string ApiText(GraphicsApis apis) => apis == GraphicsApis.None ? "not detected" : GraphicsApiInfo.List(apis);
+    public static string ApiText(GraphicsApis apis) => apis == GraphicsApis.None ? Loc.T("not_detected") : GraphicsApiInfo.List(apis);
 
     /// <summary>The graphics API choices: single APIs and the usual pairs.</summary>
     public static readonly IReadOnlyList<GraphicsApis> ApiChoices =
@@ -39,11 +39,11 @@ public static class TechOverrides
 
     public static string EngineText(GameEngine engine) => engine switch
     {
-        GameEngine.Unreal => "Unreal Engine 4/5",
-        GameEngine.UnrealLegacy => "Unreal Engine 3 and older",
+        GameEngine.Unreal => Loc.T("Unreal_Engine_4_5"),
+        GameEngine.UnrealLegacy => Loc.T("Unreal_Engine_3_and_older"),
         GameEngine.Unity => "Unity",
         GameEngine.REEngine => "RE Engine",
-        _ => "Unknown / other",
+        _ => Loc.T("Unknown_other"),
     };
 
     /// <summary>Unreal versions offered by hand.</summary>

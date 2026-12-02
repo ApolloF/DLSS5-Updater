@@ -165,7 +165,7 @@ public static class LecramCompat
     public static string? Message(bool renoDx, bool lecram, AddonPairTest? pair)
     {
         if (!renoDx || !lecram || pair?.Status != AddonPairStatus.Crashed) return null;
-        var marked = pair.Marked is { } date ? date.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : "date unknown";
-        return $"This ShortFuse + Lecram pair crashed before (marked {marked}). Pick another pair or install only one of them.";
+        var marked = pair.Marked is { } date ? date.ToLocalTime().ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) : Loc.T("date_unknown");
+        return Loc.F("This_ShortFuse_Lecram_pair_crashed_before", marked);
     }
 }

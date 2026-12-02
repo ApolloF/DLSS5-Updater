@@ -53,12 +53,11 @@ public static class LecramRoute
     public static string? Refusal(GameTech tech, AddonBuild build, bool hasHost, bool nativeDlss)
     {
         if (Unsupported(tech))
-            return $"Lecram's DLSS5 add-on doesn't run in {GameKind(tech)} games yet (the author's README: not yet 32-bit Vulkan and 32-bit Direct3D 12).";
+            return Loc.F("Lecram_s_DLSS5_add_on_doesn", GameKind(tech));
         if (NeedsHost(tech) && !hasHost)
-            return $"Lecram's DLSS5 add-on runs {GameKind(tech)} games through NR's host, and the build {build.Name} has none. " +
-                   $"Import the author's DLSS5 NR setup exe or add-on zip of {FirstHostBuild} or newer (a bare {ComponentStore.Lecram11File} brings no host).";
+            return Loc.F("Lecram_s_DLSS5_add_on_runs", GameKind(tech), build.Name, FirstHostBuild, ComponentStore.Lecram11File);
         if (!nativeDlss && !RunsWithoutDlss(build.Generation, build.DetectedLabel))
-            return $"Lecram's DLSS5 add-on {build.Name} needs a game with native DLSS. {FirstWithoutDlssBuild} and newer also run in games without it.";
+            return Loc.F("Lecram_s_DLSS5_add_on_needs_4", build.Name, FirstWithoutDlssBuild);
         return null;
     }
 }

@@ -31,7 +31,7 @@ public sealed partial class ComponentStore
             .FirstOrDefault(parts => parts[1].TrimStart().TrimStart('*').Equals(assetName, StringComparison.Ordinal))?[0];
         if (hash is null || hash.Length != 64 || !hash.All(Uri.IsHexDigit)
             || !FileUtil.Sha256(zip).Equals(hash, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"{assetName}: SHA256SUMS verification failed.");
+            throw new InvalidDataException(Loc.F("SHA256SUMS_verification_failed", assetName));
     }
 
     internal static void ExtractUplift(string zip, string pkg)
@@ -42,7 +42,7 @@ public sealed partial class ComponentStore
             var source = rel.StartsWith(ShaderDir, StringComparison.OrdinalIgnoreCase)
                 ? "Shaders/" + Path.GetFileName(rel) : "Addons/" + rel;
             var entry = archive.Entries.FirstOrDefault(e => e.FullName.Replace('\\', '/').Equals(source, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidDataException($"GITC Uplift: {source} missing from the package.");
+                ?? throw new InvalidDataException(Loc.F("GITC_Uplift_missing_from_the_package", source));
             var dest = Path.Combine(pkg, rel);
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             entry.ExtractToFile(dest, true);
@@ -52,7 +52,7 @@ public sealed partial class ComponentStore
     public async Task<string> EnsureUpliftAsync(string? tag, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
         var r = CachedOrNewest(Component.Uplift, tag, Uplift, "GITC Uplift")
-            ?? throw new InvalidOperationException("GITC Uplift release unknown (offline and nothing cached).");
+            ?? throw new InvalidOperationException(Loc.T("GITC_Uplift_release_unknown_offline_and"));
         var dir = TagDir(Component.Uplift, r.Tag);
         var pkg = Path.Combine(dir, "pkg");
         await _locks[Component.Uplift].WaitAsync(ct);
@@ -65,19 +65,19 @@ public sealed partial class ComponentStore
                 File.Delete(marker);
                 ReleasesChanged();
             }
-            if (r.FromCache) throw new InvalidOperationException("Cached GITC Uplift files are incomplete.");
+            if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_GITC_Uplift_files_are_incomplete"));
             var (name, url, _) = r.Files[0];
             var zip = Path.Combine(dir, name);
-            await _gh.DownloadAsync(url, zip, $"GITC Uplift {r.Tag}", progress, ct);
+            await _gh.DownloadAsync(url, zip, Loc.F("GITC_Uplift_3", r.Tag), progress, ct);
             try
             {
                 var sums = r.Files.FirstOrDefault(f => f.Name == "SHA256SUMS.txt");
                 var text = sums.Url is null ? null : await _gh.GetStringAsync(sums.Url, ct);
-                progress?.Report(new TransferProgress("Verifying GITC Uplift", null));
+                progress?.Report(new TransferProgress(Loc.T("Verifying_GITC_Uplift"), null));
                 await Task.Run(() =>
                 {
                     VerifyUplift(zip, name, text);
-                    progress?.Report(new TransferProgress("Extracting GITC Uplift", null));
+                    progress?.Report(new TransferProgress(Loc.T("Extracting_GITC_Uplift"), null));
                     ExtractUplift(zip, pkg);
                 }, ct);
                 MarkComplete(Component.Uplift, r);

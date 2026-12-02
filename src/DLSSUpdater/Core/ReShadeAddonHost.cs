@@ -27,10 +27,10 @@ public sealed class ReShadeAddonHost(ComponentStore store, Installer installer)
             return;
         }
         if (m is { Opti: true })
-            throw new InvalidOperationException($"OptiScaler is installed here without ReShade. Turn ReShade on in the install above and install again, then add {purpose.Name}.");
+            throw new InvalidOperationException(Loc.F("OptiScaler_is_installed_here_without_ReShade", purpose.Name));
         var target = ReShadeNaming.Resolve(game.Effective, optiScalerLoads: false, setup.Proxy, DxvkDlls.InstalledIn(m));
         if (target.VulkanLayer && !VulkanLayer.Status(installer.VulkanHost).IsInstalled)
-            throw new InvalidOperationException("This game renders with Vulkan, which needs ReShade's Vulkan layer. Install the layer first (Settings → ReShade → Vulkan layer; one administrator prompt).");
+            throw new InvalidOperationException(Loc.T("This_game_renders_with_Vulkan_which"));
         Log.Info($"{game.Name}: no ReShade yet, installing it as {target.Display} (ReShade + add-ons) for {purpose.Name}");
         var o = new InstallOptions
         {

@@ -60,10 +60,10 @@ public static class ExtrasLibrary
             {
                 ZipStage.Extract(source, staging, n => ExtrasFiles.IsAddonName(n));
                 if (Directory.EnumerateFiles(staging, "*", SearchOption.AllDirectories).FirstOrDefault() is null)
-                    throw new InvalidDataException($"{Path.GetFileName(source)} holds no .addon, .addon32 or .addon64 file.");
+                    throw new InvalidDataException(Loc.F("holds_no_addon_addon32_or_addon64", Path.GetFileName(source)));
             }
             else if (ExtrasFiles.IsAddonName(source)) File.Copy(source, Path.Combine(staging, Path.GetFileName(source)), true);
-            else throw new InvalidDataException($"{Path.GetFileName(source)} is not an add-on (.addon, .addon32, .addon64) or a .zip.");
+            else throw new InvalidDataException(Loc.F("is_not_an_add_on_addon", Path.GetFileName(source)));
             FileUtil.AtomicWriteText(Path.Combine(staging, InfoFile), $"name={name}\r\n");
             Replace(staging, dir);
             Log.Info($"Imported ReShade add-on {name}");
@@ -90,7 +90,7 @@ public static class ExtrasLibrary
             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", files.Select(f => FileUtil.Sha256(f)))))).ToLowerInvariant();
             list.Add(new CatalogAddon
             {
-                Id = Prefix + slug, Name = slug, Imported = true, Description = "Imported by you.",
+                Id = Prefix + slug, Name = slug, Imported = true, Description = Loc.T("Imported_by_you_2"),
                 Files = [new CatalogBinary { Name = slug, Arch = "both", Url = "imported://" + slug, Sha256 = hash, Payload = payload }],
             });
         }
@@ -103,7 +103,7 @@ public static class ExtrasLibrary
     public static string ImportPack(string source)
     {
         var isZip = File.Exists(source) && Path.GetExtension(source).Equals(".zip", StringComparison.OrdinalIgnoreCase);
-        if (!isZip && !Directory.Exists(source)) throw new InvalidDataException($"{Path.GetFileName(source)} is neither a folder nor a .zip.");
+        if (!isZip && !Directory.Exists(source)) throw new InvalidDataException(Loc.F("is_neither_a_folder_nor_a", Path.GetFileName(source)));
         var name = isZip ? Path.GetFileNameWithoutExtension(source) : Path.GetFileName(FileUtil.Normalize(source));
         var slug = Slug(name);
         var dir = Path.Combine(PacksRoot, slug);
@@ -119,7 +119,7 @@ public static class ExtrasLibrary
                 ZipStage.Extract(source, unpacked);
                 from = unpacked;
             }
-            var (shaders, textures) = FindShaderRoot(from) ?? throw new InvalidDataException($"{name} holds no .fx shaders.");
+            var (shaders, textures) = FindShaderRoot(from) ?? throw new InvalidDataException(Loc.F("holds_no_fx_shaders", name));
             Copy(shaders, Path.Combine(staging, "Shaders"));
             if (textures is not null) Copy(textures, Path.Combine(staging, "Textures"));
             FileUtil.AtomicWriteText(Path.Combine(staging, InfoFile), $"name={name}\r\nsha256={TreeHash(staging)}\r\n");
@@ -147,7 +147,7 @@ public static class ExtrasLibrary
             var effects = Directory.EnumerateFiles(Path.Combine(dir, "Shaders"), "*.fx", SearchOption.AllDirectories).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase).ToList();
             list.Add(new CatalogShaderPack
             {
-                Id = Prefix + slug, Name = slug, Imported = true, Description = "Imported by you.", Category = "general", Source = "imported", Version = "imported",
+                Id = Prefix + slug, Name = slug, Imported = true, Description = Loc.T("Imported_by_you_2"), Category = "general", Source = "imported", Version = "imported",
                 File = new CatalogBinary
                 {
                     Name = slug, Url = "imported://" + slug, Sha256 = sha,

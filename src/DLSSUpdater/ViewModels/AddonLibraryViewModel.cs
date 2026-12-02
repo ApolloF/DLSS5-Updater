@@ -40,7 +40,7 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
 
     /// <summary>Lecram's row has the automatic check switch in the private build (MediaFire); public builds import it, so there is nothing to switch.</summary>
     public bool HasAutoDownload => CanCheckUpdates;
-    public string AutoDownloadLabel => "Check for new builds automatically";
+    public string AutoDownloadLabel => Loc.T("Check_for_new_builds_automatically");
 
     public bool AutoDownload
     {
@@ -54,7 +54,7 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
             CheckNowCommand.NotifyCanExecuteChanged();
         }
     }
-    public string LastResult => Settings.LecramLastResult;
+    public string LastResult => Settings.LecramLastResult == "Not checked yet." ? Loc.T("Not_checked_yet") : Settings.LecramLastResult;
 
     private bool CanCheckNow() => CanCheckUpdates && !_main.IsBusy;
 
@@ -69,9 +69,9 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
     public string FileNames => _kind switch
     {
         AddonKind.RenoDx => ComponentStore.RenoDxFile,
-        _ => $"{ComponentStore.Lecram10File} (v10 and older) · {ComponentStore.Lecram11File} (v11 and newer)",
+        _ => Loc.F("v10_and_older_v11_and_newer", ComponentStore.Lecram10File, ComponentStore.Lecram11File),
     };
-    public string AutomationName => $"Default {Title} version";
+    public string AutomationName => Loc.F("Default_version", Title);
 
     public ObservableCollection<DlssChoice> Choices { get; } = [];
 
@@ -99,8 +99,8 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
 
     /// <summary>The tooltip of the default picker; names the "· download" entries only where this add-on has them.</summary>
     public string PickerTip => CatalogKind is null || (_kind == AddonKind.Lecram && BuildFlags.LecramCatalogOff)
-        ? "Default build: games without their own pick install it"
-        : "Default build: games without their own pick install it. Builds marked download are fetched when picked.";
+        ? Loc.T("Default_build_games_without_their_own")
+        : Loc.T("Default_build_games_without_their_own_2");
 
     /// <summary>The older catalog builds of this add-on; Lecram has none while its catalog downloads are off (BuildFlags.LecramCatalogOff).</summary>
     private CatalogBuildKind? CatalogKind => _kind == AddonKind.RenoDx ? CatalogBuildKind.RenoDx : CatalogBuildKind.Lecram;
@@ -114,15 +114,15 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
     }
 
     /// <summary>"Newest · 5.0.0 (2026-10-20)"; the build's own label may already end in a parenthesis, so no second pair.</summary>
-    internal static string NewestLabel(string newestBuild) => $"Newest · {newestBuild}";
+    internal static string NewestLabel(string newestBuild) => Loc.F("Newest", newestBuild);
 
     /// <summary>The public build imports Lecram's add-on, so new builds only come in by import. No author URL is known to the app, so there is no link.</summary>
     public bool IsImportOnly => _kind == AddonKind.Lecram && !CanCheckUpdates;
-    public string ImportOnlyNote => "Import only: get new builds from the author's page.";
+    public string ImportOnlyNote => Loc.T("Import_only_get_new_builds_from");
 
     internal static string NoLecramBuilds(bool channelEnabled) => channelEnabled
-        ? $"No builds yet. Use Check now to fetch the latest build, or import your own copy ({ComponentStore.Lecram10File} for v10 and older, {ComponentStore.Lecram11File} for v11 and newer, or the author's setup exe or add-on zip)."
-        : $"No builds yet. Import the add-on ({ComponentStore.Lecram10File} for v10 and older, {ComponentStore.Lecram11File} for v11 and newer, or the author's setup exe or add-on zip).";
+        ? Loc.F("No_builds_yet_Use_Check_now", ComponentStore.Lecram10File, ComponentStore.Lecram11File)
+        : Loc.F("No_builds_yet_Import_the_add", ComponentStore.Lecram10File, ComponentStore.Lecram11File);
 
     private AddonBuild? SelectedBuild => Store.AddonBuildFor(_kind, null);
 
@@ -141,25 +141,25 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
         {
             if (SelectedBuild is not { } build)
                 return _kind == AddonKind.RenoDx
-                    ? $"Not in the library yet. ShortFuse's {ComponentStore.RenoDxFile} is downloaded and installed automatically at the next update check, or import it here."
+                    ? Loc.F("Not_in_the_library_yet_ShortFuse", ComponentStore.RenoDxFile)
                     : NoLecramBuilds(BuildFlags.LecramChannel);
             var path = ComponentStore.AddonPathOf(_kind, build);
             var generation = build.Generation switch
             {
-                LecramGeneration.V11 => "v11 and newer  ·  ",
-                LecramGeneration.V10 => "v10 and older  ·  ",
-                _ => _kind == AddonKind.RenoDx && build.FileVersion.Length > 0 ? $"File version {build.FileVersion}  ·  " : "",
+                LecramGeneration.V11 => Loc.T("v11_and_newer"),
+                LecramGeneration.V10 => Loc.T("v10_and_older"),
+                _ => _kind == AddonKind.RenoDx && build.FileVersion.Length > 0 ? Loc.F("File_version", build.FileVersion) : "",
             };
-            var size = File.Exists(path) ? $"{new FileInfo(path).Length / 1048576.0:0.0} MB  ·  " : "";
-            var count = _buildCount > 1 ? $"  ·  {_buildCount} builds in the library" : "";
-            return $"{generation}{LecramHostInfo(build)}{size}SHA-256 {build.Id[..12]}…{count}";
+            var size = File.Exists(path) ? Loc.F("MB", new FileInfo(path).Length / 1048576.0) : "";
+            var count = _buildCount > 1 ? Loc.F("builds_in_the_library", _buildCount) : "";
+            return Loc.F("SHA_256", generation, LecramHostInfo(build), size, build.Id[..12], count);
         }
     }
 
     /// <summary>Whether a v11-generation Lecram build carries NR's host, which Direct3D 9, Direct3D 10, OpenGL and 32-bit games need.</summary>
     internal static string LecramHostInfo(AddonBuild build) => build.Generation != LecramGeneration.V11 ? ""
-        : ComponentStore.LecramHasHost(build) ? "with NR's host and 32-bit add-on  ·  "
-        : "64-bit add-on only (no NR host)  ·  ";
+        : ComponentStore.LecramHasHost(build) ? Loc.T("with_NR_s_host_and_32")
+        : Loc.T("64_bit_add_on_only_no");
 
     /// <summary>Rebuilds the list from the library and the selection from the settings.</summary>
     public void Reload()
@@ -186,9 +186,9 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
     private async Task Import()
     {
         var filter = _kind == AddonKind.RenoDx
-            ? "RenoDX DLSS add-on|renodx-dlss.addon64;*.addon64"
-            : "Lecram DLSS5 add-on, setup or add-on zip|renodx-dlss5.addon64;dlss5-nr.addon64;*.addon64;DLSS5-NR-*.exe;*.zip";
-        var dlg = new OpenFileDialog { Filter = filter, Title = $"Select {Title}" };
+            ? Loc.T("RenoDX_DLSS_add_on_renodx_dlss")
+            : Loc.T("Lecram_DLSS5_add_on_setup_or");
+        var dlg = new OpenFileDialog { Filter = filter, Title = Loc.F("Select", Title) };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FileName);
     }
 
@@ -203,7 +203,7 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
             await _main.AutoCleanUpAfterImportAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        { Log.Error($"Import of {Title} failed", ex); Views.Dialog.Show("Import failed", UserErrors.Message(ex)); }
+        { Log.Error($"Import of {Title} failed", ex); Views.Dialog.Show(Loc.T("Import_failed"), UserErrors.Message(ex)); }
     }
 
     [RelayCommand]
@@ -216,14 +216,14 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
             await _changed();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FileNotFoundException)
-        { Log.Error($"Could not rename the {Title} build", ex); Views.Dialog.Show("Rename failed", UserErrors.Message(ex)); }
+        { Log.Error($"Could not rename the {Title} build", ex); Views.Dialog.Show(Loc.T("Rename_failed"), UserErrors.Message(ex)); }
     }
 
     [RelayCommand]
     private async Task Remove()
     {
         if (SelectedBuild is not { } build) return;
-        if (!Views.Dialog.Confirm("Remove from library", $"Remove {build.Label} from the {Title} library? Games that already have it keep their copy.", "Remove", danger: true)) return;
+        if (!Views.Dialog.Confirm(Loc.T("Remove_from_library"), Loc.F("Remove_from_the_library_Games_that", build.Label, Title), Loc.T("Remove"), danger: true)) return;
         try
         {
             Store.RemoveAddon(_kind, build.Id);

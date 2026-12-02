@@ -29,14 +29,14 @@ public static class EngineIniLocator
             if (FirstConfigDir(System.IO.Path.Combine(documents, "My Games", gameName)) is { } dir) return At(dir, "Documents");
 
         var projectDir = game.Effective.ModFolder is { } mod ? System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(mod)) : null;
-        if (projectDir is not null && FirstConfigDir(projectDir) is { } inGame) return At(inGame, "game folder");
+        if (projectDir is not null && FirstConfigDir(projectDir) is { } inGame) return At(inGame, Loc.T("game_folder_2"));
         if (Directory.Exists(game.Root))
             foreach (var sibling in SafeDirectories(game.Root))
-                if (FirstConfigDir(sibling) is { } other) return At(other, "game folder");
+                if (FirstConfigDir(sibling) is { } other) return At(other, Loc.T("game_folder_2"));
 
         // Nothing yet: the game creates its config where the engine puts it, which is AppData.
         var platform = game.Effective.ModFolder is { } m && System.IO.Path.GetFileName(m).Equals("WinGDK", StringComparison.OrdinalIgnoreCase) ? "WinGDK" : "Windows";
-        return new EngineIniTarget(System.IO.Path.Combine(localAppData, project, "Saved", "Config", platform, "Engine.ini"), false, "new, in AppData");
+        return new EngineIniTarget(System.IO.Path.Combine(localAppData, project, "Saved", "Config", platform, "Engine.ini"), false, Loc.T("new_in_AppData"));
     }
 
     /// <summary>The Engine.ini hint of a game: the path the user typed, else the catalog's.</summary>
@@ -48,7 +48,7 @@ public static class EngineIniLocator
     /// </summary>
     public static string? Problem(GameInfo game, string path, string localAppData, string documents) =>
         string.IsNullOrWhiteSpace(path) || FromOverride(game, path, localAppData, documents) is not null ? null
-            : "Engine.ini has to be in AppData, Documents or the game folder; that is where the app can undo its changes.";
+            : Loc.T("Engine_ini_has_to_be_in");
 
     private static EngineIniTarget? FromOverride(GameInfo game, string? hint, string localAppData, string documents)
     {
@@ -60,7 +60,7 @@ public static class EngineIniLocator
         var file = path.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) ? path : System.IO.Path.Combine(path, "Engine.ini");
         // Only places the install record may name: AppData, Documents or the game.
         var allowed = new[] { localAppData, documents, game.Root }.Any(root => FileUtil.IsUnder(file, root));
-        return allowed ? new EngineIniTarget(file, File.Exists(file), "the path set for this game") : null;
+        return allowed ? new EngineIniTarget(file, File.Exists(file), Loc.T("the_path_set_for_this_game")) : null;
     }
 
     private static string? FirstConfigDir(string projectRoot)

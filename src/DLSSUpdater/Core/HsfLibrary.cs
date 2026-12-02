@@ -91,7 +91,7 @@ public static partial class HsfLibrary
             else
             {
                 var folder = ReleaseFolder(source) ?? throw new InvalidDataException(
-                    $"{Addon64} not found in {source}. Choose the extracted HSF release folder, {Addon64} or the release zip.");
+                    Loc.F("not_found_in_Choose_the_extracted", Addon64, source));
                 version = VersionOf(Path.GetFileName(folder.TrimEnd('\\', '/')));
                 CopyRelease(folder, pkg);
             }
@@ -122,7 +122,7 @@ public static partial class HsfLibrary
             prefix = archive.Entries.Select(e => e.FullName.Replace('\\', '/'))
                 .Where(n => n.EndsWith(Addon64, StringComparison.OrdinalIgnoreCase) && n.Count(c => c == '/') <= 1 && (n.Length == Addon64.Length || n[^(Addon64.Length + 1)] == '/'))
                 .Select(n => n[..^Addon64.Length]).OrderBy(n => n.Length).FirstOrDefault()
-                ?? throw new InvalidDataException($"{Addon64} isn't in {Path.GetFileName(zip)}. Choose the HSF release zip.");
+                ?? throw new InvalidDataException(Loc.F("isn_t_in_Choose_the_HSF", Addon64, Path.GetFileName(zip)));
         }
         ZipStage.Extract(zip, raw, name => name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && Wanted(name[prefix.Length..]));
         return Path.Combine(raw, prefix.TrimEnd('/').Replace('/', Path.DirectorySeparatorChar));
@@ -131,9 +131,9 @@ public static partial class HsfLibrary
     /// <summary>Copies the kept files of a release folder into <paramref name="pkg"/> and checks the layout.</summary>
     private static void CopyRelease(string folder, string pkg)
     {
-        if (!File.Exists(Path.Combine(folder, Addon64))) throw new InvalidDataException($"{Addon64} is missing from {folder}.");
+        if (!File.Exists(Path.Combine(folder, Addon64))) throw new InvalidDataException(Loc.F("is_missing_from", Addon64, folder));
         if (!File.Exists(Path.Combine(folder, StreamlineDir, StreamlineMarker)))
-            throw new InvalidDataException($"HSF: {StreamlineDir}\\{StreamlineMarker} is missing from {folder}, so it isn't an HSF release.");
+            throw new InvalidDataException(Loc.F("HSF_is_missing_from_so_it", StreamlineDir, StreamlineMarker, folder));
         foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
         {
             var rel = Path.GetRelativePath(folder, file).Replace('\\', '/');
@@ -171,7 +171,7 @@ public static partial class HsfLibrary
         var is32 = game.Effective.Is32Bit;
         var addon = is32 ? Addon32 : Addon64;
         if (!File.Exists(Path.Combine(pkg, addon)))
-            throw new InvalidDataException($"The imported HSF {build.Label} has no {addon}, which this {(is32 ? "32" : "64")}-bit game needs. Import a release that has it.");
+            throw new InvalidDataException(Loc.F("The_imported_HSF_has_no_which", build.Label, addon, (is32 ? "32" : "64")));
         var files = new List<(string Source, string Dest)> { (Path.Combine(pkg, addon), Path.Combine(addonDir, addon)) };
         foreach (var file in Directory.EnumerateFiles(pkg, "*", SearchOption.AllDirectories).Order(StringComparer.OrdinalIgnoreCase))
         {
@@ -184,7 +184,7 @@ public static partial class HsfLibrary
             BuildId = build.Id,
             Version = build.Label,
             Files = files,
-            Extras = new Dictionary<string, string> { ["bits"] = is32 ? "32" : game.Effective.Bits == 0 ? "64 (unknown bitness)" : "64" },
+            Extras = new Dictionary<string, string> { ["bits"] = is32 ? "32" : game.Effective.Bits == 0 ? Loc.T("64_unknown_bitness") : "64" },
         };
     }
 }
@@ -192,18 +192,18 @@ public static partial class HsfLibrary
 /// <summary>Installs and removes HSF in a game: ReShade 6.8 with add-on support first, then one component plan from the newest imported build.</summary>
 public sealed class HsfService(ComponentStore store, Installer installer)
 {
-    public static readonly AddonPurpose Purpose = new("HSF", "HSF needs ReShade 6.8 or newer (its README says so). Update ReShade for this game first.", new Version(6, 8));
+    public static readonly AddonPurpose Purpose = new("HSF", Loc.T("HSF_needs_ReShade_6_8_or"), new Version(6, 8));
 
     private readonly ReShadeAddonHost host = new(store, installer);
 
     public async Task<ComponentPlan> InstallAsync(GameInfo game, string targetDir, HdrReShade reshade, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        if (game.AntiCheat is { } ac) throw new InvalidOperationException($"{game.Name} has {ac} anti-cheat: HSF is never used in online games with anti-cheat, and no add-on is installed in them.");
-        var build = HsfLibrary.Newest() ?? throw new InvalidOperationException("No HSF release is imported. Import it in Settings → Local components first.");
+        if (game.AntiCheat is { } ac) throw new InvalidOperationException(Loc.F("has_anti_cheat_HSF_is_never", game.Name, ac));
+        var build = HsfLibrary.Newest() ?? throw new InvalidOperationException(Loc.T("No_HSF_release_is_imported_Import"));
         await host.EnsureAsync(game, targetDir, reshade, Purpose, progress, ct);
         var plan = HsfLibrary.Plan(build, game, targetDir, ReShadeAddonPath.Resolve(FileUtil.Normalize(targetDir), game.Root));
         if (game.Effective.Bits == 0) Log.Warn($"{game.Name}: bitness unknown, installing the 64-bit HSF add-on only.");
-        progress?.Report(new TransferProgress($"Installing HSF to {game.Name}", null));
+        progress?.Report(new TransferProgress(Loc.F("Installing_HSF_to", game.Name), null));
         await installer.InstallComponentAsync(game, targetDir, plan, ct);
         return plan;
     }
@@ -215,17 +215,17 @@ public sealed class HsfService(ComponentStore store, Installer installer)
 /// <summary>What HSF needs in a game and on this PC, from its README. Shared by the method advisor and the game page.</summary>
 public static class HsfNeeds
 {
-    public const string FlowSource = "A flow source you add yourself for DirectX 9/11 games and DirectX 12 games without DLSS: GITC Uplift (this app installs it), iMMERSE LaunchPad or LumeniteFX Kernel";
-    public const string Gpu = "RTX 40 or newer; on RTX 20/30 through the MFG Unlock add-on";
-    public const string Display = "Borderless or windowed display mode (no exclusive fullscreen)";
-    public const string AntiCheat = "Never in online games or games with anti-cheat";
+    public static string FlowSource => Loc.T("A_flow_source_you_add_yourself");
+    public static string Gpu => Loc.T("RTX_40_or_newer_on_RTX");
+    public static string Display => Loc.T("Borderless_or_windowed_display_mode_no");
+    public static string AntiCheat => Loc.T("Never_in_online_games_or_games");
 
     /// <param name="needsFlowSource">The game isn't a DirectX 12 game with its own DLSS (<see cref="NeedsFlowSource"/>).</param>
     public static IReadOnlyList<string> For(bool needsFlowSource, GpuInfo gpu)
     {
         var list = new List<string>();
         if (needsFlowSource) list.Add(FlowSource);
-        if (gpu.IsKnown && gpu.IsRtx && gpu.Tier < RtxTier.Rtx40) list.Add("RTX 20/30: install the MFG Unlock add-on (HSF's README: through MFG-Unlocker, installed by you)");
+        if (gpu.IsKnown && gpu.IsRtx && gpu.Tier < RtxTier.Rtx40) list.Add(Loc.T("RTX_20_30_install_the_MFG"));
         list.Add(Display);
         return list;
     }

@@ -20,7 +20,7 @@ public sealed partial class ReShadeExtrasViewModel : ObservableObject
     {
         _game = game;
         _s = services;
-        BitsChoices = [new OptionChoice("Auto", null, "The bitness found in the game's exe."), new OptionChoice("32-bit", "32", "Use the 32-bit builds (.addon32)."), new OptionChoice("64-bit", "64", "Use the 64-bit builds (.addon64).")];
+        BitsChoices = [new OptionChoice(Loc.T("Auto"), null, Loc.T("The_bitness_found_in_the_game")), new OptionChoice("32-bit", "32", Loc.T("Use_the_32_bit_builds_addon32")), new OptionChoice("64-bit", "64", Loc.T("Use_the_64_bit_builds_addon64"))];
         if (_s.Extras is { } extras) extras.Changed += Load;
     }
 
@@ -104,14 +104,14 @@ public sealed partial class ReShadeExtrasViewModel : ObservableObject
         {
             var target = Target;
             var manifest = _game.Manifest;
-            Blocked = target is null ? "This game has no install folder yet." : ReShadeExtras.Guard(Info, target, manifest);
+            Blocked = target is null ? Loc.T("This_game_has_no_install_folder") : ReShadeExtras.Guard(Info, target, manifest);
             CatalogMissing = Extras.Catalog.IsEmpty;
             var bits = Extras.BitsOf(Info);
             var over = Over;
             BitsOwn = ExtrasPicks.BitsOf(over) is not null;
             _bitsChoice = BitsChoices.First(c => c.Value == ExtrasPicks.BitsOf(over)?.ToString());
             OnPropertyChanged(nameof(BitsChoice));
-            BitsText = BitsOwn ? $"{bits}-bit chosen for this game" : $"Auto: {bits}-bit (found in the game's exe)";
+            BitsText = BitsOwn ? Loc.F("bit_chosen_for_this_game", bits) : Loc.F("Auto_bit_found_in_the_game", bits);
 
             var addonsComponent = manifest?.Component(ComponentRegistry.ReShadeAddons);
             var packsComponent = manifest?.Component(ComponentRegistry.ReShadeShaders);
@@ -128,35 +128,35 @@ public sealed partial class ReShadeExtrasViewModel : ObservableObject
                 });
             }
             AddonsOwn = ExtrasPicks.GameHasAddons(over);
-            AddonsMode = AddonsOwn ? "This game has its own list." : $"Auto: follows Settings ({wantedAddons.Count} selected).";
+            AddonsMode = AddonsOwn ? Loc.T("This_game_has_its_own_list") : Loc.F("Auto_follows_Settings_selected", wantedAddons.Count);
             AddonsInstalledAny = addonsComponent is not null;
-            AddonsInstalled = addonsComponent is null ? "Nothing installed." : $"Installed: {addonsComponent.Version}.";
+            AddonsInstalled = addonsComponent is null ? Loc.T("Nothing_installed") : Loc.F("Installed_4", addonsComponent.Version);
 
             var wantedPacks = ExtrasPicks.PackIds(Settings, over, Extras.Catalog.PackList);
             Packs.Clear();
             foreach (var p in Extras.Catalog.Packs)
             {
-                Packs.Add(new ExtrasItemViewModel(p.Id, p.Name, p.Description, ExtrasItemViewModel.PackDetail(p), p.IsInstallable ? null : "The catalog has no verified download for it.", p.IsInstallable,
+                Packs.Add(new ExtrasItemViewModel(p.Id, p.Name, p.Description, ExtrasItemViewModel.PackDetail(p), p.IsInstallable ? null : Loc.T("The_catalog_has_no_verified_download"), p.IsInstallable,
                     p.Imported, p.Category, wantedPacks.Contains(p.Id), OnPackToggled)
                 {
                     Installed = packsComponent?.Extras.ContainsKey("placed:" + p.Id) == true,
                 });
             }
             PacksOwn = ExtrasPicks.GameHasPacks(over);
-            PacksMode = PacksOwn ? "This game has its own selection."
-                : Settings.PickOf(ComponentRegistry.ReShadeShaders)?.Options?.ContainsKey(ExtrasPicks.PacksKey) == true ? $"Auto: follows Settings ({wantedPacks.Count} selected)."
-                : $"Auto: the HDR essentials ({string.Join(", ", Extras.Catalog.Packs.Where(p => p.Default).Select(p => p.Name))}).";
+            PacksMode = PacksOwn ? Loc.T("This_game_has_its_own_selection")
+                : Settings.PickOf(ComponentRegistry.ReShadeShaders)?.Options?.ContainsKey(ExtrasPicks.PacksKey) == true ? Loc.F("Auto_follows_Settings_selected", wantedPacks.Count)
+                : Loc.F("Auto_the_HDR_essentials", string.Join(", ", Extras.Catalog.Packs.Where(p => p.Default).Select(p => p.Name)));
             PacksInstalledAny = packsComponent is not null;
-            PacksInstalled = packsComponent is null ? "Nothing installed." : $"Installed: {packsComponent.Version} in {packsComponent.Extras.GetValueOrDefault("folder") ?? ReShadeLayout.ShadersFolder}.";
+            PacksInstalled = packsComponent is null ? Loc.T("Nothing_installed") : Loc.F("Installed_in", packsComponent.Version, packsComponent.Extras.GetValueOrDefault("folder") ?? ReShadeLayout.ShadersFolder);
 
             Presets.Clear();
-            Presets.Add(new OptionChoice("No preset", ""));
+            Presets.Add(new OptionChoice(Loc.T("No_preset"), ""));
             foreach (var p in ReShadePresets.List().Where(p => p.Check.Valid)) Presets.Add(new OptionChoice(p.Name, p.Name));
             _presetPick = ExtrasPicks.PresetOf(over);
-            if (_presetPick is not null && Presets.All(c => c.Value != _presetPick)) Presets.Add(new OptionChoice(_presetPick + " (missing from the library)", _presetPick));
+            if (_presetPick is not null && Presets.All(c => c.Value != _presetPick)) Presets.Add(new OptionChoice(_presetPick + Loc.T("missing_from_the_library"), _presetPick));
             OnPropertyChanged(nameof(PresetPick));
             PresetInstalledAny = presetComponent is not null;
-            PresetInstalled = presetComponent is null ? "No preset applied." : $"Applied: {presetComponent.Version}.";
+            PresetInstalled = presetComponent is null ? Loc.T("No_preset_applied") : Loc.F("Applied", presetComponent.Version);
 
             UpdateAvailable = target is not null && manifest is not null && Extras.ComponentsToUpdate(Info, target, manifest).Count > 0;
         }
@@ -172,9 +172,9 @@ public sealed partial class ReShadeExtrasViewModel : ObservableObject
         if (Extras is null || Target is null || Blocked is not null || ReShadePresets.Find(_presetPick) is not { Check.Valid: true } preset) return;
         var needs = Extras.NeedsOf(Info, Target, preset);
         if (needs.Missing.Count == 0) return;
-        var text = $"This preset uses {needs.Missing.Count} shader file{(needs.Missing.Count == 1 ? "" : "s")} the game doesn't have: {string.Join(", ", needs.Missing.Take(6))}{(needs.Missing.Count > 6 ? ", …" : "")}.";
-        if (needs.Suggested.Count > 0) text += $" Packs that have them: {string.Join(", ", needs.Suggested.Select(p => p.Name))}.";
-        if (needs.NoPack.Count > 0) text += $" No pack has {string.Join(", ", needs.NoPack.Take(4))}{(needs.NoPack.Count > 4 ? ", …" : "")}.";
+        var text = Loc.F("This_preset_uses_shader_file_the", needs.Missing.Count, (needs.Missing.Count == 1 ? "" : "s"), string.Join(", ", needs.Missing.Take(6)), (needs.Missing.Count > 6 ? ", …" : ""));
+        if (needs.Suggested.Count > 0) text += Loc.F("Packs_that_have_them", string.Join(", ", needs.Suggested.Select(p => p.Name)));
+        if (needs.NoPack.Count > 0) text += Loc.F("No_pack_has", string.Join(", ", needs.NoPack.Take(4)), (needs.NoPack.Count > 4 ? ", …" : ""));
         PresetNeeds = text;
         CanAddPresetPacks = needs.Suggested.Count > 0;
     }
@@ -187,7 +187,7 @@ public sealed partial class ReShadeExtrasViewModel : ObservableObject
         ExtrasPicks.SetGameAddons(Settings.For(_game.Id), Addons.Where(a => a.Selected).Select(a => a.Id));
         Settings.Save();
         AddonsOwn = true;
-        AddonsMode = "This game has its own list.";
+        AddonsMode = Loc.T("This_game_has_its_own_list");
     }
 
     private void OnPackToggled(ExtrasItemViewModel _)
@@ -196,7 +196,7 @@ public sealed partial class ReShadeExtrasViewModel : ObservableObject
         ExtrasPicks.SetGamePacks(Settings.For(_game.Id), Packs.Where(p => p.Selected).Select(p => p.Id));
         Settings.Save();
         PacksOwn = true;
-        PacksMode = "This game has its own selection.";
+        PacksMode = Loc.T("This_game_has_its_own_selection");
     }
 
     [RelayCommand]
@@ -244,22 +244,22 @@ public sealed partial class ReShadeExtrasViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanUse))]
-    private Task ApplyAddons() => Job("Installing ReShade add-ons", (t, p, ct) => Extras!.ApplyAddonsAsync(Info, t, p, ct));
+    private Task ApplyAddons() => Job(Loc.T("Installing_ReShade_add_ons"), (t, p, ct) => Extras!.ApplyAddonsAsync(Info, t, p, ct));
 
     [RelayCommand(CanExecute = nameof(CanUse))]
-    private Task RemoveAddons() => Job("Removing ReShade add-ons", (t, _, ct) => Extras!.RemoveAsync(Info, t, ComponentRegistry.ReShadeAddons, ct));
+    private Task RemoveAddons() => Job(Loc.T("Removing_ReShade_add_ons"), (t, _, ct) => Extras!.RemoveAsync(Info, t, ComponentRegistry.ReShadeAddons, ct));
 
     [RelayCommand(CanExecute = nameof(CanUse))]
-    private Task ApplyPacks() => Job("Installing shader packs", (t, p, ct) => Extras!.ApplyShadersAsync(Info, t, p, ct));
+    private Task ApplyPacks() => Job(Loc.T("Installing_shader_packs"), (t, p, ct) => Extras!.ApplyShadersAsync(Info, t, p, ct));
 
     [RelayCommand(CanExecute = nameof(CanUse))]
-    private Task RemovePacks() => Job("Removing shader packs", (t, _, ct) => Extras!.RemoveAsync(Info, t, ComponentRegistry.ReShadeShaders, ct));
+    private Task RemovePacks() => Job(Loc.T("Removing_shader_packs"), (t, _, ct) => Extras!.RemoveAsync(Info, t, ComponentRegistry.ReShadeShaders, ct));
 
     [RelayCommand(CanExecute = nameof(CanUse))]
-    private Task ApplyPreset() => Job("Applying the preset", (t, _, ct) => Extras!.ApplyPresetAsync(Info, t, _presetPick, ct));
+    private Task ApplyPreset() => Job(Loc.T("Applying_the_preset"), (t, _, ct) => Extras!.ApplyPresetAsync(Info, t, _presetPick, ct));
 
     [RelayCommand(CanExecute = nameof(CanUse))]
-    private Task RemovePreset() => Job("Removing the preset", (t, _, ct) => Extras!.RemoveAsync(Info, t, ComponentRegistry.ReShadePreset, ct));
+    private Task RemovePreset() => Job(Loc.T("Removing_the_preset"), (t, _, ct) => Extras!.RemoveAsync(Info, t, ComponentRegistry.ReShadePreset, ct));
 
     /// <summary>Adds the packs that hold the preset's missing shaders to this game's selection and installs them.</summary>
     [RelayCommand(CanExecute = nameof(CanUse))]
@@ -275,10 +275,10 @@ public sealed partial class ReShadeExtrasViewModel : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanUse))]
-    private Task UpdateExtras() => Job("Updating ReShade add-ons and shaders", async (t, p, ct) =>
+    private Task UpdateExtras() => Job(Loc.T("Updating_ReShade_add_ons_and_shaders"), async (t, p, ct) =>
     {
         var results = await Extras!.UpdateAsync(Info, t, p, ct);
-        return new ExtrasResult(results.All(r => r.Ok), results.Count == 0 ? "Everything is up to date." : string.Join(" · ", results.Select(r => r.Message)), [.. results.SelectMany(r => r.Notes)]);
+        return new ExtrasResult(results.All(r => r.Ok), results.Count == 0 ? Loc.T("Everything_is_up_to_date") : string.Join(" · ", results.Select(r => r.Message)), [.. results.SelectMany(r => r.Notes)]);
     });
 
     partial void OnBlockedChanged(string? value)

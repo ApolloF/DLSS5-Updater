@@ -86,9 +86,9 @@ public sealed partial class ComponentStore
     public HdrBuild VerifiedHdrBuild(HdrBuild build)
     {
         var path = HdrPathOf(build);
-        if (!File.Exists(path)) throw new FileNotFoundException($"The pinned build {build.Label} is no longer in the library. Pick another build or the default.", path);
+        if (!File.Exists(path)) throw new FileNotFoundException(Loc.F("The_pinned_build_is_no_longer", build.Label), path);
         if (!FileUtil.Sha256(path).Equals(build.Id, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException($"The stored file of {build.Label} changed. Remove the build in Settings and let the app download it again.");
+            throw new InvalidDataException(Loc.F("The_stored_file_of_changed_Remove", build.Label));
         return build;
     }
 
@@ -103,9 +103,9 @@ public sealed partial class ComponentStore
     public async Task<HdrBuild> EnsureHdrBuildAsync(CatalogBinary file, string modId, string modName, CatalogDownloader downloader,
         IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        if (!file.IsInstallable) throw new InvalidOperationException($"{file.Name}: the catalog has no SHA-256 for it, so it isn't installed.");
+        if (!file.IsInstallable) throw new InvalidOperationException(Loc.F("the_catalog_has_no_SHA_256", file.Name));
         var sha = file.Sha256!.ToLowerInvariant();
-        if (!ValidId(sha) || !ValidHdrFile(file.Name)) throw new InvalidDataException($"The catalog entry {file.Name} isn't a RenoDX add-on file.");
+        if (!ValidId(sha) || !ValidHdrFile(file.Name)) throw new InvalidDataException(Loc.F("The_catalog_entry_isn_t_a_3", file.Name));
 
         var dir = Path.Combine(HdrRoot, sha);
         var dest = Path.Combine(dir, file.Name);
@@ -116,7 +116,7 @@ public sealed partial class ComponentStore
         if (!result.Ok)
         {
             FileUtil.TryDeleteEmptyDir(dir);
-            throw new InvalidOperationException(result.Refusal ?? $"{file.Name} could not be downloaded.");
+            throw new InvalidOperationException(result.Refusal ?? Loc.F("could_not_be_downloaded_2", file.Name));
         }
 
         var build = new HdrBuild(sha, file.Name, file.Arch, modId, modName, file.Version ?? sha[..12], file.FirstSeen, file.Url, file.License, DateTime.UtcNow);
@@ -134,12 +134,12 @@ public sealed partial class ComponentStore
     public HdrBuild ImportHdrBuild(string path)
     {
         var name = Path.GetFileName(path);
-        if (!ValidHdrFile(name)) throw new InvalidDataException($"{name} isn't a ReShade add-on (.addon64 or .addon32).");
+        if (!ValidHdrFile(name)) throw new InvalidDataException(Loc.F("isn_t_a_ReShade_add_on", name));
         var info = new FileInfo(path);
-        if (!info.Exists) throw new FileNotFoundException("The add-on file wasn't found.", path);
-        if (info.Length is 0 or > 200L * 1024 * 1024) throw new InvalidDataException($"{name} has an unexpected size.");
+        if (!info.Exists) throw new FileNotFoundException(Loc.T("The_add_on_file_wasn_t"), path);
+        if (info.Length is 0 or > 200L * 1024 * 1024) throw new InvalidDataException(Loc.F("has_an_unexpected_size", name));
         using (var f = File.OpenRead(path))
-            if (f.ReadByte() != 'M' || f.ReadByte() != 'Z') throw new InvalidDataException($"{name} isn't a Windows dll (an add-on is one with a different extension).");
+            if (f.ReadByte() != 'M' || f.ReadByte() != 'Z') throw new InvalidDataException(Loc.F("isn_t_a_Windows_dll_an", name));
 
         var sha = FileUtil.Sha256(path).ToLowerInvariant();
         if (HdrBuildFor(sha) is { } have && File.Exists(HdrPathOf(have))) return have;
@@ -158,7 +158,7 @@ public sealed partial class ComponentStore
 
     public void RemoveHdr(string id)
     {
-        if (!ValidId(id)) throw new InvalidDataException("Invalid RenoDX HDR build id.");
+        if (!ValidId(id)) throw new InvalidDataException(Loc.T("Invalid_RenoDX_HDR_build_id"));
         var dir = Path.Combine(HdrRoot, id);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
         ForgetHdr();

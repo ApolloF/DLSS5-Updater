@@ -31,10 +31,10 @@ public static class ReShadeLayout
         if (string.IsNullOrWhiteSpace(value)) return (target, null);
         string full;
         try { full = FileUtil.Normalize(Path.Combine(target, value.Trim().Trim('"'))); }
-        catch (ArgumentException) { return (null, $"[ADDON] AddonPath in ReShade.ini (\"{value}\") is not a valid path"); }
+        catch (ArgumentException) { return (null, Loc.F("ADDON_AddonPath_in_ReShade_ini_is", value)); }
         return FileUtil.IsUnder(full, gameRoot)
             ? (full, null)
-            : (null, $"[ADDON] AddonPath in ReShade.ini points outside the game ({value}); add-ons are only placed inside the game folder");
+            : (null, Loc.F("ADDON_AddonPath_in_ReShade_ini_points", value));
     }
 
     /// <summary>

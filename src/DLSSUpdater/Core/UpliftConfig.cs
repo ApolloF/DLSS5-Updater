@@ -10,9 +10,9 @@ public static class UpliftConfig
     public static string? Warning(string? tag)
     {
         var v = FileUtil.ParseTag(tag);
-        if (v > FileUtil.ParseTag(TestedVersion)) return $"GITC Uplift {tag} is newer than the tested {TestedVersion}; its settings or package may have changed.";
+        if (v > FileUtil.ParseTag(TestedVersion)) return Loc.F("GITC_Uplift_is_newer_than_the", tag, TestedVersion);
         return v >= StreamlineProbeBug.From && v <= StreamlineProbeBug.Until
-            ? $"GITC Uplift {tag} can crash a game at start when another layer also wraps Streamline's DXGI factory (Unreal's FSR frame interpolation swap chain, MFG Unlocker): fixed upstream after 2.0.0 (issue 18). If the game crashes, pick GITC Uplift 1.7.0 for it."
+            ? Loc.F("GITC_Uplift_can_crash_a_game", tag)
             : null;
     }
 

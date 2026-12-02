@@ -92,8 +92,8 @@ public sealed class NvidiaProfile(IDrsProvider drs)
             else fallback[id] = global?.Value;
         }
         var status = profile is { } gp
-            ? $"Driver profile: {session.ProfileName(gp)}"
-            : $"No NVIDIA profile for {Path.GetFileName(exe)} yet. Apply creates one.";
+            ? Loc.F("Driver_profile", session.ProfileName(gp))
+            : Loc.F("No_NVIDIA_profile_for_yet_Apply", Path.GetFileName(exe));
         return new NvidiaSnapshot(status, profile is not null, user, fallback, gameDefaults, known);
     }
 
@@ -158,7 +158,7 @@ public sealed class NvidiaProfile(IDrsProvider drs)
     public NvidiaResult SetFrameRateLimit(NvidiaGame game, int fps)
     {
         if (fps != 0 && fps is < NvidiaProfileCatalog.MinFrameRate or > NvidiaProfileCatalog.MaxFrameRate)
-            throw new ArgumentOutOfRangeException(nameof(fps), fps, $"The driver limiter takes 0 or {NvidiaProfileCatalog.MinFrameRate}-{NvidiaProfileCatalog.MaxFrameRate} FPS.");
+            throw new ArgumentOutOfRangeException(nameof(fps), fps, Loc.F("The_driver_limiter_takes_0_or", NvidiaProfileCatalog.MinFrameRate, NvidiaProfileCatalog.MaxFrameRate));
         return Apply(game, new Dictionary<uint, uint?> { [NvidiaProfileCatalog.FrameRateLimit] = (uint)fps });
     }
 

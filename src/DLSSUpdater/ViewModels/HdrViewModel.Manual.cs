@@ -21,8 +21,8 @@ public sealed partial class HdrIniRow(HdrIniEdit edit, Action changed) : Observa
     /// <summary>Why the row is ignored, or empty when it will be written.</summary>
     public string Problem => edit.IsValid ? ""
         : edit.IsReShade && edit.Section.Trim().Length > 0 && !edit.Section.Trim().StartsWith("renodx", StringComparison.OrdinalIgnoreCase)
-            ? "Only [renodx...] sections of reshade.ini can be set here."
-            : "Needs a section and a key without [ ] = ; and a one-line value.";
+            ? Loc.T("Only_renodx_sections_of_reshade_ini")
+            : Loc.T("Needs_a_section_and_a_key");
 
     public bool HasProblem => Problem.Length > 0;
 
@@ -41,7 +41,7 @@ public sealed partial class HdrViewModel
     private string? _manualCurrent;
 
     /// <summary>"Auto (X)" first, then every catalog mod (filtered by <see cref="ModSearch"/>) and the add-ons you imported.</summary>
-    public AutoPick ModPick => _modPick ??= new("Mod for this game", "The mod this game gets. Auto picks by Steam AppID, then name, then engine; pick another to use it instead.", PickMod);
+    public AutoPick ModPick => _modPick ??= new(Loc.T("Mod_for_this_game_2"), Loc.T("The_mod_this_game_gets_Auto"), PickMod);
     private AutoPick? _modPick;
 
     [ObservableProperty] private string _modSearch = "";
@@ -64,8 +64,8 @@ public sealed partial class HdrViewModel
             var over = services.Settings.Games.GetValueOrDefault(game.Id);
             var hint = EngineIniLocator.HintFor(over, services.Catalog?.Document?.Sections.Renodx?.Overrides.EngineIniPath(game.Info.SteamAppId, game.Info.Name));
             return FrameLimitService.ResolveEngineIni(game.Info, hint) is { } t
-                ? $"Used now: {t.Path} ({t.Source}{(t.Exists ? "" : "; not created yet")})"
-                : "The Engine.ini couldn't be found: the Unreal project wasn't detected. Type its path to use one.";
+                ? Loc.F("Used_now", t.Path, t.Source, (t.Exists ? "" : "; not created yet"))
+                : Loc.T("The_Engine_ini_couldn_t_be");
         }
     }
 
@@ -91,7 +91,7 @@ public sealed partial class HdrViewModel
     [RelayCommand]
     private void BrowseEngineIni()
     {
-        var dlg = new OpenFileDialog { Filter = "Engine.ini|*.ini|All files|*.*", Title = "Select the game's Engine.ini", CheckFileExists = false };
+        var dlg = new OpenFileDialog { Filter = Loc.T("Engine_ini_ini_All_files"), Title = Loc.T("Select_the_game_s_Engine_ini"), CheckFileExists = false };
         if (dlg.ShowDialog() == true) EngineIniText = dlg.FileName;
         OnPropertyChanged(nameof(EngineIniText));
     }
@@ -108,7 +108,7 @@ public sealed partial class HdrViewModel
     [RelayCommand]
     private async Task ImportAddon()
     {
-        var dlg = new OpenFileDialog { Filter = "ReShade add-on|*.addon64;*.addon32|All files|*.*", Title = "Select a RenoDX (or other) HDR add-on" };
+        var dlg = new OpenFileDialog { Filter = Loc.T("ReShade_add_on_addon64_addon32_All"), Title = Loc.T("Select_a_RenoDX_or_other_HDR") };
         if (dlg.ShowDialog() != true) return;
         try
         {
@@ -175,7 +175,7 @@ public sealed partial class HdrViewModel
     {
         ImportProblem = "";
         _manualPicker = picker;
-        _autoTitle = picker?.Pick(game.Info, ue) is { IsOffered: true } auto ? auto.Title : "nothing offered";
+        _autoTitle = picker?.Pick(game.Info, ue) is { IsOffered: true } auto ? auto.Title : Loc.T("nothing_offered");
         _manualCurrent = over?.HdrMod == HdrManual.CustomMod
             ? over.BuildPick(ComponentRegistry.RenoDxHdr) is { } sha ? CustomTag(sha) : null
             : over?.HdrMod;
@@ -202,12 +202,12 @@ public sealed partial class HdrViewModel
     {
         if (_manualPicker is null)
         {
-            ModPick.Fill("catalog not loaded", [], null);
+            ModPick.Fill(Loc.T("catalog_not_loaded"), [], null);
             return;
         }
         var all = _manualPicker.ManualChoices().Select(c => new DlssChoice(c.Id, c.Name))
             .Concat(services.Store.HdrBuilds.Where(b => b.ModId == HdrManual.ImportedModId)
-                .Select(b => new DlssChoice(CustomTag(b.Id), $"Imported: {b.FileName}")));
+                .Select(b => new DlssChoice(CustomTag(b.Id), Loc.F("Imported_3", b.FileName))));
         var needle = ModSearch.Trim();
         var shown = all.Where(c => needle.Length == 0 || c.Label.Contains(needle, StringComparison.OrdinalIgnoreCase) || c.Tag == _manualCurrent).ToList();
         _fillingManual = true;

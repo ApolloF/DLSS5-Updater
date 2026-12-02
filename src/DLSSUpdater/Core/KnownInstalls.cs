@@ -84,10 +84,10 @@ public sealed record CleanupRecords(List<InstallManifest> Records, HashSet<Libra
     {
         if (Unsure.Count == 0) return null;
         var why = new List<string>();
-        if (Unreachable > 0) why.Add($"{Unreachable} game folder{(Unreachable == 1 ? "" : "s")} with installs can't be reached (drive not connected?)");
-        if (Unreadable > 0) why.Add($"{Unreadable} install record{(Unreadable == 1 ? "" : "s")} can't be read");
+        if (Unreachable > 0) why.Add(Loc.F("game_folder_with_installs_can_t", Unreachable, (Unreachable == 1 ? "" : "s")));
+        if (Unreadable > 0) why.Add(Loc.F("install_record_can_t_be_read", Unreadable, (Unreadable == 1 ? "" : "s")));
         var libraries = string.Join(", ", Enum.GetValues<LibraryKind>().Where(Unsure.Contains).Select(ComponentStore.LibraryTitle));
-        return $"Automatic cleanup skips {libraries}: {string.Join(" and ", why)}.";
+        return Loc.F("Automatic_cleanup_skips", libraries, string.Join(" and ", why));
     }
 }
 

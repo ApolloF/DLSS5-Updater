@@ -26,7 +26,7 @@ public sealed partial class MethodRow(MethodOption option, bool isTop, string? p
     public bool HasAlsoOn => AlsoOn is not null;
     /// <summary>The long reason is open below the row.</summary>
     [ObservableProperty] private bool _isExpanded;
-    public string DetailsLabel => IsExpanded ? "Hide details" : "Details";
+    public string DetailsLabel => IsExpanded ? Loc.T("Hide_details") : Loc.T("Details");
     partial void OnIsExpandedChanged(bool value) => OnPropertyChanged(nameof(DetailsLabel));
 
     [RelayCommand]
@@ -34,15 +34,15 @@ public sealed partial class MethodRow(MethodOption option, bool isTop, string? p
 
     public bool HasWarning => Warning is not null;
     public string? Warning => Option.Warning == PanelCaution ? null : Option.Warning;
-    public string StateText => IsAdviceOnly ? "Own section below" : Option.Availability switch
+    public string StateText => IsAdviceOnly ? Loc.T("Own_section_below") : Option.Availability switch
     {
-        Availability.Available => "Available",
-        Availability.NeedsSetup => "Needs setup",
-        Availability.Coming => "Not in the app yet",
-        _ => "Not possible here",
+        Availability.Available => Loc.T("Available"),
+        Availability.NeedsSetup => Loc.T("Needs_setup"),
+        Availability.Coming => Loc.T("Not_in_the_app_yet"),
+        _ => Loc.T("Not_possible_here"),
     };
     public bool HasNeeds => Option.Needs.Count > 0;
-    public string NeedsText => "Needs: " + string.Join("; ", Option.Needs);
+    public string NeedsText => Loc.T("Needs") + string.Join("; ", Option.Needs);
     public bool IsSelectable => Option.Selectable;
     /// <summary>A usable method with no components (RenoDX HDR, Luma, DXVK): it is installed from its own section further down the page, so the card only opens its details.</summary>
     public bool IsAdviceOnly => Option.Availability is Availability.Available or Availability.NeedsSetup && Option.Components.Count == 0;
@@ -149,7 +149,7 @@ public sealed partial class GameViewModel
         AdviceBlocked = advice.Blocked;
         AdviceCaution = advice.Caution;
         AdviceFooter = advice.Methods.Any(m => m.Method is Method.NeuralAddon or Method.OptiScalerNr)
-            ? $"{_s.Gpu.Label}. Neural rendering runs a DLSS 5 build NVIDIA hasn't released (nvngx_dlssnr.dll); the app downloads and installs it automatically."
+            ? Loc.F("Neural_rendering_runs_a_DLSS_5", _s.Gpu.Label)
             : _s.Gpu.IsKnown ? _s.Gpu.Label : "";
         OnPropertyChanged(nameof(HasMethods));
         OnPropertyChanged(nameof(HasAddOns));

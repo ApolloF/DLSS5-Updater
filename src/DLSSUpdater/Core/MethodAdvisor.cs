@@ -126,39 +126,39 @@ public static class MethodAdvisor
     public static bool IsAddOn(Method m) => m == Method.MfgUnlock;
 
     /// <summary>What NR on a game without DLSS costs: the add-on runs on the finished image, so there is no upscaling.</summary>
-    public const string NoDlssCaveat = "No upscaling, so no FPS gain: NR costs a few ms per frame at 4K.";
+    public static string NoDlssCaveat => Loc.T("No_upscaling_so_no_FPS_gain");
 
     public static string TitleOf(Method m) => m switch
     {
-        Method.DlssUpdate => "Update the DLSS files",
-        Method.NeuralAddon => "Neural rendering add-on",
-        Method.OptiScalerNr => "OptiScaler with neural rendering",
-        Method.OptiScaler => "OptiScaler (FSR, XeSS, frame generation)",
-        Method.MfgUnlock => "MFG Unlock",
-        Method.SmoothMotion => "NVIDIA Smooth Motion",
-        Method.UpscalerMod => "Upscaler mod for this game",
-        Method.Luma => "Luma framework mod",
-        Method.AioAddon => "All-in-one add-on",
-        Method.Dxvk => "DXVK (Vulkan translation, Lilium HDR)",
-        Method.Hsf => "HSF frame generation (preview)",
-        _ => "RenoDX HDR mod",
+        Method.DlssUpdate => Loc.T("Update_the_DLSS_files"),
+        Method.NeuralAddon => Loc.T("Neural_rendering_add_on"),
+        Method.OptiScalerNr => Loc.T("OptiScaler_with_neural_rendering"),
+        Method.OptiScaler => Loc.T("OptiScaler_FSR_XeSS_frame_generation"),
+        Method.MfgUnlock => Loc.T("MFG_Unlock_2"),
+        Method.SmoothMotion => Loc.T("NVIDIA_Smooth_Motion"),
+        Method.UpscalerMod => Loc.T("Upscaler_mod_for_this_game"),
+        Method.Luma => Loc.T("Luma_framework_mod"),
+        Method.AioAddon => Loc.T("All_in_one_add_on"),
+        Method.Dxvk => Loc.T("DXVK_Vulkan_translation_Lilium_HDR"),
+        Method.Hsf => Loc.T("HSF_frame_generation_preview"),
+        _ => Loc.T("RenoDX_HDR_mod"),
     };
 
     /// <summary>What a method does for the player, in one line (the row's headline; <see cref="MethodOption.Reason"/> has the detail).</summary>
     public static string SummaryOf(Method m) => m switch
     {
-        Method.DlssUpdate => "Replaces the game's DLSS files with the newest release.",
-        Method.NeuralAddon => "Adds neural rendering through a ReShade add-on, on the game's own DLSS or on its image.",
-        Method.OptiScalerNr => "OptiScaler replaces the game's upscaler and adds neural rendering.",
-        Method.OptiScaler => "OptiScaler replaces the game's upscaler and adds frame generation.",
-        Method.MfgUnlock => "Adds a mod that turns on multi frame generation in a game with DLSS frame generation: DLSS-G on RTX 40, Intel XeMFG on RTX 20/30.",
-        Method.SmoothMotion => "Turns on NVIDIA's driver frame generation from the game's NVIDIA profile tab; adds no files.",
-        Method.UpscalerMod => "A community mod that gives this game an upscaler. Not in the app yet.",
-        Method.Luma => "Installs this game's Luma mod, which changes its rendering and adds HDR and optional DLSS.",
-        Method.AioAddon => "One add-on for neural rendering, upscaling and frame generation. Not in the app yet.",
-        Method.Dxvk => "Runs an older Direct3D game on Vulkan, with optional HDR output.",
-        Method.Hsf => "Feeds NVIDIA DLSS frame generation into a game that has none, through a ReShade add-on you imported.",
-        _ => "Installs this game's RenoDX mod, which adds HDR output.",
+        Method.DlssUpdate => Loc.T("Replaces_the_game_s_DLSS_files"),
+        Method.NeuralAddon => Loc.T("Adds_neural_rendering_through_a_ReShade"),
+        Method.OptiScalerNr => Loc.T("OptiScaler_replaces_the_game_s_upscaler"),
+        Method.OptiScaler => Loc.T("OptiScaler_replaces_the_game_s_upscaler_2"),
+        Method.MfgUnlock => Loc.T("Adds_a_mod_that_turns_on"),
+        Method.SmoothMotion => Loc.T("Turns_on_NVIDIA_s_driver_frame"),
+        Method.UpscalerMod => Loc.T("A_community_mod_that_gives_this"),
+        Method.Luma => Loc.T("Installs_this_game_s_Luma_mod"),
+        Method.AioAddon => Loc.T("One_add_on_for_neural_rendering"),
+        Method.Dxvk => Loc.T("Runs_an_older_Direct3D_game_on"),
+        Method.Hsf => Loc.T("Feeds_NVIDIA_DLSS_frame_generation_into"),
+        _ => Loc.T("Installs_this_game_s_RenoDX_mod"),
     };
 
     /// <summary>
@@ -188,17 +188,17 @@ public static class MethodAdvisor
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { return false; }
     }
 
-    public const string StoreCaution = "Microsoft Store install: Store updates can undo changes in this folder and the game may refuse to start modified. The folder is writable here, so you can install anyway.";
+    public static string StoreCaution => Loc.T("Microsoft_Store_install_Store_updates_can");
 
     public static string AntiCheatCaution(string ac) =>
-        $"{ac} anti-cheat found: injecting files into this game can get your account banned. Online play is the risk; offline and single-player use is fine. A driver frame limit is still safe.";
+        Loc.F("anti_cheat_found_injecting_files_into", ac);
 
     public static MethodAdvice Advise(AdvisorInput input)
     {
         var game = input.Game;
         // Row 20: the folder is locked, so nothing can be added whatever the user says.
         if (input.ProtectedInstall)
-            return Blocked(20, "Microsoft Store install: the game folder is protected, so the app can't add files to it. The driver frame limit still works.");
+            return Blocked(20, Loc.T("Microsoft_Store_install_the_game_folder"));
 
         // Row 19: a GPU without tensor cores or from another vendor.
         MethodAdvice advice;
@@ -234,17 +234,17 @@ public static class MethodAdvisor
     {
         var gpu = input.Gpu;
         var why = gpu.IsNvidia
-            ? $"{gpu.Name} has no RTX tensor cores"
-            : $"{gpu.Label} isn't an NVIDIA RTX card";
+            ? Loc.F("has_no_RTX_tensor_cores", gpu.Name)
+            : Loc.F("isn_t_an_NVIDIA_RTX_card", gpu.Label);
         var ctx = new Ctx(input);
         var methods = new List<MethodOption>
         {
             Opti(ctx, gpu.IsNvidia
-                ? "Upscaling swap to FSR or XeSS inputs and frame generation, no NVIDIA features needed."
-                : "FSR or XeSS inputs and frame generation. A game with only DLSS inputs needs DXGI spoofing or OptiPatcher (OptiScaler's Spoofing page); FSR 4 officially needs RDNA 3 or 4."),
+                ? Loc.T("Upscaling_swap_to_FSR_or_XeSS")
+                : Loc.T("FSR_or_XeSS_inputs_and_frame")),
         };
         foreach (var m in new[] { Method.DlssUpdate, Method.NeuralAddon, Method.OptiScalerNr, Method.MfgUnlock, Method.SmoothMotion })
-            methods.Add(Opt(m, Availability.NotPossible, $"Needs an NVIDIA RTX card: {why}."));
+            methods.Add(Opt(m, Availability.NotPossible, Loc.F("Needs_an_NVIDIA_RTX_card", why)));
         var rows = new List<int> { 19 };
         AddExtras(ctx, rows, methods);
         return new MethodAdvice(Rank(methods), rows, null);
@@ -275,17 +275,17 @@ public static class MethodAdvisor
         if (tech.Engine == GameEngine.REEngine && !c.Is32)
         {
             rows.Add(8);
-            const string refw = "REFramework (dinput8.dll) installed first, or ReShade crashes the game";
+            var refw = Loc.T("REFramework_dinput8_dll_installed_first_or");
             if (c.Native)
             {
-                list.Add(DlssUpdate(c, "Newest DLSS files (Resident Evil 4 and Requiem ship DLSS)."));
-                list.AddRange(Neural(c, "NR on the game's own DLSS.", refw));
-                list.Add(OptiNr(c, "OptiScaler's NR build on the game's DLSS."));
+                list.Add(DlssUpdate(c, Loc.T("Newest_DLSS_files_Resident_Evil_4")));
+                list.AddRange(Neural(c, Loc.T("NR_on_the_game_s_own"), refw));
+                list.Add(OptiNr(c, Loc.T("OptiScaler_s_NR_build_on_the")));
             }
             else
             {
-                list.Add(Opt(Method.UpscalerMod, Availability.Coming, "RE Engine games without DLSS get one through REFramework's PDUpscaler (RE2, RE3, RE4 2023, RE7, RE8); the app doesn't install it yet."));
-                list.Add(Opti(c, "Swaps the upscaler PDUpscaler adds for FSR or XeSS."));
+                list.Add(Opt(Method.UpscalerMod, Availability.Coming, Loc.T("RE_Engine_games_without_DLSS_get")));
+                list.Add(Opti(c, Loc.T("Swaps_the_upscaler_PDUpscaler_adds_for")));
             }
             return;
         }
@@ -302,34 +302,34 @@ public static class MethodAdvisor
         {
             rows.Add(10);
             list.Add(api == GraphicsApis.Dx9
-                ? NoDlssNeural(c, "Direct3D 9: GITC Uplift runs NR through its 64-bit helper process.")
-                : NoDlssNeural(c, "Direct3D 8 runs through ReShade's Direct3D 9 path.", unverifiedWhy: "GITC Uplift's docs don't name Direct3D 8"));
+                ? NoDlssNeural(c, Loc.T("Direct3D_9_GITC_Uplift_runs_NR"))
+                : NoDlssNeural(c, Loc.T("Direct3D_8_runs_through_ReShade_s"), unverifiedWhy: Loc.T("GITC_Uplift_s_docs_don_t")));
             if (LumaOffered(c) is { } luma) list.Add(luma);
             return;
         }
         if (api == GraphicsApis.Dx10)
         {
             rows.Add(14);
-            list.Add(NoDlssNeural(c, "Direct3D 10 game without DLSS.", unverifiedWhy: "GITC Uplift's docs don't name Direct3D 10"));
+            list.Add(NoDlssNeural(c, Loc.T("Direct3D_10_game_without_DLSS"), unverifiedWhy: Loc.T("GITC_Uplift_s_docs_don_t_2")));
             return;
         }
         if (api == GraphicsApis.OpenGL)
         {
             rows.Add(12);
-            list.Add(NoDlssNeural(c, "OpenGL needs ReShade 6.8 or newer, and the game must render on the NVIDIA GPU."));
+            list.Add(NoDlssNeural(c, Loc.T("OpenGL_needs_ReShade_6_8_or")));
             return;
         }
         if (api == GraphicsApis.Vulkan)
         {
             rows.Add(13);
-            list.Add(NoDlssNeural(c, "Vulkan: ReShade loads through its Vulkan layer, so no dll goes into the game.",
-                "ReShade's Vulkan layer installed (Settings → ReShade → Vulkan layer; one administrator prompt)"));
+            list.Add(NoDlssNeural(c, Loc.T("Vulkan_ReShade_loads_through_its_Vulkan"),
+                Loc.T("ReShade_s_Vulkan_layer_installed_Settings")));
             return;
         }
         if (c.Is32)
         {
             rows.Add(11);
-            list.Add(NoDlssNeural(c, "32-bit game without DLSS."));
+            list.Add(NoDlssNeural(c, Loc.T("32_bit_game_without_DLSS")));
             return;
         }
 
@@ -344,50 +344,50 @@ public static class MethodAdvisor
             var xessOnly = tech.Upscalers.HasFlag(UpscalerSignals.XessPlugin) && !tech.Upscalers.HasFlag(UpscalerSignals.FsrPlugin);
             if (xessOnly)
             {
-                list.Add(Opti(c, "Unreal only takes XeSS as OptiScaler's input, and this game has the XeSS plugin; Engine.ini tweaks for crashes are on OptiScaler's wiki."));
+                list.Add(Opti(c, Loc.T("Unreal_only_takes_XeSS_as_OptiScaler")));
                 return;
             }
             if (otherUpscaler)
             {
                 rows.Add(6);
-                list.Add(Opti(c, "The game has an FSR plugin: OptiScaler swaps it for FSR 3.1/4 or XeSS (optional OptiFG on DX12)."));
-                list.Add(NoDlssNeural(c, "Neural rendering on top, only if OptiScaler is not used. " + NoDlssCaveat));
+                list.Add(Opti(c, Loc.T("The_game_has_an_FSR_plugin")));
+                list.Add(NoDlssNeural(c, Loc.T("Neural_rendering_on_top_only_if") + NoDlssCaveat));
                 return;
             }
             if (c.In.OptiCompat is { List: "lumaUe" } && c.Api == GraphicsApis.Dx11)
             {
-                list.Add(LumaOffered(c) ?? NoLumaDownload("Luma UE replaces this DX11 Unreal game's TAA with DLSS or DLAA (it is on OptiScaler's Luma UE list)"));
-                list.Add(Opti(c, "OptiScaler on top of what Luma UE adds."));
+                list.Add(LumaOffered(c) ?? NoLumaDownload(Loc.T("Luma_UE_replaces_this_DX11_Unreal")));
+                list.Add(Opti(c, Loc.T("OptiScaler_on_top_of_what_Luma")));
             }
-            list.Add(NoDlssNeural(c, "Unreal game without an upscaler plugin: GITC Uplift adds NR. " + NoDlssCaveat));
+            list.Add(NoDlssNeural(c, Loc.T("Unreal_game_without_an_upscaler_plugin") + NoDlssCaveat));
             return;
         }
 
         if (inputs is not null || otherUpscaler)
         {
             rows.Add(6);
-            var what = inputs is not null ? $"OptiScaler's list shows it working with {string.Join(", ", inputs.Inputs)}" : "the game ships FSR or XeSS";
-            list.Add(Opti(c, $"{Capital(what)}: OptiScaler swaps it for FSR 3.1/4 or XeSS (optional OptiFG on DX12)."));
-            list.Add(NoDlssNeural(c, "NR on top, only if OptiScaler is not used. " + NoDlssCaveat));
+            var what = inputs is not null ? Loc.F("OptiScaler_s_list_shows_it_working", string.Join(", ", inputs.Inputs)) : Loc.T("the_game_ships_FSR_or_XeSS");
+            list.Add(Opti(c, Loc.F("OptiScaler_swaps_it_for_FSR_3", Capital(what))));
+            list.Add(NoDlssNeural(c, Loc.T("NR_on_top_only_if_OptiScaler") + NoDlssCaveat));
             return;
         }
 
         if (tech.Engine == GameEngine.Unity)
         {
             rows.Add(9);
-            list.Add(NoDlssNeural(c, "Unity game without DLSS: GITC Uplift adds NR. " + NoDlssCaveat));
-            list.Add(SmoothMotion(c, "Frame generation only."));
+            list.Add(NoDlssNeural(c, Loc.T("Unity_game_without_DLSS_GITC_Uplift") + NoDlssCaveat));
+            list.Add(SmoothMotion(c, Loc.T("Frame_generation_only")));
             return;
         }
 
         rows.Add(5);
-        list.Add(NoDlssNeural(c, "No upscaler in the game: GITC Uplift adds NR. ShortFuse's add-on needs the game's own DLSS. " + NoDlssCaveat,
-            unverifiedWhy: c.ApiKnown ? null : "the graphics API wasn't detected, DX11/12 is assumed"));
-        list.Add(Opt(Method.AioAddon, Availability.Coming, "A standalone all-in-one add-on (kibblerz DLSS5-Reshade-AIO) does NR, SR and FG in one; young project, the app doesn't install it yet."));
-        list.Add(SmoothMotion(c, "Frame generation only, no ReShade needed."));
+        list.Add(NoDlssNeural(c, Loc.T("No_upscaler_in_the_game_GITC") + NoDlssCaveat,
+            unverifiedWhy: c.ApiKnown ? null : Loc.T("the_graphics_API_wasn_t_detected")));
+        list.Add(Opt(Method.AioAddon, Availability.Coming, Loc.T("A_standalone_all_in_one_add")));
+        list.Add(SmoothMotion(c, Loc.T("Frame_generation_only_no_ReShade_needed")));
     }
 
-    public const string LecramSummary = "Runs neural rendering through ReShade without the game's own DLSS: Lecram's add-on, in its 64-bit host for older APIs and 32-bit games.";
+    public static string LecramSummary => Loc.T("Runs_neural_rendering_through_ReShade_withou");
 
     /// <summary>
     /// Rows 5 to 14 (a game without DLSS): where GITC Uplift is offered (<see cref="NoDlssNeural"/>), Lecram's add-on goes before it when a
@@ -403,23 +403,23 @@ public static class MethodAdvisor
         if (list.Any(m => m.Route == NrAddon.Lecram)) return;
         var uplift = list.FindIndex(m => m.Method == Method.NeuralAddon && m.Title == NoDlssTitle);
         if (uplift < 0 || c.In.Lecram is not { } build || c.Api is GraphicsApis.Vulkan or GraphicsApis.Dx8) return;
-        var title = $"Neural rendering with {ComponentTable.NameOf(ComponentRegistry.Lecram)}";
+        var title = Loc.F("Neural_rendering_with", ComponentTable.NameOf(ComponentRegistry.Lecram));
         MethodOption Not(string why) => Opt(Method.NeuralAddon, Availability.NotPossible, why) with { Title = title, Summary = LecramSummary };
         var kind = LecramRoute.GameKind(c.Tech);
         var host = LecramRoute.NeedsHost(c.Tech);
         MethodOption option;
         if (LecramRoute.Unsupported(c.Tech))
-            option = Not($"Lecram's README: {kind} games aren't supported yet (32-bit Vulkan and 32-bit Direct3D 12).");
+            option = Not(Loc.F("Lecram_s_README_games_aren_t", kind));
         else if (host && !build.Host)
-            option = Not($"{kind} games run NR through Lecram's 64-bit host, and the build in use ({build.Name}) has none. Import the author's DLSS5 NR setup exe or add-on zip of {LecramRoute.FirstHostBuild} or newer (a bare {ComponentStore.Lecram11File} brings no host).");
+            option = Not(Loc.F("games_run_NR_through_Lecram_s", kind, build.Name, LecramRoute.FirstHostBuild, ComponentStore.Lecram11File));
         else if (!build.RunsWithoutDlss)
-            option = Not($"The Lecram build in use ({build.Name}) needs the game's own DLSS; {LecramRoute.FirstWithoutDlssBuild} and newer run without it.");
+            option = Not(Loc.F("The_Lecram_build_in_use_needs", build.Name, LecramRoute.FirstWithoutDlssBuild));
         else
         {
             var reason = host
-                ? $"{kind} game: Lecram's add-on runs NR in its 64-bit host (dlss5-nr-host), which the app places with the 32-bit add-on beside the game's ReShade."
-                : "Lecram's add-on runs NR in the game without its own DLSS (v12 and newer).";
-            reason += $" NR finds the game's depth and motion itself, else uses optical flow: no motion shader needed. {NrCost(c.Gpu)}";
+                ? Loc.F("game_Lecram_s_add_on_runs", kind)
+                : Loc.T("Lecram_s_add_on_runs_NR");
+            reason += Loc.F("NR_finds_the_game_s_depth", NrCost(c.Gpu));
             var needs = NrRuntimeNeed(c) is { } nr ? new List<string> { nr } : [];
             option = Opt(Method.NeuralAddon, needs.Count == 0 ? Availability.Available : Availability.NeedsSetup, reason.Trim(),
                 [ComponentRegistry.ReShade, ComponentRegistry.DlssNr, ComponentRegistry.Lecram], needs, InstallMode.ReShadeOnly)
@@ -432,35 +432,35 @@ public static class MethodAdvisor
     private static void NativeRows(Ctx c, List<int> rows, List<MethodOption> list, bool viaPlugin)
     {
         if (c.Tech.IsUnreal) rows.Add(7);
-        var plugin = viaPlugin ? " (Unreal's DLSS plugin is there, so the dll is assumed)" : "";
+        var plugin = viaPlugin ? Loc.T("Unreal_s_DLSS_plugin_is_there") : "";
         var vulkan = c.Api == GraphicsApis.Vulkan;
         var dx11 = c.Api == GraphicsApis.Dx11;
         rows.Add(vulkan ? 3 : dx11 ? 2 : 1);
 
-        list.Add(DlssUpdate(c, "Restore DLSS puts the game's original files back." + plugin, viaPlugin));
+        list.Add(DlssUpdate(c, Loc.T("Restore_DLSS_puts_the_game_s") + plugin, viaPlugin));
         if (vulkan)
         {
-            list.Add(Opt(Method.NeuralAddon, Availability.NotPossible, "ReShade reaches Vulkan through a registered layer, not a proxy dll, so the NR add-ons can't load in the usual way."));
-            list.Add(OptiNr(c, "OptiScaler covers Vulkan with the game's own DLSS and adds NR."));
+            list.Add(Opt(Method.NeuralAddon, Availability.NotPossible, Loc.T("ReShade_reaches_Vulkan_through_a_registered")));
+            list.Add(OptiNr(c, Loc.T("OptiScaler_covers_Vulkan_with_the_game")));
         }
         else if (dx11)
         {
-            list.AddRange(Neural(c, "NR on the game's DLSS. DX11 needs an add-on build that supports DX11 itself (renodx-dlss5 8.x or newer); the app doesn't check which build you have.",
-                null, unverified: true, unverifiedWhy: "DX11 support isn't checked against your add-on build"));
-            list.Add(OptiNr(c, "OptiScaler's NR build on the game's DLSS."));
+            list.AddRange(Neural(c, Loc.T("NR_on_the_game_s_DLSS"),
+                null, unverified: true, unverifiedWhy: Loc.T("DX11_support_isn_t_checked_against")));
+            list.Add(OptiNr(c, Loc.T("OptiScaler_s_NR_build_on_the")));
         }
         else
         {
-            list.AddRange(Neural(c, "NR on top of the game's own DLSS.", null));
-            list.Add(OptiNr(c, "OptiScaler's NR build; the better pick for games that churn their NGX features (Cyberpunk-style)."));
-            list.Add(Opti(c, "Only for FSR/XeSS or frame-generation tweaks."));
+            list.AddRange(Neural(c, Loc.T("NR_on_top_of_the_game"), null));
+            list.Add(OptiNr(c, Loc.T("OptiScaler_s_NR_build_the_better")));
+            list.Add(Opti(c, Loc.T("Only_for_FSR_XeSS_or_frame")));
         }
         if (c.HasFg)
         {
             rows.Add(4);
             list.Insert(1, MfgUnlock(c));
             list.RemoveAll(m => m.Method == Method.OptiScaler);
-            list.Add(Opti(c, "Frame generation: OptiScaler can take the game's DLSS-G through Streamline 2+ (not Streamline 1 games such as The Witcher 3 DX11, Dying Light 2, A Plague Tale: Requiem or Returnal) or Nukem's dlssg-to-fsr3 for FSR3 frame generation."));
+            list.Add(Opti(c, Loc.T("Frame_generation_OptiScaler_can_take_the")));
         }
     }
 
@@ -471,20 +471,20 @@ public static class MethodAdvisor
         if (c.In.RenoDxMod is { Blocked: false } mod)
         {
             rows.Add(15);
-            list.Add(Opt(Method.RenoDxHdr, Availability.Available, $"RenoDX has an HDR mod for this game ({mod.Name}); install it from the HDR section on this page. It works next to the methods above."));
+            list.Add(Opt(Method.RenoDxHdr, Availability.Available, Loc.F("RenoDX_has_an_HDR_mod_for", mod.Name)));
         }
         // Not a table row: older Direct3D games with no RenoDX HDR mod can still get HDR output from the Lilium build of DXVK. Advice only (no components), so auto never picks it.
         if (DxvkDlls.Applies(c.In.Game.Effective.PrimaryApi) && c.In.RenoDxMod is null)
         {
             var dxvk = Opt(Method.Dxvk, Availability.Available,
-                $"{GraphicsApiInfo.Label(c.In.Game.Effective.PrimaryApi)} game with no HDR mod of its own: DXVK runs it on Vulkan, and the Lilium HDR build can output scRGB HDR (start with the Safest preset). Install it from the DXVK section on this page; it is never picked for you.");
+                Loc.F("game_with_no_HDR_mod_of", GraphicsApiInfo.Label(c.In.Game.Effective.PrimaryApi)));
             list.Add(c.In.Game.AntiCheat is { } ac ? dxvk with { Warning = AntiCheatCaution(ac) } : dxvk);
         }
         // Not a table row: HSF (import only, private licence) for a game without its own frame generation, once the user has imported it. Advice only, never picked for you.
         if (c.Has(ComponentRegistry.Hsf) && c.Gpu.MayRunNvidiaMethods && !c.HasFg)
         {
             var hsf = Opt(Method.Hsf, Availability.NeedsSetup,
-                "Preview: Capt-Hunter's HSF adds DLSS frame generation to a game that has none, as a ReShade add-on. Install it from the HSF section on this page. Never use it in online games with anti-cheat.",
+                Loc.T("Preview_Capt_Hunter_s_HSF_adds"),
                 needs: [.. HsfNeeds.For(HsfNeeds.NeedsFlowSource(c.Api, c.Native), c.Gpu)]);
             list.Add(c.In.Game.AntiCheat is { } ac ? hsf with { Warning = AntiCheatCaution(ac) } : hsf);
         }
@@ -500,7 +500,7 @@ public static class MethodAdvisor
                      && (listed.List == "lumaUe" || (listed.List == "upscalerMods" && listed.Notes?.Contains("Luma", StringComparison.OrdinalIgnoreCase) == true)))
             {
                 rows.Add(16);
-                list.Add(NoLumaDownload("OptiScaler's list shows this game running a Luma framework mod (DX11 only)"));
+                list.Add(NoLumaDownload(Loc.T("OptiScaler_s_list_shows_this_game")));
             }
         }
         if (c.In.HudfixIncompatible && list.Any(m => m.Method is Method.OptiScaler or Method.OptiScalerNr))
@@ -508,7 +508,7 @@ public static class MethodAdvisor
             rows.Add(17);
             for (var i = 0; i < list.Count; i++)
                 if (list[i].Method is Method.OptiScaler or Method.OptiScalerNr)
-                    list[i] = list[i] with { Reason = list[i].Reason + " OptiFG can't work here: OptiScaler's wiki lists the game as HUDfix-incompatible, use the game's own frame generation or Smooth Motion." };
+                    list[i] = list[i] with { Reason = list[i].Reason + Loc.T("OptiFG_can_t_work_here_OptiScaler") };
         }
         // Row 18: a second neural consumer. An install replaces the routes it doesn't keep (Installer.RoutesOf counts only the new selection
         // plus the DX11 bridge), so only the bridge is a clash the install would leave. A method whose route clashes with it
@@ -520,7 +520,7 @@ public static class MethodAdvisor
             var left = c.In.InstalledRoutes.Where(r => r == NrAddon.Bridge).ToList();
             for (var i = 0; i < list.Count; i++)
                 if (list[i].Route is { } route && NrAddons.Conflict(route, left) is { } why)
-                    list[i] = list[i] with { Warning = why + " Installing it asks you to confirm, or remove the bridge files first." };
+                    list[i] = list[i] with { Warning = why + Loc.T("Installing_it_asks_you_to_confirm") };
         }
     }
 
@@ -529,12 +529,12 @@ public static class MethodAdvisor
     /// <summary>Luma is advice only (installed from its own section, never picked for you): the game has a mod, or the generic Unreal one is listed for it.</summary>
     private static MethodOption? LumaOffered(Ctx c) => c.In.Luma is { IsOffered: true } l
         ? Opt(Method.Luma, Availability.Available,
-            $"Luma has a mod for this game ({l.Title}); install it from the Luma section on this page. Don't stack it with a RenoDX HDR mod (the app asks before it lets you)." +
-            (l.NeedsDgVoodoo ? " It needs dgVoodoo2, which you add yourself (the section lists the setup)." : ""))
+            Loc.F("Luma_has_a_mod_for_this", l.Title) +
+            (l.NeedsDgVoodoo ? Loc.T("It_needs_dgVoodoo2_which_you_add") : ""))
         : null;
 
     private static MethodOption NoLumaDownload(string what) =>
-        Opt(Method.Luma, Availability.NotPossible, $"{what}, but the Luma catalog has no download for this game that the app can place. Don't stack a Luma mod with a RenoDX HDR mod.");
+        Opt(Method.Luma, Availability.NotPossible, Loc.F("but_the_Luma_catalog_has_no", what));
 
     private static MethodOption Opt(Method m, Availability a, string reason, IReadOnlyList<string>? components = null,
         IReadOnlyList<string>? needs = null, InstallMode? mode = null, bool unverified = false) =>
@@ -544,9 +544,9 @@ public static class MethodAdvisor
 
     private static string NrCost(GpuInfo g) => g.Tier switch
     {
-        RtxTier.Rtx50 => "Full speed on RTX 50.",
-        RtxTier.Rtx40 => "RTX 40 runs NR at moderate cost with a community build of nvngx_dlssnr.dll.",
-        RtxTier.Rtx20 or RtxTier.Rtx30 => "RTX 20/30 run NR at heavy cost and need a community build of nvngx_dlssnr.dll.",
+        RtxTier.Rtx50 => Loc.T("Full_speed_on_RTX_50"),
+        RtxTier.Rtx40 => Loc.T("RTX_40_runs_NR_at_moderate"),
+        RtxTier.Rtx20 or RtxTier.Rtx30 => Loc.T("RTX_20_30_run_NR_at"),
         _ => "",
     };
 
@@ -554,7 +554,7 @@ public static class MethodAdvisor
         Opt(Method.DlssUpdate, Availability.Available, reason, [ComponentRegistry.Dlss], null, null, unverified);
 
     private static string? NrRuntimeNeed(Ctx c) =>
-        c.Has(ComponentRegistry.DlssNr) ? null : "nvngx_dlssnr.dll (downloaded automatically at the next update check, or import it)";
+        c.Has(ComponentRegistry.DlssNr) ? null : Loc.T("nvngx_dlssnr_dll_downloaded_automatically_at");
 
     /// <summary>
     /// NR on the game's own DLSS: one card per NR add-on the game can use, so the cards never depend on the rows ticked in the table. The
@@ -572,13 +572,13 @@ public static class MethodAdvisor
         if (NrRuntimeNeed(c) is { } nr) needs.Add(nr);
         if (extraNeed is not null) needs.Add(extraNeed);
         var cost = NrCost(c.Gpu);
-        if (unverifiedWhy is not null) reason += $" Unverified: {unverifiedWhy}.";
+        if (unverifiedWhy is not null) reason += Loc.F("Unverified", unverifiedWhy);
         foreach (var addon in ids)
         {
             var card = Opt(Method.NeuralAddon, needs.Count == 0 ? Availability.Available : Availability.NeedsSetup,
-                $"{reason} {cost}".Trim() + (addon == ComponentRegistry.Uplift ? " GITC Uplift downloads itself; ShortFuse's and Lecram's are imported." : ""),
+                $"{reason} {cost}".Trim() + (addon == ComponentRegistry.Uplift ? Loc.T("GITC_Uplift_downloads_itself_ShortFuse_s") : ""),
                 [ComponentRegistry.ReShade, ComponentRegistry.DlssNr, addon], needs, InstallMode.ReShadeOnly, unverified);
-            yield return card with { Route = addons.First(x => x.Item2 == addon).Item1, Title = $"Neural rendering with {ComponentTable.NameOf(addon)}" };
+            yield return card with { Route = addons.First(x => x.Item2 == addon).Item1, Title = Loc.F("Neural_rendering_with", ComponentTable.NameOf(addon)) };
         }
     }
 
@@ -593,9 +593,9 @@ public static class MethodAdvisor
     {
         var compat = c.In.OptiCompat;
         if (compat is { Compat: "not-working" })
-            return Opt(Method.OptiScaler, Availability.NotPossible, "OptiScaler's own list says it does not work in this game" + (string.IsNullOrWhiteSpace(compat.Notes) ? "." : $": {compat.Notes}"));
-        if (compat is { Compat: "single-os" }) reason += " OptiScaler's list says it works on a single OS only.";
-        if (compat is { Notes.Length: > 0 }) reason += $" Wiki note: {compat.Notes}";
+            return Opt(Method.OptiScaler, Availability.NotPossible, Loc.T("OptiScaler_s_own_list_says_it") + (string.IsNullOrWhiteSpace(compat.Notes) ? "." : $": {compat.Notes}"));
+        if (compat is { Compat: "single-os" }) reason += Loc.T("OptiScaler_s_list_says_it_works");
+        if (compat is { Notes.Length: > 0 }) reason += Loc.F("Wiki_note", compat.Notes);
         return Opt(Method.OptiScaler, Availability.Available, reason, [ComponentRegistry.OptiScaler], null, InstallMode.OptiScaler) with { Route = NrAddon.OptiScaler };
     }
 
@@ -605,27 +605,27 @@ public static class MethodAdvisor
     private static MethodOption MfgUnlock(Ctx c)
     {
         if (c.Gpu.Tier == RtxTier.Rtx50)
-            return Opt(Method.MfgUnlock, Availability.NotPossible, "Not needed: RTX 50 has multi frame generation built in.");
+            return Opt(Method.MfgUnlock, Availability.NotPossible, Loc.T("Not_needed_RTX_50_has_multi"));
         if (!c.Gpu.IsKnown || c.Gpu.Tier == RtxTier.Rtx40)
-            return Opt(Method.MfgUnlock, Availability.Available, "Unlocks DLSS multi frame generation on RTX 40 in a game that ships DLSS-G (its default DLSS-G backend).", [ComponentRegistry.MfgUnlock]);
+            return Opt(Method.MfgUnlock, Availability.Available, Loc.T("Unlocks_DLSS_multi_frame_generation_on"), [ComponentRegistry.MfgUnlock]);
         if (!c.Gpu.IsNvidia || !c.Gpu.IsRtx)
-            return Opt(Method.MfgUnlock, Availability.NotPossible, "Needs a GeForce RTX card: DLSS-G on RTX 40, Intel XeMFG on RTX 20 and 30.");
+            return Opt(Method.MfgUnlock, Availability.NotPossible, Loc.T("Needs_a_GeForce_RTX_card_DLSS"));
         if (c.ApiKnown && c.Api != GraphicsApis.Dx12)
-            return Opt(Method.MfgUnlock, Availability.NotPossible, "On RTX 20 and 30 it only works through its Intel XeMFG backend, which needs D3D12.");
+            return Opt(Method.MfgUnlock, Availability.NotPossible, Loc.T("On_RTX_20_and_30_it"));
         return Opt(Method.MfgUnlock, Availability.NeedsSetup,
-            "Multi frame generation on RTX 20 and 30 through its Intel XeMFG backend (XeSS frame generation fed by the game's DLSS-G inputs, 2x to 6x). The DLSS-G backend stays RTX 40 only.",
+            Loc.T("Multi_frame_generation_on_RTX_20"),
             [ComponentRegistry.MfgUnlock],
-            ["Set General → Frame generation method to Intel XeMFG in the MFG Unlock panel (ReShade overlay), then restart the game",
-             "Install Intel's libxess_fg.dll and libxell.dll from the panel: Diagnostics → Intel runtime files → Install / update files",
-             "Borderless or windowed display mode: XeMFG keeps frame generation off in exclusive fullscreen"]);
+            [Loc.T("Set_General_Frame_generation_method_to"),
+             Loc.T("Install_Intel_s_libxess_fg_dll"),
+             Loc.T("Borderless_or_windowed_display_mode_XeMFG")]);
     }
 
     private static MethodOption SmoothMotion(Ctx c, string reason)
     {
         var ok = !c.Gpu.IsKnown || c.Gpu.Tier >= RtxTier.Rtx40;
         return ok
-            ? Opt(Method.SmoothMotion, Availability.Available, $"{reason} NVIDIA's driver does it; switch it on in the game's NVIDIA tab. It needs RTX 40 or 50 (the research marks that as unverified).", unverified: true)
-            : Opt(Method.SmoothMotion, Availability.NotPossible, "Smooth Motion needs an RTX 40 or 50 card (the research marks that as unverified).", unverified: true);
+            ? Opt(Method.SmoothMotion, Availability.Available, Loc.F("NVIDIA_s_driver_does_it_switch", reason), unverified: true)
+            : Opt(Method.SmoothMotion, Availability.NotPossible, Loc.T("Smooth_Motion_needs_an_RTX_40"), unverified: true);
     }
 
     /// <summary>
@@ -635,17 +635,17 @@ public static class MethodAdvisor
     /// </summary>
     private static MethodOption NoDlssNeural(Ctx c, string reason, string? routeNeed = null, string? unverifiedWhy = null)
     {
-        if (c.Is32) return Opt(Method.NeuralAddon, Availability.NotPossible, "GITC Uplift installs in 64-bit games only.") with { Title = NoDlssTitle };
+        if (c.Is32) return Opt(Method.NeuralAddon, Availability.NotPossible, Loc.T("GITC_Uplift_installs_in_64_bit")) with { Title = NoDlssTitle };
         var needs = new List<string>();
         if (NrRuntimeNeed(c) is { } nr) needs.Add(nr);
         if (routeNeed is not null) needs.Add(routeNeed);
-        if (unverifiedWhy is not null) reason += $" Unverified: {unverifiedWhy}.";
+        if (unverifiedWhy is not null) reason += Loc.F("Unverified", unverifiedWhy);
         return Opt(Method.NeuralAddon, needs.Count == 0 ? Availability.Available : Availability.NeedsSetup, $"{reason} {NrCost(c.Gpu)}".Trim(),
             [ComponentRegistry.ReShade, ComponentRegistry.DlssNr, ComponentRegistry.Uplift], needs, InstallMode.ReShadeOnly, unverifiedWhy is not null)
             with { Route = NrAddon.Uplift, Title = NoDlssTitle };
     }
 
-    private static readonly string NoDlssTitle = $"Neural rendering with {ComponentTable.NameOf(ComponentRegistry.Uplift)}";
+    private static readonly string NoDlssTitle = Loc.F("Neural_rendering_with", ComponentTable.NameOf(ComponentRegistry.Uplift));
 
     /// <summary>
     /// The order of the table: what can be used first (Available before NeedsSetup, ties in table order), then what the app doesn't

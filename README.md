@@ -162,6 +162,10 @@ Pushing a tag like `v2.0.0` that matches the version in the project file builds 
 
 `DLSS5Updater.exe --demo` starts the app on a made-up game library in a temporary folder. It never scans your launchers, downloads anything or touches your games, so it is a safe way to look around. `--demo --screenshots <folder>` saves the screenshots used in this README to that folder and exits. Setting `DLSSU_DEMO_ONBOARDING=1` opens the first-run setup in the demo, which it otherwise leaves out.
 
+## Languages
+
+English and Russian. The app follows the Windows display language, and **Settings, App, Language** changes it. Translations live in `src/DLSSUpdater/Resources`; [docs/translating.md](docs/translating.md) explains how to add a language or fix a wording.
+
 ## Credits
 
 DLSS5 Updater installs the work of these projects and their authors. It downloads their files as released and does not change them.

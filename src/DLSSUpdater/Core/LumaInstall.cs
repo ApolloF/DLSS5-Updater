@@ -18,13 +18,11 @@ public static class LumaConflict
 {
     public const string ClashKey = "clash", ClashValue = "renodx-luma";
 
-    public const string Message =
-        "RenoDX HDR is installed in this game, and Luma also reworks the game's HDR output. The two don't stack: expect a broken picture or a crash. " +
-        "Remove one of them, or install anyway if you know what you're doing.";
+    public static string Message =>
+        Loc.T("RenoDX_HDR_is_installed_in_this");
 
-    public const string MessageForRenoDx =
-        "Luma is installed in this game, and RenoDX HDR also reworks the game's HDR output. The two don't stack: expect a broken picture or a crash. " +
-        "Remove one of them, or install anyway if you know what you're doing.";
+    public static string MessageForRenoDx =>
+        Loc.T("Luma_is_installed_in_this_game");
 
     /// <summary>Both are in the game now (record-wise).</summary>
     public static bool Clashes(InstallManifest? m) =>
@@ -68,9 +66,9 @@ public static class LumaPlanner
 
         var files = names.Select(n => (Source: Path.Combine(packageDir, n.Replace('/', Path.DirectorySeparatorChar)), Dest: LumaFiles.Destination(n, targetDir, addonDir))).ToList();
         var addons = files.Where(f => LumaFiles.IsAddon(f.Dest)).Select(f => Path.GetFileName(f.Dest)).ToList();
-        if (addons.Count == 0) throw new InvalidDataException($"{build.FileName} has no ReShade add-on in it.");
+        if (addons.Count == 0) throw new InvalidDataException(Loc.F("has_no_ReShade_add_on_in", build.FileName));
         foreach (var other in OtherLumaAddons(addonDir, addons))
-            warnings.Add($"{other} is also in the add-on folder; two Luma mods in one game fight over the same hooks.");
+            warnings.Add(Loc.F("is_also_in_the_add_on", other));
 
         var edits = new List<(string File, string Section, string Key, string Value)>();
         var reshadeIni = Path.Combine(targetDir, ReShadeAddonPath.IniName);
@@ -84,7 +82,7 @@ public static class LumaPlanner
             var docs = InstallManifest.KnownFolder("|documents|") ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
             engine = EngineIniLocator.Resolve(game, engineIniHint, local, docs);
             if (engine is null)
-                warnings.Add("Engine.ini couldn't be placed (the game's Unreal project wasn't found), so the wiki's Engine.ini lines were not written. They are listed on the page.");
+                warnings.Add(Loc.T("Engine_ini_couldn_t_be_placed"));
             else
             {
                 var entry = InstallManifest.ConfigEntry(FileUtil.Normalize(engine.Path), targetDir, FileUtil.Normalize(game.Root));
@@ -139,19 +137,19 @@ public sealed record LumaStatus(HdrState State, string? Installed, string? Lates
     {
         if (installed is null)
             return choice.IsOffered
-                ? new LumaStatus(HdrState.NotInstalled, null, choice.Version, $"Not installed · {choice.Version} available")
+                ? new LumaStatus(HdrState.NotInstalled, null, choice.Version, Loc.F("Not_installed_available", choice.Version))
                 : new LumaStatus(HdrState.Unavailable, null, null, choice.Reason);
         var have = installed.Version ?? installed.BuildId?[..Math.Min(12, installed.BuildId.Length)];
         if (!choice.IsOffered)
-            return new LumaStatus(HdrState.Orphaned, have, null, $"Installed {have}, but nothing is offered for this game now: {choice.Reason}");
+            return new LumaStatus(HdrState.Orphaned, have, null, Loc.F("Installed_but_nothing_is_offered_for", have, choice.Reason));
         var latest = choice.Version;
         if (installed.Extras.GetValueOrDefault(LumaPlanner.SignatureKey) == choice.Signature(hdr) && installed.BuildId == choice.File!.Sha256)
-            return new LumaStatus(HdrState.Current, have, latest, $"Installed {have} · up to date");
+            return new LumaStatus(HdrState.Current, have, latest, Loc.F("Installed_up_to_date", have));
         if (installed.BuildId != choice.File!.Sha256)
             return new LumaStatus(HdrState.Update, have, latest, installed.Extras.GetValueOrDefault(LumaPlanner.ModKey) == (choice.ModId ?? "")
-                ? $"Installed {have} · update to {latest}"
-                : $"Installed {have} (another mod) · switch to {choice.Title} {latest}");
-        return new LumaStatus(HdrState.Update, have, latest, $"Installed {have} · settings changed, update to apply them");
+                ? Loc.F("Installed_update_to", have, latest)
+                : Loc.F("Installed_another_mod_switch_to", have, choice.Title, latest));
+        return new LumaStatus(HdrState.Update, have, latest, Loc.F("Installed_settings_changed_update_to_apply", have));
     }
 }
 
@@ -170,7 +168,7 @@ public sealed class LumaService(ComponentStore store, Installer installer, Catal
     public async Task<LumaInstallResult> InstallAsync(GameInfo game, string targetDir, LumaChoice choice, bool? hdr, string? engineIniHint,
         HdrReShade? reshade, bool clashConfirmed, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        if (game.AntiCheat is { } ac) throw new InvalidOperationException($"{game.Name} has {ac} anti-cheat: no add-on is installed in games with anti-cheat.");
+        if (game.AntiCheat is { } ac) throw new InvalidOperationException(Loc.F("has_anti_cheat_no_add_on", game.Name, ac));
         if (!choice.IsOffered) throw new InvalidOperationException(choice.Reason);
 
         var build = choice.Pinned is { } pinned
@@ -185,12 +183,12 @@ public sealed class LumaService(ComponentStore store, Installer installer, Catal
             return ZipStage.Extract(ComponentStore.LumaPathOf(build), pkg, LumaFiles.Include);
         }, ct);
 
-        await host.EnsureAsync(game, targetDir, reshade ?? new HdrReShade(), new("Luma", "Luma needs ReShade 6.6 or newer (its ReadMe says so). Update ReShade for this game first.", new Version(6, 6)), progress, ct);
+        await host.EnsureAsync(game, targetDir, reshade ?? new HdrReShade(), new("Luma", Loc.T("Luma_needs_ReShade_6_6_or"), new Version(6, 6)), progress, ct);
 
         var existing = InstallManifest.Read(targetDir)?.Component(ComponentRegistry.Luma);
         var plan = LumaPlanner.Build(game, targetDir, choice, build, pkg, names, hdr, engineIniHint, existing);
         foreach (var w in plan.Warnings) Log.Warn($"{game.Name}: {w}");
-        progress?.Report(new TransferProgress($"Installing {choice.Title} to {game.Name}", null));
+        progress?.Report(new TransferProgress(Loc.F("Installing_to_2", choice.Title, game.Name), null));
         var component = plan.Plan with { Extras = LumaConflict.WithMark(plan.Plan.Extras, clashConfirmed) };
         var undo = await installer.InstallComponentAsync(game, targetDir, component, ct);
         return new LumaInstallResult(build, plan, undo);

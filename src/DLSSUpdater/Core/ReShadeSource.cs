@@ -117,7 +117,7 @@ public static partial class ReShadeSource
     {
         var bytes = File.ReadAllBytes(setupExe);
         if (bytes.Length < 500 * 1024 || bytes[0] != 'M' || bytes[1] != 'Z')
-            throw new InvalidDataException("That is not a ReShade setup (reshade.me may have answered with an error page).");
+            throw new InvalidDataException(Loc.T("That_is_not_a_ReShade_setup"));
         var start = ComponentStore.AppendedZipStart(bytes);
         using var archive = new ZipArchive(new MemoryStream(bytes, start, bytes.Length - start, writable: false), ZipArchiveMode.Read);
         return ExtractDlls(archive, destDir);
@@ -142,7 +142,7 @@ public static partial class ReShadeSource
             entry.ExtractToFile(Path.Combine(destDir, name), true);
             extracted.Add(name);
         }
-        if (extracted.Count == 0) throw new InvalidDataException("No ReShade64.dll or ReShade32.dll in that archive.");
+        if (extracted.Count == 0) throw new InvalidDataException(Loc.T("No_ReShade64_dll_or_ReShade32_dll_2"));
         return extracted;
     }
 
@@ -157,14 +157,14 @@ public static partial class ReShadeSource
             using (var fs = File.OpenRead(path))
             {
                 var mz = new byte[2];
-                if (fs.Read(mz, 0, 2) != 2 || mz[0] != 'M' || mz[1] != 'Z') return new(false, "not a Windows DLL", null);
+                if (fs.Read(mz, 0, 2) != 2 || mz[0] != 'M' || mz[1] != 'Z') return new(false, Loc.T("not_a_Windows_DLL"), null);
             }
-            if (PeReader.Read(path) is not { } pe) return new(false, "not a readable Windows DLL", null);
-            if (pe.Bits != bits) return new(false, $"it is a {pe.Bits}-bit file, expected {bits}-bit", null);
+            if (PeReader.Read(path) is not { } pe) return new(false, Loc.T("not_a_readable_Windows_DLL"), null);
+            if (pe.Bits != bits) return new(false, Loc.F("it_is_a_bit_file_expected", pe.Bits, bits), null);
             var info = FileVersionInfo.GetVersionInfo(path);
             var isReShade = string.Equals(info.ProductName?.Trim(), "ReShade", StringComparison.OrdinalIgnoreCase)
                             || (info.OriginalFilename?.Trim().StartsWith("ReShade", StringComparison.OrdinalIgnoreCase) ?? false);
-            if (!isReShade) return new(false, "its version information does not say ReShade", null);
+            if (!isReShade) return new(false, Loc.T("its_version_information_does_not_say"), null);
             var v = info.FileMajorPart == 0 && info.FileMinorPart == 0 ? null
                 : new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart, info.FilePrivatePart);
             return new(true, null, v);

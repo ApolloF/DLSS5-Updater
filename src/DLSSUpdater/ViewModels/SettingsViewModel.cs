@@ -160,18 +160,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void SavePreset()
     {
-        var name = Views.Dialog.Prompt("Save preset",
-            "Saves the current OptiScaler.ini and ReShade.ini settings, keybinds and options under a name. " +
-            "Presets can be loaded here or assigned to single games.", SelectedPreset ?? "My preset");
+        var name = Views.Dialog.Prompt(Loc.T("Save_preset"),
+            Loc.T("Saves_the_current_OptiScaler_ini_and"), SelectedPreset ?? Loc.T("My_preset"));
         if (name is null) return;
         if (Settings.AllPresets.Any(p => p.BuiltIn && p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
-            Views.Dialog.Show("Save preset", $"'{name}' is built in and can't be replaced. Pick another name.");
+            Views.Dialog.Show(Loc.T("Save_preset"), Loc.F("is_built_in_and_can_t", name));
             return;
         }
         if (GameConfig.GlobalNameError(Settings, name) is { } clash)
         {
-            Views.Dialog.Show("Save preset", clash);
+            Views.Dialog.Show(Loc.T("Save_preset"), clash);
             return;
         }
         Settings.Presets.RemoveAll(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -188,10 +187,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (SelectedPreset is not { } name) return;
         if (Settings.AllPresets.Any(p => p.BuiltIn && p.Name == name))
         {
-            Views.Dialog.Show("Delete preset", $"'{name}' is built in and can't be deleted.");
+            Views.Dialog.Show(Loc.T("Delete_preset"), Loc.F("is_built_in_and_can_t_2", name));
             return;
         }
-        if (!Views.Dialog.Confirm("Delete preset", $"Delete preset '{name}'? Games using it fall back to the current settings.", "Delete", danger: true)) return;
+        if (!Views.Dialog.Confirm(Loc.T("Delete_preset"), Loc.F("Delete_preset_Games_using_it_fall", name), Loc.T("Delete"), danger: true)) return;
         Settings.Presets.RemoveAll(p => p.Name == name);
         foreach (var g in Settings.Games.Values.Where(g => g.Preset == name)) g.Preset = null;
         Save();
@@ -230,6 +229,27 @@ public sealed partial class SettingsViewModel : ObservableObject
             Save();
         }
     }
+
+    public IReadOnlyList<LanguageChoice> Languages { get; } =
+        [new(Loc.Auto, Loc.T("Windows_language")), .. Loc.Languages.Select(l => new LanguageChoice(l.Code, l.Name))];
+
+    public LanguageChoice Language
+    {
+        get => Languages.FirstOrDefault(l => l.Code == Settings.Language) ?? Languages[0];
+        set
+        {
+            if (value is null) return;
+            Settings.Language = value.Code;
+            Save();
+            OnPropertyChanged(nameof(LanguageNeedsRestart));
+        }
+    }
+
+    /// <summary>The language is read once at start, so a new choice shows after a restart.</summary>
+    public bool LanguageNeedsRestart => !Equals(Loc.Resolve(Settings.Language, Loc.Windows), Loc.Culture);
+
+    [RelayCommand]
+    private static void RestartApp() => App.Restart();
 
     public string DefaultProxy
     {
@@ -292,7 +312,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             list.Clear();
             list.Add(new DlssChoice(null, char.ToUpperInvariant(newest[0]) + newest[1..]));
             foreach (var b in builds) list.Add(new DlssChoice(b.Id, b.Label));
-            if (chosen is not null && list.All(c => c.Tag != chosen)) list.Add(new DlssChoice(chosen, $"{chosen} · not downloaded"));
+            if (chosen is not null && list.All(c => c.Tag != chosen)) list.Add(new DlssChoice(chosen, Loc.F("not_downloaded", chosen)));
         }
     }
 
@@ -463,9 +483,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             NrAddons.SetDefault(Settings, addon, true);
             if (NrAddons.DefaultConflicts(Settings) is { Count: > 0 } clash
-                && !Views.Dialog.Confirm("Check before installing",
-                    string.Join(Environment.NewLine + Environment.NewLine, clash) + Environment.NewLine + Environment.NewLine + "You can keep them all on anyway, for example to compare. The warning stays here and on the games.",
-                    "Keep both on", danger: true))
+                && !Views.Dialog.Confirm(Loc.T("Check_before_installing"),
+                    string.Join(Environment.NewLine + Environment.NewLine, clash) + Environment.NewLine + Environment.NewLine + Loc.T("You_can_keep_them_all_on"),
+                    Loc.T("Keep_both_on"), danger: true))
                 NrAddons.SetDefault(Settings, addon, false);
         }
         else NrAddons.SetDefault(Settings, addon, false);
@@ -486,7 +506,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool HasNrAddonDefaultsWarning => NrAddonDefaultsWarning is not null;
 
     public string DlssNrInfo => _main.S.DlssNrSha is null && !File.Exists(_main.S.Store.DlssNrPath)
-        ? "Not in the library yet; it is downloaded at the next update check."
+        ? Loc.T("Not_in_the_library_yet_it")
         : Describe(_main.S.Store.DlssNrPath, _main.S.DlssNrSha, true);
 
     /// <summary>Per update check: download nvngx_dlssnr.dll from the catalog when it has a build the library lacks.</summary>
@@ -536,11 +556,11 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private static string Describe(string path, string? sha, bool known)
     {
-        if (!File.Exists(path) || sha is null) return "Not imported";
+        if (!File.Exists(path) || sha is null) return Loc.T("Not_imported_2");
         var v = FileUtil.Format(FileUtil.ReadVersion(path));
         var size = new FileInfo(path).Length / 1048576.0;
-        var variant = known ? (ComponentStore.KnownDlssNr.TryGetValue(sha, out var n) ? n : "Unverified build") : null;
-        return $"{v}  ·  {size:0.0} MB  ·  SHA-256 {sha[..12]}…" + (variant is null ? "" : $"\n{variant}");
+        var variant = known ? (ComponentStore.KnownDlssNr.TryGetValue(sha, out var n) ? n : Loc.T("Unverified_build")) : null;
+        return Loc.F("MB_SHA_256", v, size, sha[..12]) + (variant is null ? "" : $"\n{variant}");
     }
 
     private void Save() => Settings.Save();
@@ -641,9 +661,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void ResetAll()
     {
-        if (!Views.Dialog.Confirm("Reset mod settings",
-                "Reset all OptiScaler.ini and ReShade.ini settings, keybinds and options to the upstream defaults (what OptiScaler F5, ReShade and MFG Unlock ship with)? " +
-                "Saved presets are kept.", "Reset", danger: true))
+        if (!Views.Dialog.Confirm(Loc.T("Reset_mod_settings"),
+                Loc.T("Reset_all_OptiScaler_ini_and_ReShade"), Loc.T("Reset"), danger: true))
             return;
         ResetOverrides();
         _reloading = true;
@@ -671,12 +690,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ---------- components / folders ----------
 
     [RelayCommand]
-    private Task ImportDlssNr() => Import(ComponentStore.DlssNrFile, "nvngx_dlssnr.dll|nvngx_dlssnr.dll|DLL|*.dll");
+    private Task ImportDlssNr() => Import(ComponentStore.DlssNrFile, Loc.T("nvngx_dlssnr_dll_nvngx_dlssnr_dll"));
 
     [RelayCommand]
     private async Task ImportDlss()
     {
-        var dlg = new OpenFileDialog { Title = "Import DLSS SR / RR / FG", Filter = "DLSS runtimes|nvngx_dlss.dll;nvngx_dlssd.dll;nvngx_dlssg.dll" };
+        var dlg = new OpenFileDialog { Title = Loc.T("Import_DLSS_SR_RR_FG_2"), Filter = Loc.T("DLSS_runtimes_nvngx_dlss_dll_nvngx") };
         if (dlg.ShowDialog() != true) return;
         try
         {
@@ -686,12 +705,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             Reload();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        { Log.Error("DLSS import failed", ex); Views.Dialog.Show("Import failed", UserErrors.Message(ex)); }
+        { Log.Error("DLSS import failed", ex); Views.Dialog.Show(Loc.T("Import_failed"), UserErrors.Message(ex)); }
     }
 
     private async Task Import(string fileName, string filter)
     {
-        var dlg = new OpenFileDialog { Filter = filter, Title = $"Select {fileName}" };
+        var dlg = new OpenFileDialog { Filter = filter, Title = Loc.F("Select", fileName) };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FileName, fileName);
     }
 
@@ -713,7 +732,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (fileName == ComponentStore.DlssNrFile) await _main.AutoCleanUpAfterImportAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        { Log.Error($"Import of {fileName} failed", ex); Views.Dialog.Show("Import failed", UserErrors.Message(ex)); }
+        { Log.Error($"Import of {fileName} failed", ex); Views.Dialog.Show(Loc.T("Import_failed"), UserErrors.Message(ex)); }
     }
 
     [RelayCommand]
@@ -748,7 +767,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         FillNrChoices();
         DlssChoices.Clear();
         var store = _main.S.Store;
-        DlssChoices.Add(new DlssChoice(null, $"Latest{(store.Dlss is { } l ? " · " + l.Tag : "")}"));
+        DlssChoices.Add(new DlssChoice(null, Loc.F("Latest_3", (store.Dlss is { } l ? " · " + l.Tag : ""))));
         foreach (var r in store.DlssReleases.Concat(ComponentStore.CachedReleases(Component.Dlss)).DistinctBy(r => r.Tag)) DlssChoices.Add(new DlssChoice(r.Tag, r.Tag));
         if (Settings.DlssTag is { } t && DlssChoices.All(c => c.Tag != t)) DlssChoices.Add(new DlssChoice(t, t));
 

@@ -117,14 +117,14 @@ public sealed partial class ComponentStore
     /// <summary>SHA-256 values published in the fork's INSTALL-DLSSNR.md.</summary>
     public static readonly Dictionary<string, string> KnownDlssNr = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["e16bcf15e16e13f527491cdf7845b2fe6521a738d8f7c9c721866a8496e1fc8e"] = "NVIDIA original · RTX 50",
-        ["e67dee209320cdafe0e93e45675d7aa34323a53acc57a72b2e40a181581c989a"] = "ShortFuse compat · RTX 20–50",
-        ["2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f"] = "NVIDIA original · RTX 50",
-        ["cdfa6c1ec784867182164c7836f324f087b5c9f374d0c9fe46f54999feabf3ed"] = "ShortFuse compat · RTX 20–50 · CUDA 13.4.3",
+        ["e16bcf15e16e13f527491cdf7845b2fe6521a738d8f7c9c721866a8496e1fc8e"] = Loc.T("NVIDIA_original_RTX_50"),
+        ["e67dee209320cdafe0e93e45675d7aa34323a53acc57a72b2e40a181581c989a"] = Loc.T("ShortFuse_compat_RTX_20_50"),
+        ["2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f"] = Loc.T("NVIDIA_original_RTX_50"),
+        ["cdfa6c1ec784867182164c7836f324f087b5c9f374d0c9fe46f54999feabf3ed"] = Loc.T("ShortFuse_compat_RTX_20_50_CUDA"),
     };
 
-    private const string CompatHint = "Heavier on RTX 20/30: start with 1 pass and NR before upscaling.";
-    private const string OriginalHint = "RTX 50 only.";
+    private static string CompatHint => Loc.T("Heavier_on_RTX_20_30_start");
+    private static string OriginalHint => Loc.T("RTX_50_only");
 
     /// <summary>Plain advice per known build, shown under the NR version picker.</summary>
     public static readonly Dictionary<string, string> KnownDlssNrHints = new(StringComparer.OrdinalIgnoreCase)
@@ -415,14 +415,14 @@ public sealed partial class ComponentStore
     {
         var name = OptiSources.NameOf(tag);
         var r = CachedOrNewest(Component.OptiScaler, tag, Opti, name)
-                ?? throw new InvalidOperationException($"{name} release unknown (offline and nothing cached).");
+                ?? throw new InvalidOperationException(Loc.F("release_unknown_offline_and_nothing_cached", name));
         var dir = TagDir(Component.OptiScaler, r.Tag);
         var pkg = Path.Combine(dir, "pkg");
         await _locks[Component.OptiScaler].WaitAsync(ct);
         try
         {
             if (IsCached(Component.OptiScaler, r.Tag)) return pkg;
-            if (r.FromCache) throw new InvalidOperationException("Cached OptiScaler package is incomplete.");
+            if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_OptiScaler_package_is_incomplete"));
 
             var (file, url, sha) = r.Files[0];
             var zip = Path.Combine(dir, file);
@@ -435,7 +435,7 @@ public sealed partial class ComponentStore
             await Task.Run(() => ZipFile.ExtractToDirectory(zip, pkg, true), ct);
             File.Delete(zip);
             if (!File.Exists(Path.Combine(pkg, "OptiScaler.dll")))
-                throw new InvalidDataException("OptiScaler.dll missing from release package.");
+                throw new InvalidDataException(Loc.T("OptiScaler_dll_missing_from_release_package"));
 
             MarkComplete(Component.OptiScaler, r);
             NoteAdded(r.Tag);
@@ -453,20 +453,20 @@ public sealed partial class ComponentStore
     {
         var local = Path.Combine(AppPaths.Components, MfgFile);
         if (tag == LocalMfgTag)
-            return File.Exists(local) ? local : throw new FileNotFoundException("The imported MFG Unlock add-on is gone.", local);
+            return File.Exists(local) ? local : throw new FileNotFoundException(Loc.T("The_imported_MFG_Unlock_add_on"), local);
         if (tag is null && Mfg is null && File.Exists(local)) return local;
         var r = CachedOrNewest(Component.MfgUnlock, tag, Mfg, "MFG Unlock")
-                ?? throw new InvalidOperationException("MFG Unlock release unknown (offline and nothing cached).");
+                ?? throw new InvalidOperationException(Loc.T("MFG_Unlock_release_unknown_offline_and"));
         var dir = TagDir(Component.MfgUnlock, r.Tag);
         var file = Path.Combine(dir, MfgFile);
         await _locks[Component.MfgUnlock].WaitAsync(ct);
         try
         {
             if (IsCached(Component.MfgUnlock, r.Tag)) return file;
-            if (r.FromCache) throw new InvalidOperationException("Cached MFG Unlock is incomplete.");
+            if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_MFG_Unlock_is_incomplete"));
 
             var (_, url, sha) = r.Files[0];
-            await _gh.DownloadAsync(url, file, $"MFG Unlock {r.Tag}", progress, ct);
+            await _gh.DownloadAsync(url, file, Loc.F("MFG_Unlock_3", r.Tag), progress, ct);
             await VerifyAsync(file, sha, ct);
             MarkComplete(Component.MfgUnlock, r);
             Log.Info($"Cached MFG Unlock {r.Tag}");
@@ -487,7 +487,7 @@ public sealed partial class ComponentStore
         if (tag is null || (newest is not null && newest.Tag.Equals(tag, StringComparison.OrdinalIgnoreCase))) return newest;
         return IsCached(c, tag)
             ? new ReleaseInfo { Tag = tag, FromCache = true }
-            : throw new InvalidOperationException($"{label} {tag} is no longer cached.");
+            : throw new InvalidOperationException(Loc.F("is_no_longer_cached", label, tag));
     }
 
     /// <summary>
@@ -496,7 +496,7 @@ public sealed partial class ComponentStore
     /// </summary>
     public async Task<IReadOnlyDictionary<string, string>> EnsureDlssAsync(string? tag, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        var r = DlssFor(tag) ?? throw new InvalidOperationException("DLSS release unknown (offline and nothing cached).");
+        var r = DlssFor(tag) ?? throw new InvalidOperationException(Loc.T("DLSS_release_unknown_offline_and_nothing"));
         var dir = TagDir(Component.Dlss, r.Tag);
         IReadOnlyDictionary<string, string> Present() => DlssFiles
             .Select(f => (Name: f, Path: Path.Combine(dir, f)))
@@ -507,7 +507,7 @@ public sealed partial class ComponentStore
         try
         {
             if (IsCached(Component.Dlss, r.Tag)) return Present();
-            if (r.FromCache) throw new InvalidOperationException("Cached DLSS files are incomplete.");
+            if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_DLSS_files_are_incomplete"));
 
             var expected = r.Version;
             var latest = ReferenceEquals(r, Dlss);
@@ -522,12 +522,12 @@ public sealed partial class ComponentStore
                 var dest = Path.Combine(dir, name);
                 await _gh.DownloadAsync(src, dest, $"{name} {r.Tag}", progress, ct);
 
-                var v = FileUtil.ReadVersion(dest) ?? throw new InvalidDataException($"{name}: not a valid DLL.");
+                var v = FileUtil.ReadVersion(dest) ?? throw new InvalidDataException(Loc.F("not_a_valid_DLL", name));
                 if (expected is not null && (v.Major != expected.Major || v.Minor != expected.Minor))
                     Log.Info($"{name}: file version {FileUtil.Format(v)} differs from tag {r.Tag}");
             }
             if (!File.Exists(Path.Combine(dir, DlssFiles[0])))
-                throw new InvalidDataException($"DLSS {r.Tag}: nvngx_dlss.dll not found in the SDK.");
+                throw new InvalidDataException(Loc.F("DLSS_nvngx_dlss_dll_not_found", r.Tag));
             MarkComplete(Component.Dlss, r);
             Log.Info($"Cached DLSS {r.Tag}");
             return Present();
@@ -538,22 +538,22 @@ public sealed partial class ComponentStore
     /// <summary>Returns the folder with the signed production sl.*.dll files (bin/x64 of the SDK zip).</summary>
     public async Task<string> EnsureStreamlineAsync(IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        var r = Streamline ?? throw new InvalidOperationException("Streamline release unknown (offline and nothing cached).");
+        var r = Streamline ?? throw new InvalidOperationException(Loc.T("Streamline_release_unknown_offline_and_nothi"));
         var dir = TagDir(Component.Streamline, r.Tag);
         var bin = Path.Combine(dir, "x64");
         await _locks[Component.Streamline].WaitAsync(ct);
         try
         {
             if (IsCached(Component.Streamline, r.Tag)) return bin;
-            if (r.FromCache) throw new InvalidOperationException("Cached Streamline files are incomplete.");
+            if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_Streamline_files_are_incomplete"));
 
             var (name, url, sha) = r.Files[0];
             var zip = Path.Combine(dir, name);
             await _gh.DownloadAsync(url, zip, $"Streamline {r.Tag}", progress, ct);
-            progress?.Report(new TransferProgress("Verifying Streamline", null));
+            progress?.Report(new TransferProgress(Loc.T("Verifying_Streamline"), null));
             await VerifyAsync(zip, sha, ct);
 
-            progress?.Report(new TransferProgress("Extracting Streamline", null));
+            progress?.Report(new TransferProgress(Loc.T("Extracting_Streamline"), null));
             await Task.Run(() =>
             {
                 Directory.CreateDirectory(bin);
@@ -569,7 +569,7 @@ public sealed partial class ComponentStore
             }, ct);
             File.Delete(zip);
             if (!File.Exists(Path.Combine(bin, "sl.interposer.dll")))
-                throw new InvalidDataException("sl.interposer.dll missing from the Streamline SDK.");
+                throw new InvalidDataException(Loc.T("sl_interposer_dll_missing_from_the"));
 
             MarkComplete(Component.Streamline, r);
             Log.Info($"Cached Streamline {r.Tag}");
@@ -585,7 +585,7 @@ public sealed partial class ComponentStore
         var start = AppendedZipStart(bytes);
         using var archive = new ZipArchive(new MemoryStream(bytes, start, bytes.Length - start, writable: false), ZipArchiveMode.Read);
         var entry = archive.Entries.FirstOrDefault(e => e.FullName.Equals(ReShadeFile, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new InvalidDataException("ReShade64.dll missing from the ReShade setup.");
+                    ?? throw new InvalidDataException(Loc.T("ReShade64_dll_missing_from_the_ReShade"));
         Directory.CreateDirectory(Path.GetDirectoryName(destDll)!);
         entry.ExtractToFile(destDll, true);
     }
@@ -605,7 +605,7 @@ public sealed partial class ComponentStore
             var start = (long)i - cdSize - cdOffset;
             if (start >= 0) return (int)start;
         }
-        throw new InvalidDataException("No zip archive found in the ReShade setup.");
+        throw new InvalidDataException(Loc.T("No_zip_archive_found_in_the"));
     }
 
     /// <summary>Checks a GitHub release asset against the digest GitHub published for it; no digest is a failure.</summary>
@@ -614,13 +614,13 @@ public sealed partial class ComponentStore
         if (sha256 is null)
         {
             File.Delete(file);
-            throw new InvalidDataException($"{Path.GetFileName(file)}: GitHub published no SHA-256 digest for it, so it can't be verified.");
+            throw new InvalidDataException(Loc.F("GitHub_published_no_SHA_256_digest", Path.GetFileName(file)));
         }
         var actual = await Task.Run(() => FileUtil.Sha256(file), ct);
         if (!actual.Equals(sha256, StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(file);
-            throw new InvalidDataException($"{Path.GetFileName(file)}: SHA-256 mismatch.");
+            throw new InvalidDataException(Loc.F("SHA_256_mismatch", Path.GetFileName(file)));
         }
     }
 
@@ -634,7 +634,7 @@ public sealed partial class ComponentStore
         if (fileName == RenoDxFile) { ImportRenoDx(source); return; }
         if (LecramFiles.Contains(fileName)) { ImportLecram(source); return; }
         if (fileName == ReShadeFile) { ImportReShade(source); return; }
-        if (fileName != MfgFile) throw new ArgumentException("Unsupported component.", nameof(fileName));
+        if (fileName != MfgFile) throw new ArgumentException(Loc.T("Unsupported_component"), nameof(fileName));
         Directory.CreateDirectory(AppPaths.Components);
         FileUtil.AtomicCopy(source, Path.Combine(AppPaths.Components, fileName));
         Log.Info($"Imported {fileName} from {source}");

@@ -119,7 +119,7 @@ public sealed partial class ComponentStore
     private ReShadeBuild RetainReShade(string? dll64, string? dll32, ReShadeChannel channel, string version, ReShadeVerification verification,
         string? origin, string? commit = null)
     {
-        if (dll64 is null && dll32 is null) throw new InvalidDataException("No ReShade DLL to keep.");
+        if (dll64 is null && dll32 is null) throw new InvalidDataException(Loc.T("No_ReShade_DLL_to_keep"));
         var sha64 = dll64 is null ? null : FileUtil.Sha256(dll64);
         var sha32 = dll32 is null ? null : FileUtil.Sha256(dll32);
         var id = sha64 ?? sha32!;
@@ -145,7 +145,7 @@ public sealed partial class ComponentStore
     /// <summary>Sets the user's own name for a build; empty text goes back to the default label.</summary>
     public ReShadeBuild RenameReShade(string id, string? label)
     {
-        var build = ReShadeBuilds.FirstOrDefault(b => b.Id == id) ?? throw new FileNotFoundException("That ReShade build is no longer in the library.");
+        var build = ReShadeBuilds.FirstOrDefault(b => b.Id == id) ?? throw new FileNotFoundException(Loc.T("That_ReShade_build_is_no_longer"));
         var renamed = build with { UserLabel = string.IsNullOrWhiteSpace(label) ? null : label.Trim() };
         FileUtil.AtomicWriteText(System.IO.Path.Combine(ReShadeBuildDir(build), BuildRecordFile), JsonSerializer.Serialize(renamed, JsonCtx.Default.ReShadeBuild));
         ForgetReShade();
@@ -155,7 +155,7 @@ public sealed partial class ComponentStore
     /// <summary>Deletes one build from the library. Games keep the copy they already have.</summary>
     public void RemoveReShade(string id)
     {
-        if (!ValidId(id)) throw new InvalidDataException("Invalid ReShade build id.");
+        if (!ValidId(id)) throw new InvalidDataException(Loc.T("Invalid_ReShade_build_id"));
         var dir = System.IO.Path.Combine(ReShadeRoot, id);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
         ForgetReShade();
@@ -174,11 +174,11 @@ public sealed partial class ComponentStore
         {
             string? d64 = null, d32 = null;
             if (Directory.Exists(source)) (d64, d32) = FindDlls(source);
-            else if (!File.Exists(source)) throw new FileNotFoundException("That file or folder does not exist.", source);
+            else if (!File.Exists(source)) throw new FileNotFoundException(Loc.T("That_file_or_folder_does_not"), source);
             else if (source.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             {
                 // The name says the bitness only loosely (people rename), so the file itself decides.
-                var pe = Scan.PeReader.Read(source) ?? throw new InvalidDataException($"{System.IO.Path.GetFileName(source)} is not a readable Windows DLL.");
+                var pe = Scan.PeReader.Read(source) ?? throw new InvalidDataException(Loc.F("is_not_a_readable_Windows_DLL", System.IO.Path.GetFileName(source)));
                 if (pe.Bits == 32) d32 = source; else d64 = source;
                 var (sibling64, sibling32) = FindDlls(System.IO.Path.GetDirectoryName(source)!);
                 if (pe.Bits == 32) d64 ??= sibling64; else d32 ??= sibling32;
@@ -187,15 +187,15 @@ public sealed partial class ComponentStore
             {
                 var names = source.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ? ReShadeSource.ExtractZip(source, work) : ReShadeSource.ExtractSetup(source, work);
                 (d64, d32) = FindDlls(work);
-                if (names.Count == 0) throw new InvalidDataException("No ReShade DLL found.");
+                if (names.Count == 0) throw new InvalidDataException(Loc.T("No_ReShade_DLL_found"));
             }
             foreach (var (path, bits) in new[] { (d64, 64), (d32, 32) })
             {
                 if (path is null) continue;
                 var check = ReShadeSource.Check(path, bits);
-                if (!check.Ok) throw new InvalidDataException($"{System.IO.Path.GetFileName(path)} is not usable as ReShade{bits}.dll: {check.Error}.");
+                if (!check.Ok) throw new InvalidDataException(Loc.F("is_not_usable_as_ReShade_dll", System.IO.Path.GetFileName(path), bits, check.Error));
             }
-            if (d64 is null && d32 is null) throw new InvalidDataException("No ReShade64.dll or ReShade32.dll found there.");
+            if (d64 is null && d32 is null) throw new InvalidDataException(Loc.T("No_ReShade64_dll_or_ReShade32_dll"));
             var v = FileUtil.ReadVersion(d64 ?? d32!);
             var build = RetainReShade(d64, d32, ReShadeChannel.Custom, ReShadeSource.VersionText(v, full: false), ReShadeVerification.Imported, source);
             Log.Info($"Imported ReShade {build.Version} ({build.Id[..12]}) from {source}");
@@ -225,7 +225,7 @@ public sealed partial class ComponentStore
             if (File.Exists(imported))
             {
                 var v = FileUtil.ReadVersion(imported);
-                var build = RetainReShade(imported, null, ReShadeChannel.Custom, ReShadeSource.VersionText(v, full: false), ReShadeVerification.Imported, "imported before the library");
+                var build = RetainReShade(imported, null, ReShadeChannel.Custom, ReShadeSource.VersionText(v, full: false), ReShadeVerification.Imported, Loc.T("imported_before_the_library"));
                 File.Delete(imported);
                 _legacyReShadePin = build.Id;
                 Log.Info($"Moved the imported ReShade64.dll into the ReShade library as {build.Label}");
@@ -295,7 +295,7 @@ public sealed partial class ComponentStore
         {
             var imported = ReShadeBuilds.FirstOrDefault(b => b.Channel == ReShadeChannel.Custom && b.HasBits(bits)) ?? DefaultReShadeBuild();
             if (imported is null)
-                throw new FileNotFoundException("ReShade has not been imported and automatic download is off (Settings → ReShade).");
+                throw new FileNotFoundException(Loc.T("ReShade_has_not_been_imported_and"));
             return await Require(imported);
         }
 
@@ -310,12 +310,12 @@ public sealed partial class ComponentStore
                     ? await DownloadReShadeAsync(ch, latest.Value, progress, ct)
                     : ReShadeBuilds.Where(b => b.Channel == ch).FirstOrDefault();
                 if (build is null)
-                    throw new InvalidOperationException($"No {ReShadeBuild.ChannelLabel(ch)} ReShade build is known (offline and nothing downloaded). Import ReShade in Settings → ReShade.");
+                    throw new InvalidOperationException(Loc.F("No_ReShade_build_is_known_offline", ReShadeBuild.ChannelLabel(ch)));
             }
             else
             {
                 build = ReShadeBuilds.FirstOrDefault(b => b.Matches(effective))
-                        ?? throw new FileNotFoundException("The chosen ReShade build is no longer in the library. Import it again or pick another one.");
+                        ?? throw new FileNotFoundException(Loc.T("The_chosen_ReShade_build_is_no"));
             }
             if (!build.HasBits(bits)) build = await CompleteReShadeAsync(build, bits, progress, ct);
             return await Require(build);
@@ -326,11 +326,11 @@ public sealed partial class ComponentStore
         {
             if (!build.HasBits(bits))
                 return Task.FromException<ReShadeInstallFile>(new InvalidOperationException(
-                    $"This ReShade build ({build.Label}) has no {bits}-bit DLL. Import ReShade{bits}.dll or pick another build."));
+                    Loc.F("This_ReShade_build_has_no_bit", build.Label, bits)));
             var path = ReShadeFilePath(build, bits);
-            if (!File.Exists(path)) return Task.FromException<ReShadeInstallFile>(new FileNotFoundException($"{build.Label} is missing its {System.IO.Path.GetFileName(path)}. Import it again.", path));
+            if (!File.Exists(path)) return Task.FromException<ReShadeInstallFile>(new FileNotFoundException(Loc.F("is_missing_its_Import_it_again", build.Label, System.IO.Path.GetFileName(path)), path));
             if (!HashCache.Get(path).Equals(bits == 32 ? build.Sha32 : build.Sha64, StringComparison.OrdinalIgnoreCase))
-                return Task.FromException<ReShadeInstallFile>(new InvalidDataException("The stored ReShade file changed. Import it again."));
+                return Task.FromException<ReShadeInstallFile>(new InvalidDataException(Loc.T("The_stored_ReShade_file_changed_Import")));
             return Task.FromResult(new ReShadeInstallFile(build, path, bits));
         }
     }
@@ -373,7 +373,7 @@ public sealed partial class ComponentStore
         {
             if (ReShadeBuilds.FirstOrDefault(b => b.Version == version && b.Channel is ReShadeChannel.Legacy or ReShadeChannel.Stable) is { } have) return have;
             return await DownloadSetupAsync(version, addon: true, ReShadeChannel.Legacy, progress, ct)
-                   ?? throw new InvalidDataException($"ReShade {version} could not be downloaded.");
+                   ?? throw new InvalidDataException(Loc.F("ReShade_could_not_be_downloaded", version));
         }
         finally { _locks[Component.ReShade].Release(); }
     }
@@ -387,20 +387,20 @@ public sealed partial class ComponentStore
             var setup = System.IO.Path.Combine(work, $"ReShade_Setup_{version}.exe");
             var url = ReShadeSource.SetupUrl(version, addon);
             await _gh.DownloadAsync(url, setup, $"ReShade {version}", progress, ct);
-            progress?.Report(new TransferProgress("Extracting ReShade", null));
+            progress?.Report(new TransferProgress(Loc.T("Extracting_ReShade"), null));
             var dlls = System.IO.Path.Combine(work, "dll");
             await Task.Run(() => ReShadeSource.ExtractSetup(setup, dlls), ct);
             var d64 = System.IO.Path.Combine(dlls, ReShadeBuild.File64);
             string? d32 = System.IO.Path.Combine(dlls, ReShadeBuild.File32);
-            if (!File.Exists(d64)) throw new InvalidDataException("ReShade64.dll missing from the ReShade setup.");
+            if (!File.Exists(d64)) throw new InvalidDataException(Loc.T("ReShade64_dll_missing_from_the_ReShade"));
             if (!File.Exists(d32)) d32 = null;
             foreach (var (path, bits) in new[] { (d64, 64), (d32, 32) })
             {
                 if (path is null) continue;
                 var check = ReShadeSource.Check(path, bits);
-                if (!check.Ok) throw new InvalidDataException($"ReShade {version}: {System.IO.Path.GetFileName(path)} was refused: {check.Error}.");
+                if (!check.Ok) throw new InvalidDataException(Loc.F("ReShade_was_refused", version, System.IO.Path.GetFileName(path), check.Error));
                 if (bits == 64 && check.Version is { } v && FileUtil.ParseTag(version) is { } want && (v.Major != want.Major || v.Minor != want.Minor))
-                    throw new InvalidDataException($"reshade.me served ReShade {FileUtil.Format(v)} when {version} was asked for.");
+                    throw new InvalidDataException(Loc.F("reshade_me_served_ReShade_when_was", FileUtil.Format(v), version));
             }
             var build = RetainReShade(d64, d32, channel, version, ReShadeVerification.RecordedAtDownload, url);
             Log.Info($"Cached ReShade {version} ({ReShadeBuild.ChannelLabel(channel)}), SHA-256 {build.Id[..12]}…");
@@ -419,20 +419,20 @@ public sealed partial class ComponentStore
             var verified = true;
             foreach (var artifact in new[] { info.Artifact64, info.Artifact32 })
             {
-                if (artifact is null) throw new InvalidDataException("The newest ReShade CI build has no 32-bit and 64-bit artifact (expired?).");
+                if (artifact is null) throw new InvalidDataException(Loc.T("The_newest_ReShade_CI_build_has"));
                 var zip = System.IO.Path.Combine(work, artifact.Name.Replace(' ', '_').Replace('(', '_').Replace(')', '_') + ".zip");
-                await _gh.DownloadAsync(ReShadeSource.NightlyZipUrl(artifact.Name), zip, $"ReShade nightly ({artifact.Name})", progress, ct);
+                await _gh.DownloadAsync(ReShadeSource.NightlyZipUrl(artifact.Name), zip, Loc.F("ReShade_nightly", artifact.Name), progress, ct);
                 if (artifact.Sha256 is null) verified = false;
                 else if (!(await Task.Run(() => FileUtil.Sha256(zip), ct)).Equals(artifact.Sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"{artifact.Name}: SHA-256 does not match the digest GitHub publishes (a newer CI run may have replaced it; check again).");
+                    throw new InvalidDataException(Loc.F("SHA_256_does_not_match_the", artifact.Name));
                 await Task.Run(() => ReShadeSource.ExtractZip(zip, dlls), ct);
             }
             var (d64, d32) = (System.IO.Path.Combine(dlls, ReShadeBuild.File64), System.IO.Path.Combine(dlls, ReShadeBuild.File32));
             foreach (var (path, bits) in new[] { (d64, 64), (d32, 32) })
             {
-                if (!File.Exists(path)) throw new InvalidDataException($"ReShade{bits}.dll missing from the nightly artifact.");
+                if (!File.Exists(path)) throw new InvalidDataException(Loc.F("ReShade_dll_missing_from_the_nightly", bits));
                 var check = ReShadeSource.Check(path, bits);
-                if (!check.Ok) throw new InvalidDataException($"ReShade nightly: ReShade{bits}.dll was refused: {check.Error}.");
+                if (!check.Ok) throw new InvalidDataException(Loc.F("ReShade_nightly_ReShade_dll_was_refused", bits, check.Error));
             }
             var version = ReShadeSource.VersionText(FileUtil.ReadVersion(d64), full: true);
             var build = RetainReShade(d64, d32, ReShadeChannel.Nightly, version,
@@ -452,7 +452,7 @@ public sealed partial class ComponentStore
         var fetched = await DownloadSetupAsync(build.Version, addon: build.Addon, build.Channel, progress, ct);
         // The same build gets the new file added (same id); anything else means the site changed what it serves.
         if (fetched is null || fetched.Id != build.Id)
-            throw new InvalidDataException($"reshade.me now serves a different ReShade {build.Version} than the one in the library, so its {bits}-bit DLL can't be added. Pick another build.");
+            throw new InvalidDataException(Loc.F("reshade_me_now_serves_a_different", build.Version, bits));
         return ReShadeBuilds.First(b => b.Id == build.Id);
     }
 }

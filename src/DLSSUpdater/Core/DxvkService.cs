@@ -11,7 +11,7 @@ public sealed record DxvkCheck(IReadOnlyList<string> Blockers, IReadOnlyList<str
 
 /// <summary>The warnings need the user's OK first; the game page shows them and asks (anti-cheat, a dll that belongs to another mod, ReShade moving to its Vulkan layer).</summary>
 public sealed class DxvkConfirmException(IReadOnlyList<string> warnings)
-    : InvalidOperationException("DXVK is only installed after you confirm: " + string.Join(" ", warnings))
+    : InvalidOperationException(Loc.T("DXVK_is_only_installed_after_you") + string.Join(" ", warnings))
 {
     public IReadOnlyList<string> Warnings { get; } = warnings;
 }
@@ -26,10 +26,10 @@ public static class DxvkRules
         if (DxvkDlls.Applies(primary)) return null;
         return primary switch
         {
-            GraphicsApis.None => "The graphics API of this game isn't known, so the dlls DXVK needs can't be chosen. Set the API under the detection overrides.",
-            GraphicsApis.Vulkan => "This game already renders with Vulkan; DXVK only translates Direct3D 8 to 11.",
-            GraphicsApis.OpenGL => "This game renders with OpenGL; DXVK only translates Direct3D 8 to 11.",
-            _ => "This game renders with DirectX 12; DXVK only translates Direct3D 8 to 11.",
+            GraphicsApis.None => Loc.T("The_graphics_API_of_this_game"),
+            GraphicsApis.Vulkan => Loc.T("This_game_already_renders_with_Vulkan"),
+            GraphicsApis.OpenGL => Loc.T("This_game_renders_with_OpenGL_DXVK"),
+            _ => Loc.T("This_game_renders_with_DirectX_12"),
         };
     }
 
@@ -43,7 +43,7 @@ public static class DxvkRules
         var ours = m?.Component(ComponentRegistry.Dxvk);
         var switchReShade = false;
         if (game.AntiCheat is { } ac && ours is null)
-            warnings.Add($"{game.Name} has {ac} anti-cheat. DXVK replaces graphics dlls the game loads; anti-cheat may block the game or ban the account. Only use it offline or in single player.");
+            warnings.Add(Loc.F("has_anti_cheat_DXVK_replaces_graphics", game.Name, ac));
         foreach (var dll in DxvkDlls.For(game.Effective.PrimaryApi))
         {
             var full = Path.Combine(targetDir, dll);
@@ -54,9 +54,9 @@ public static class DxvkRules
                 if (m is { ReShade: true, ReShadeVulkan: false, Mode: InstallMode.ReShadeOnly } && string.Equals(m.Proxy, dll, StringComparison.OrdinalIgnoreCase))
                 {
                     switchReShade = true;
-                    warnings.Add($"ReShade is installed here as {dll}, the name DXVK needs. ReShade is moved to its Vulkan layer (it keeps working on top of DXVK) and {dll} becomes DXVK's.");
+                    warnings.Add(Loc.F("ReShade_is_installed_here_as_the", dll));
                 }
-                else blockers.Add($"{dll} belongs to {OwnerOf(m, dll)}; DXVK can't use the same name. Remove that first.");
+                else blockers.Add(Loc.F("belongs_to_DXVK_can_t_use", dll, OwnerOf(m, dll)));
                 continue;
             }
             if (!File.Exists(full)) continue;
@@ -64,20 +64,20 @@ public static class DxvkRules
             if (found.Kind == DllKind.Missing) continue;
             warnings.Add(found.Kind switch
             {
-                DllKind.Dxvk => $"{dll} here is a DXVK that this app didn't install; it is replaced (backed up, put back when DXVK is removed).",
-                DllKind.Unknown => $"{dll} here is a dll I don't recognise (it may belong to another mod); it is replaced (backed up, put back when DXVK is removed).",
-                _ => $"{dll} here belongs to {found.Name}; installing DXVK replaces it (backed up, put back when DXVK is removed) and {found.Name} stops working.",
+                DllKind.Dxvk => Loc.F("here_is_a_DXVK_that_this", dll),
+                DllKind.Unknown => Loc.F("here_is_a_dll_I_don_2", dll),
+                _ => Loc.F("here_belongs_to_installing_DXVK_replaces", dll, found.Name),
             });
         }
         if (switchReShade && !VulkanLayer.Status(layerHost).IsInstalled)
-            blockers.Add("ReShade has to move to its Vulkan layer to share this game with DXVK, and the layer isn't installed yet (Settings → ReShade → Vulkan layer; one administrator prompt).");
+            blockers.Add(Loc.T("ReShade_has_to_move_to_its"));
         return new DxvkCheck(blockers, warnings, switchReShade);
     }
 
     private static string OwnerOf(InstallManifest m, string dll) =>
         m.Opti && string.Equals(m.Proxy, dll, StringComparison.OrdinalIgnoreCase) ? "OptiScaler"
         : m.Components.FirstOrDefault(c => c.FileAt(dll) is not null) is { } c ? ComponentRegistry.Find(c.Id)?.Name ?? c.Id
-        : "another mod this app installed";
+        : Loc.T("another_mod_this_app_installed");
 }
 
 /// <param name="BuildPick">The game's pick (a library build id or a channel), else the Settings default; null = the Stable channel's newest.</param>
@@ -129,13 +129,13 @@ public sealed class DxvkService(Installer installer, GitHubClient github, Nvidia
 
         if (check.SwitchReShade)
         {
-            var options = r.ReShadeSwitch ?? throw new InvalidOperationException("ReShade has to move to its Vulkan layer first, but its install options aren't known.");
-            progress?.Report(new TransferProgress($"Moving ReShade to its Vulkan layer in {r.Game.Name}", null));
+            var options = r.ReShadeSwitch ?? throw new InvalidOperationException(Loc.T("ReShade_has_to_move_to_its_2"));
+            progress?.Report(new TransferProgress(Loc.F("Moving_ReShade_to_its_Vulkan_layer", r.Game.Name), null));
             await installer.InstallAsync(r.Game, targetDir, options with { ReShadeVulkan = true }, progress, ct);
-            notes.Add("ReShade now loads through its Vulkan layer on top of DXVK.");
+            notes.Add(Loc.T("ReShade_now_loads_through_its_Vulkan"));
         }
 
-        progress?.Report(new TransferProgress($"Installing {build.Label} to {r.Game.Name}", null));
+        progress?.Report(new TransferProgress(Loc.F("Installing_to_2", build.Label, r.Game.Name), null));
         undone.Add(await installer.InstallComponentAsync(r.Game, targetDir, plan, ct));
 
         notes.AddRange(DriverProfile(r, present));
@@ -172,7 +172,7 @@ public sealed class DxvkService(Installer installer, GitHubClient github, Nvidia
     {
         var chosen = pick ?? defaultPick;
         if (chosen is not null && !DxvkChannels.IsChannel(chosen))
-            return DxvkLibrary.Find(chosen) ?? throw new InvalidOperationException("The chosen DXVK build is no longer in the library. Pick another build or import it again.");
+            return DxvkLibrary.Find(chosen) ?? throw new InvalidOperationException(Loc.T("The_chosen_DXVK_build_is_no"));
 
         var channel = DxvkChannels.Parse(chosen) ?? DxvkChannel.Stable;
         var have = DxvkLibrary.Choose(chosen);
@@ -182,18 +182,18 @@ public sealed class DxvkService(Installer installer, GitHubClient github, Nvidia
             try { return await _library.EnsureAsync(latest, progress, ct); }
             catch (Exception ex) when (!ct.IsCancellationRequested && have is not null && ex is HttpRequestException or IOException)
             {
-                notes.Add($"{latest.Label} could not be downloaded ({ex.Message}); the newest build in the library is used.");
+                notes.Add(Loc.F("could_not_be_downloaded_the_newest", latest.Label, ex.Message));
             }
         }
         return have ?? throw new InvalidOperationException(
-            $"No {DxvkChannels.Label(channel)} DXVK build is in the library and GitHub can't be reached or has none usable. Import a DXVK release in Settings, or try again online.");
+            Loc.F("No_DXVK_build_is_in_the", DxvkChannels.Label(channel)));
     }
 
     /// <summary>The Lilium build runs with the driver's present method layered on DXGI; any other build gives back what an earlier Lilium install changed.</summary>
     private IEnumerable<string> DriverProfile(DxvkRequest r, bool present)
     {
         if (!nvidia.Available)
-            return present ? ["No NVIDIA driver found, so the present method was not set. Lilium HDR is made for NVIDIA's driver; AMD and Intel may need nothing."] : [];
+            return present ? [Loc.T("No_NVIDIA_driver_found_so_the")] : [];
         if (!present)
         {
             nvidia.RestoreLiliumPresentMethod(r.Driver);
@@ -204,10 +204,10 @@ public sealed class DxvkService(Installer installer, GitHubClient github, Nvidia
         catch (NvApiException ex)
         {
             // The write is one session saved at the end, so a refusal leaves the profile as it was.
-            return [$"The NVIDIA driver refused the present method settings ({ex.Message}), so they were not set. DXVK is installed without them."];
+            return [Loc.F("The_NVIDIA_driver_refused_the_present", ex.Message)];
         }
-        if (result.Verified) return ["The NVIDIA driver profile of this game now presents Vulkan layered on the DXGI swap chain and treats DXVK as native (put back when DXVK is removed)."];
+        if (result.Verified) return [Loc.T("The_NVIDIA_driver_profile_of_this")];
         nvidia.RestoreLiliumPresentMethod(r.Driver);
-        return ["The NVIDIA driver didn't keep the present method settings, so they were put back. DXVK is installed without them."];
+        return [Loc.T("The_NVIDIA_driver_didn_t_keep")];
     }
 }

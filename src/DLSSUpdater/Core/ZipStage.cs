@@ -26,7 +26,7 @@ public static class ZipStage
     public static IReadOnlyList<string> Extract(string zipPath, string destDir, Func<string, bool>? include = null)
     {
         using var zip = ZipFile.OpenRead(zipPath);
-        if (zip.Entries.Count > MaxEntries) throw new InvalidDataException($"{Path.GetFileName(zipPath)} has {zip.Entries.Count} entries, more than the {MaxEntries} allowed");
+        if (zip.Entries.Count > MaxEntries) throw new InvalidDataException(Loc.F("has_entries_more_than_the_allowed", Path.GetFileName(zipPath), zip.Entries.Count, MaxEntries));
         Directory.CreateDirectory(destDir);
         var root = FileUtil.Normalize(destDir);
         var names = new List<string>();
@@ -34,10 +34,10 @@ public static class ZipStage
         foreach (var entry in zip.Entries)
         {
             if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\')) continue;
-            var name = SafeName(entry.FullName) ?? throw new InvalidDataException($"{Path.GetFileName(zipPath)}: entry \"{entry.FullName}\" leaves the folder it is extracted into");
+            var name = SafeName(entry.FullName) ?? throw new InvalidDataException(Loc.F("entry_leaves_the_folder_it_is", Path.GetFileName(zipPath), entry.FullName));
             if (include is not null && !include(name)) continue;
             var dest = Path.GetFullPath(Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar)));
-            if (!FileUtil.IsUnder(dest, root)) throw new InvalidDataException($"{Path.GetFileName(zipPath)}: entry \"{entry.FullName}\" leaves the folder it is extracted into");
+            if (!FileUtil.IsUnder(dest, root)) throw new InvalidDataException(Loc.F("entry_leaves_the_folder_it_is", Path.GetFileName(zipPath), entry.FullName));
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             using (var input = entry.Open())
             using (var output = new FileStream(dest, FileMode.Create, FileAccess.Write, FileShare.None))
@@ -55,7 +55,7 @@ public static class ZipStage
         while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
         {
             written += read;
-            if (written > limit) throw new InvalidDataException($"\"{name}\" is larger than the size limit");
+            if (written > limit) throw new InvalidDataException(Loc.F("is_larger_than_the_size_limit", name));
             output.Write(buffer, 0, read);
         }
         return written;
