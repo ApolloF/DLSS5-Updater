@@ -24,6 +24,10 @@ internal sealed class FakeDrs : IDrsProvider
     public int Opens { get; private set; }
     public Func<uint, uint, bool>? FailSet { get; set; }
     public bool Available { get; set; } = true;
+    /// <summary>Like driver 621.47+: a defined id that no profile holds a value for reads as not found instead of as its default.</summary>
+    public bool UnsetIsNotFound { get; set; }
+    /// <summary>Whether the driver has the extended entry points for hidden settings.</summary>
+    public bool HiddenSettings { get; set; }
 
     public sealed class FakeProfile(string name)
     {
@@ -106,8 +110,12 @@ internal sealed class FakeDrs : IDrsProvider
                 if (p.Predefined.TryGetValue(id, out var pre)) return new NvDrs.Setting(pre, true, 0);
             }
             if (_d.Global.TryGetValue(id, out var g)) return new NvDrs.Setting(g, false, profile == BaseHandle ? 0 : 1);
-            return _d.Defined.TryGetValue(id, out var def) ? new NvDrs.Setting(def, true, 3) : null;
+            return !_d.UnsetIsNotFound && _d.Defined.TryGetValue(id, out var def) ? new NvDrs.Setting(def, true, 3) : null;
         }
+
+        public uint? DriverDefault(uint id) => _d.Defined.TryGetValue(id, out var def) ? def : null;
+
+        public bool HiddenSettings => _d.HiddenSettings;
 
         public uint? Get(IntPtr profile, uint id) => Read(profile, id) is { IsUserValue: true } s ? s.Value : null;
 
@@ -236,6 +244,8 @@ public class NvidiaProfileTests
             public IntPtr GetOrCreateProfileForExe(string e, string n) => s.GetOrCreateProfileForExe(e, n);
             public string ProfileName(IntPtr p) => s.ProfileName(p);
             public NvDrs.Setting? Read(IntPtr p, uint i) => s.Read(p, i);
+            public uint? DriverDefault(uint i) => s.DriverDefault(i);
+            public bool HiddenSettings => s.HiddenSettings;
             public uint? Get(IntPtr p, uint i) => s.Get(p, i);
             public void Set(IntPtr p, uint i, uint v) => s.Set(p, i, i == id ? Math.Min(v, max) : v);
             public void Delete(IntPtr p, uint i) => s.Delete(p, i);
@@ -367,6 +377,42 @@ public class NvidiaProfileTests
         Assert.Equal(90u, snap.Fallback[Fps]);
         Assert.Equal(0x47814940u, snap.Fallback[Vsync]);
         Assert.Equal("Driver profile: Some Game", snap.Status);
+    }
+
+    [Fact]
+    public void Read_WhenUnsetSettingsReadAsNotFound_TakesKnownAndDefaultsFromTheDriverList()
+    {
+        var (nv, drs, _) = Setup(d => d.UnsetIsNotFound = true);
+        drs.Defined[NvidiaProfileCatalog.SrMode] = 3;
+        drs.Global[Vsync] = 0x47814940;
+        drs.AddProfile(FakeDrs.Exe);
+        const uint missing = NvidiaProfileCatalog.MfgMode;
+
+        var snap = nv.Read(FakeDrs.Exe, [SrPreset, NvidiaProfileCatalog.SrMode, Vsync, missing]);
+
+        Assert.Contains(SrPreset, snap.Known);
+        Assert.Contains(NvidiaProfileCatalog.SrMode, snap.Known);
+        Assert.Contains(Vsync, snap.Known);
+        Assert.DoesNotContain(missing, snap.Known);
+        Assert.Equal(3u, snap.Fallback[NvidiaProfileCatalog.SrMode]);
+        Assert.Equal(0x47814940u, snap.Fallback[Vsync]);
+        Assert.Empty(snap.User);
+    }
+
+    [Fact]
+    public void Read_OffersHiddenSettings_OnlyWhenTheDriverReachesThem()
+    {
+        const uint hidden = NvidiaProfileCatalog.SmoothMotion, notHidden = NvidiaProfileCatalog.MfgMode;
+        var (nv, drs, _) = Setup(d => d.UnsetIsNotFound = true);
+
+        Assert.DoesNotContain(hidden, nv.Read(FakeDrs.Exe, [hidden]).Known);
+
+        drs.HiddenSettings = true;
+        var snap = nv.Read(FakeDrs.Exe, [hidden, notHidden]);
+
+        Assert.Contains(hidden, snap.Known);
+        Assert.DoesNotContain(notHidden, snap.Known);
+        Assert.Null(snap.Fallback[hidden]);
     }
 
     [Fact]

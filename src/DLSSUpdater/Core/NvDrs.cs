@@ -39,6 +39,12 @@ public sealed class NvDrs : IDrsSession
     private const int OffIsCurrentPredefined = OffLocation + 4;
     private const int OffCurrentValue = OffIsCurrentPredefined + 8 + 4100; // after isPredefinedValid + predefinedValue
 
+    // NVDRS_SETTING_VALUES: version, numSettingValues, settingType, defaultValue (4100-byte union), settingValues[NVAPI_SETTING_MAX_VALUES = 100]
+    private const int MaxValues = 100;
+    private const int ValuesSize = 12 + 4100 + MaxValues * 4100;
+    private const uint ValuesVer = ValuesSize | (1u << 16);
+    private const int OffDefaultValue = 12;
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate IntPtr QueryInterfaceFn(uint id);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int InitFn();
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int OutHandleFn(out IntPtr handle);
@@ -55,6 +61,7 @@ public sealed class NvDrs : IDrsSession
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int SetSettingExFn(IntPtr session, IntPtr profile, IntPtr setting, uint reserved1, uint reserved2);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int DeleteSettingFn(IntPtr session, IntPtr profile, uint id);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int ErrorMessageFn(int status, IntPtr buffer);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int EnumValuesFn(uint id, ref uint maxNumValues, IntPtr values);
 
     private static readonly object InitGate = new();
     private static bool _initDone;
@@ -234,7 +241,7 @@ public sealed class NvDrs : IDrsSession
     // silently ignore hidden settings (Smooth Motion, RTX HDR, ...). The public ids are the fallback on drivers without them.
     private static IntPtr Ext(uint id) => _qi!(id);
 
-    /// <summary>The setting as seen from this profile, or null when neither the profile nor the driver defines it.</summary>
+    /// <summary>The setting as seen from this profile, or null when no profile holds a value and the driver gives no default for it.</summary>
     public Setting? Read(IntPtr profile, uint id)
     {
         var s = Marshal.AllocHGlobal(SettingSize);
@@ -257,6 +264,25 @@ public sealed class NvDrs : IDrsSession
         }
         finally { Marshal.FreeHGlobal(s); }
     }
+
+    /// <summary>NvAPI_DRS_EnumAvailableSettingValues: the default of a setting the driver lists, or null when it doesn't list it.</summary>
+    public uint? DriverDefault(uint id)
+    {
+        var v = Marshal.AllocHGlobal(ValuesSize);
+        try
+        {
+            Clear(v, ValuesSize);
+            Marshal.WriteInt32(v, 0, (int)ValuesVer);
+            var max = (uint)MaxValues;
+            var status = Fn<EnumValuesFn>(0x2EC39F90)(id, ref max, v);
+            if (status == SettingNotFound) return null;
+            Check(status, $"EnumAvailableSettingValues 0x{id:X8}");
+            return (uint)Marshal.ReadInt32(v, OffDefaultValue);
+        }
+        finally { Marshal.FreeHGlobal(v); }
+    }
+
+    public bool HiddenSettings => Ext(0xEA99498D) != IntPtr.Zero;
 
     /// <summary>The value set in this profile by the user or an app, or null when it only has the driver default.</summary>
     public uint? Get(IntPtr profile, uint id) => Read(profile, id) is { IsUserValue: true } s ? s.Value : null;
