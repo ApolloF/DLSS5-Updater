@@ -1075,11 +1075,15 @@ public sealed partial class GameViewModel : ObservableObject
     private string? InstalledVersion(string file) =>
         SelectedTarget is null ? null : FileUtil.Format(FileUtil.ReadVersion(Path.Combine(SelectedTarget.Dir, file)));
 
+    /// <param name="dlssOnly">
+    /// Only the DLSS files: no injector is set up and whatever is installed stays. That run goes in OptiScaler mode with OptiScaler off,
+    /// which leaves an installed ReShade + add-ons alone; ReShade-only mode with ReShade off would take them out.
+    /// </param>
     public InstallOptions BuildOptions(bool dlssOnly, bool acConfirmed, string? confirmedConflict = null) => new()
     {
-        Mode = Mode,
+        Mode = dlssOnly ? InstallMode.OptiScaler : Mode,
         Opti = !dlssOnly && !IsReShadeOnly && On("opti"),
-        ReShade = !dlssOnly && (IsReShadeOnly || On("reshade")),
+        ReShade = !dlssOnly && On("reshade"),
         Mfg = !dlssOnly && On("mfg"),
         DlssNr = !dlssOnly && On("dlssnr"),
         DlssNrId = EffectiveNrId,
@@ -1096,7 +1100,7 @@ public sealed partial class GameViewModel : ObservableObject
         ReShadeOverrides = GameConfig.EffectiveReShade(_s.Settings, Id),
         ReShadeBuildPick = ReShadeChoice?.Tag,
         ReShadeTemplate = dlssOnly ? [] : ReShadeIniTemplate.Load(),
-        ReShadeVulkan = IsReShadeOnly && ReShadeTargetNow.VulkanLayer,
+        ReShadeVulkan = !dlssOnly && IsReShadeOnly && ReShadeTargetNow.VulkanLayer,
         CarryOverIni = IniMode != "fresh",
         OverwriteIni = IniMode == "apply",
         Proxy = IsReShadeOnly && ReShadeTargetNow.DllName is { } autoName ? autoName : Proxy,

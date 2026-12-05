@@ -2510,7 +2510,7 @@
     <value>Which DLSS Frame Generation model the driver loads.</value>
   </data>
   <data name="Which_DLSS_FG_model_the_driver" xml:space="preserve">
-    <value>Which DLSS FG model the driver loads (setting 0x10E41DF1). NVIDIA default (0xFFFFFE) is the recommended one; A is named 'Default Preset' and B 'UI Focus' in Profile Inspector, which also lists C 'Performance Focus' that this list does not offer. A preset is written together with its override switch (0x10E41E03 = 1); Off writes preset 0 and the switch 0.</value>
+    <value>Which DLSS FG model the driver loads (setting 0x10E41DF1). NVIDIA default (0xFFFFFE) is the recommended one; A is named 'Default Preset' and B 'UI Focus' in Profile Inspector, and C 'Performance Focus' there is the NVIDIA App's Preset C (Performance Mode). A preset is written together with its override switch (0x10E41E03 = 1); Off writes preset 0 and the switch 0.</value>
   </data>
   <data name="Multi_frame_generation_mode" xml:space="preserve">
     <value>Multi frame generation mode</value>
@@ -7256,6 +7256,9 @@ Nothing was saved.</value>
   <data name="Profile_Inspector_Default_Preset" xml:space="preserve">
     <value>Profile Inspector: 'Default Preset'.</value>
   </data>
+  <data name="Performance_mode_a_lighter_FG_model" xml:space="preserve">
+    <value>NVIDIA App: 'Preset C', Performance Mode. A lighter model for part of frame generation: faster, especially at 3x and up, with small quality trade-offs.</value>
+  </data>
   <data name="Profile_Inspector_UI_Focus" xml:space="preserve">
     <value>Profile Inspector: 'UI Focus'.</value>
   </data>
@@ -7845,7 +7848,10 @@ Nothing was saved.</value>
     <value>GITC Uplift supports 64-bit x64 games only in this app.</value>
   </data>
   <data name="ReShade_add_ons_mode_installs_ReShade" xml:space="preserve">
-    <value>ReShade + add-ons mode installs ReShade as the proxy; ReShade can't be left out.</value>
+    <value>The ReShade add-ons and MFG Unlock need ReShade: tick ReShade, or untick them.</value>
+  </data>
+  <data name="ReShade_runs_through_the_Vulkan_layer" xml:space="preserve">
+    <value>ReShade runs through the Vulkan layer in this game, so unticking it here can't take it out. Use Uninstall, then update the DLSS files.</value>
   </data>
   <data name="is_not_a_proxy_name_DLSS5" xml:space="preserve">
     <value>"{0}" is not a proxy name DLSS5 Updater installs under.</value>

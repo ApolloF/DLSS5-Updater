@@ -2510,7 +2510,7 @@
     <value>Какую модель DLSS Frame Generation загружает драйвер.</value>
   </data>
   <data name="Which_DLSS_FG_model_the_driver" xml:space="preserve">
-    <value>Какую модель DLSS FG загружает драйвер (настройка 0x10E41DF1). «По умолчанию NVIDIA» (0xFFFFFE) — рекомендуемая; A в Profile Inspector называется «Default Preset», B — «UI Focus», там же есть C «Performance Focus», которого в этом списке нет. Пресет записывается вместе со своим переключателем переопределения (0x10E41E03 = 1); «Выкл.» записывает пресет 0 и переключатель 0.</value>
+    <value>Какую модель DLSS FG загружает драйвер (настройка 0x10E41DF1). «По умолчанию NVIDIA» (0xFFFFFE) — рекомендуемая; A в Profile Inspector называется «Default Preset», B — «UI Focus», а C «Performance Focus» — это «Preset C» (режим производительности) из NVIDIA App. Пресет записывается вместе со своим переключателем переопределения (0x10E41E03 = 1); «Выкл.» записывает пресет 0 и переключатель 0.</value>
   </data>
   <data name="Multi_frame_generation_mode" xml:space="preserve">
     <value>Режим мультикадровой генерации</value>
@@ -7256,6 +7256,9 @@
   <data name="Profile_Inspector_Default_Preset" xml:space="preserve">
     <value>Profile Inspector: «Default Preset».</value>
   </data>
+  <data name="Performance_mode_a_lighter_FG_model" xml:space="preserve">
+    <value>NVIDIA App: «Preset C», режим производительности. Более лёгкая модель для части генерации кадров: быстрее, особенно при 3x и выше, с небольшими потерями качества.</value>
+  </data>
   <data name="Profile_Inspector_UI_Focus" xml:space="preserve">
     <value>Profile Inspector: «UI Focus».</value>
   </data>
@@ -7845,7 +7848,10 @@
     <value>В этом приложении GITC Uplift поддерживает только 64-битные игры (x64).</value>
   </data>
   <data name="ReShade_add_ons_mode_installs_ReShade" xml:space="preserve">
-    <value>Режим «ReShade + аддоны» устанавливает ReShade как прокси; ReShade нельзя исключить.</value>
+    <value>Аддонам ReShade и MFG Unlock нужен ReShade: отметьте ReShade или снимите отметку с них.</value>
+  </data>
+  <data name="ReShade_runs_through_the_Vulkan_layer" xml:space="preserve">
+    <value>В этой игре ReShade работает через слой Vulkan, поэтому снятие отметки здесь его не удалит. Используйте «Удалить», затем обновите файлы DLSS.</value>
   </data>
   <data name="is_not_a_proxy_name_DLSS5" xml:space="preserve">
     <value>«{0}» — не то имя прокси, под которым DLSS5 Updater устанавливает файлы.</value>

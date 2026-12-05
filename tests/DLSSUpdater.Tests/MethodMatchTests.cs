@@ -43,7 +43,7 @@ public sealed class MethodMatchTests
     [InlineData("opti", InstallMode.OptiScaler, true, true, true)]
     [InlineData("opti", InstallMode.ReShadeOnly, true, true, false)]
     [InlineData("reshade", InstallMode.OptiScaler, true, true, null)]
-    [InlineData("reshade", InstallMode.ReShadeOnly, true, false, true)]
+    [InlineData("reshade", InstallMode.ReShadeOnly, true, true, null)]
     [InlineData("lecram", InstallMode.OptiScaler, false, true, false)]
     [InlineData("lecram", InstallMode.ReShadeOnly, true, true, null)]
     [InlineData("mfg", InstallMode.OptiScaler, true, true, null)]
@@ -119,15 +119,23 @@ public sealed class MethodMatchTests
         Assert.Equal([(ComponentRegistry.ReShade, true)], ComponentTable.Follow(ComponentRegistry.MfgUnlock, true, InstallMode.OptiScaler));
         Assert.Equal([(ComponentRegistry.MfgUnlock, false)], ComponentTable.Follow(ComponentRegistry.ReShade, false, InstallMode.OptiScaler));
         Assert.Empty(ComponentTable.Follow(ComponentRegistry.MfgUnlock, false, InstallMode.OptiScaler));
-        Assert.Empty(ComponentTable.Follow(ComponentRegistry.MfgUnlock, true, InstallMode.ReShadeOnly));
+        Assert.Equal([(ComponentRegistry.ReShade, true)], ComponentTable.Follow(ComponentRegistry.MfgUnlock, true, InstallMode.ReShadeOnly));
         Assert.Equal([(ComponentRegistry.DlssNr, true), (ComponentRegistry.ReShade, true)], ComponentTable.Follow(ComponentRegistry.Lecram, true, InstallMode.ReShadeOnly));
     }
 
     [Fact]
-    public void TheMfgCardsTurnsOnLine_NamesReShade_NextToOptiScalerOnly()
+    public void UntickingReShadeWithoutOptiScaler_TakesOffWhatNeedsIt()
+    {
+        Assert.Equal([(ComponentRegistry.MfgUnlock, false), (ComponentRegistry.RenoDx, false), (ComponentRegistry.Lecram, false), (ComponentRegistry.Uplift, false)],
+            ComponentTable.Follow(ComponentRegistry.ReShade, false, InstallMode.ReShadeOnly));
+        Assert.Empty(ComponentTable.Follow(ComponentRegistry.ReShade, true, InstallMode.ReShadeOnly));
+    }
+
+    [Fact]
+    public void TheMfgCardsTurnsOnLine_NamesReShade()
     {
         Assert.Equal("Turns on: MFG Unlock · ReShade", MethodMatch.TurnsOnText(Mfg, InstallMode.OptiScaler));
-        Assert.Equal("Turns on: MFG Unlock", MethodMatch.TurnsOnText(Mfg, InstallMode.ReShadeOnly));
+        Assert.Equal("Turns on: MFG Unlock · ReShade", MethodMatch.TurnsOnText(Mfg, InstallMode.ReShadeOnly));
         Assert.Equal("Turns on: ReShade · NR runtime · Lecram DLSS5 add-on. Turns off: OptiScaler F5", MethodMatch.TurnsOnText(Neural, InstallMode.OptiScaler));
         Assert.Equal("", MethodMatch.TurnsOnText(Dlss with { Availability = Availability.NotPossible }, InstallMode.OptiScaler));
     }

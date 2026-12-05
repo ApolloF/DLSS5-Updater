@@ -149,7 +149,8 @@ public static class NvidiaProfileCatalog
             Preset(FgPreset, FgOverride, RecommendedFgPreset, Loc.T("NVIDIA_default"), Loc.T("The_driver_s_recommended_FG_model")),
             Preset(FgPreset, FgOverride, 0x01, "A", Loc.T("Profile_Inspector_Default_Preset")),
             Preset(FgPreset, FgOverride, 0x02, "B", Loc.T("Profile_Inspector_UI_Focus")),
-        ]) { Requires = GameFeatures.FG, Source = "CustomSettingNames.xml 0x10E41DF1, 0x10E41E03" },
+            Preset(FgPreset, FgOverride, 0x03, "C", Loc.T("Performance_mode_a_lighter_FG_model")),
+        ]) { Requires = GameFeatures.FG, Source = "CustomSettingNames.xml 0x10E41DF1, 0x10E41E03; C = 0x03, the NVIDIA App's Preset C (Performance Mode, October 2026)" },
 
         // ---- Multi frame generation. Source: CustomSettingNames.xml 0x10308298, 0x104D6667, 0x10562D0F (driver 595.97+), 0x10CF4125 (driver 595.97+).
         new("mfg-mode", NvGroup.FrameGeneration, Loc.T("Multi_frame_generation_mode"), Loc.T("Force_fixed_or_dynamic_multi_frame"), "nv-mfg-mode", [MfgMode],
