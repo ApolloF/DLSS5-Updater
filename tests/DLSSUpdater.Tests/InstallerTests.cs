@@ -1559,6 +1559,52 @@ public class InstallerTests : IDisposable
     }
 
     [Fact]
+    public async Task ReShadeOnlyMode_WithReShadeOff_InstallsNoInjector()
+    {
+        await new Installer(_store).InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.ReShadeOnly, Proxy = "dxgi.dll" }, null, default);
+
+        Assert.Equal("OTHER-MOD", T("dxgi.dll")); // the game's own dxgi.dll is back
+        Assert.False(InstallManifest.Read(_target)?.ReShade ?? false);
+    }
+
+    [Fact]
+    public async Task UntickingReShade_TakesTheReShadeProxyOut_ButTheDlssOnlyButtonKeepsIt()
+    {
+        var installer = new Installer(_store);
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.ReShadeOnly, ReShade = true, Proxy = "dxgi.dll" }, null, default);
+        Assert.Equal("RESHADE", T("dxgi.dll"));
+
+        // The DLSS only button: OptiScaler mode, nothing on.
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.OptiScaler, Proxy = "dxgi.dll" }, null, default);
+        Assert.Equal("RESHADE", T("dxgi.dll"));
+        Assert.True(InstallManifest.Read(_target)!.ReShade);
+
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.ReShadeOnly, Proxy = "dxgi.dll" }, null, default);
+        var m = InstallManifest.Read(_target);
+        Assert.Equal("OTHER-MOD", T("dxgi.dll")); // the game's own dxgi.dll is back
+        Assert.False(m?.ReShade ?? false);
+        Assert.Null(m?.Proxy);
+    }
+
+    [Fact]
+    public async Task UntickingOptiScalerAndReShade_TakesOptiScalerOut()
+    {
+        var installer = new Installer(_store);
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Opti = true, Proxy = "dxgi.dll", Overrides = TestProfiles.Recommended() }, null, default);
+        Assert.Equal("OPTI-1", T("dxgi.dll"));
+
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.ReShadeOnly, Proxy = "dxgi.dll" }, null, default);
+
+        Assert.Equal("OTHER-MOD", T("dxgi.dll")); // the game's own dxgi.dll is back
+        Assert.False(InstallManifest.Read(_target)?.Opti ?? false);
+    }
+
+    [Fact]
+    public async Task ReShadeOnlyMode_WithReShadeOff_RefusesTheAddonsThatNeedIt() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new Installer(_store).InstallAsync(Game(), _target,
+            new InstallOptions { Mode = InstallMode.ReShadeOnly, Mfg = true, Proxy = "dxgi.dll" }, null, default));
+
+    [Fact]
     public async Task OptiScalerMode_MfgUnlockWithoutReShade_InstallsTheReShadeThatLoadsIt()
     {
         // MFG Unlock is a ReShade add-on: next to OptiScaler nothing loads it unless OptiScaler loads ReShade64.dll.

@@ -63,7 +63,7 @@ public sealed class MethodPickTests : IDisposable
 
         Assert.Equal(InstallMode.ReShadeOnly, vm.Mode);
         Assert.True(opti.Visible);
-        Assert.True(reShade is { Enabled: true, Editable: false });
+        Assert.True(reShade is { Enabled: true, Editable: true });
         Assert.False(vm.ShowOptiBuild);
 
         opti.Enabled = true;
@@ -71,6 +71,37 @@ public sealed class MethodPickTests : IDisposable
         Assert.Equal(InstallMode.OptiScaler, vm.Mode);
         Assert.True(reShade.Editable);
         Assert.False(Component(vm, "renodx").Visible);
+    }
+
+    [Fact]
+    public void UntickingOptiScalerAndReShade_InstallsOnlyTheDlssRows()
+    {
+        var vm = NewGame();
+        Component(vm, "opti").Enabled = false;
+        Component(vm, "lecram").Enabled = true;
+        Component(vm, "mfg").Enabled = true;
+
+        Component(vm, "reshade").Enabled = false;
+
+        Assert.False(Component(vm, "lecram").Enabled);
+        Assert.False(Component(vm, "mfg").Enabled);
+        var o = vm.BuildOptions(dlssOnly: false, acConfirmed: false);
+        Assert.Equal(InstallMode.ReShadeOnly, o.Mode);
+        Assert.False(o is { Opti: true } or { ReShade: true } or { Lecram: true } or { Mfg: true });
+    }
+
+    [Fact]
+    public void TheDlssOnlyButton_InReShadeMode_AsksForNoInjectorAndKeepsWhatIsInstalled()
+    {
+        var vm = NewGame();
+        Component(vm, "opti").Enabled = false;
+
+        var o = vm.BuildOptions(dlssOnly: true, acConfirmed: false);
+
+        // OptiScaler mode with OptiScaler off leaves an installed ReShade + add-ons alone (ReShade-only mode with ReShade off removes them).
+        Assert.Equal(InstallMode.OptiScaler, o.Mode);
+        Assert.False(o is { Opti: true } or { ReShade: true } or { ReShadeVulkan: true });
+        Assert.True(o.Dlss);
     }
 
     [Fact]

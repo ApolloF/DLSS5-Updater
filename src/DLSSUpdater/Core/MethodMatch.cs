@@ -27,14 +27,14 @@ public static class ComponentTable
     public static InstallMode ModeFor(bool optiOn) => optiOn ? InstallMode.OptiScaler : InstallMode.ReShadeOnly;
 
     /// <summary>
-    /// How a row looks in <paramref name="mode"/>. The OptiScaler row always shows and its tick follows the mode. ReShade is the loader
-    /// in ReShade-only mode, so it stays on there. The NR add-ons replace OptiScaler's NR, so they exist in ReShade-only mode alone.
+    /// How a row looks in <paramref name="mode"/>. The OptiScaler row always shows and its tick follows the mode. With OptiScaler off,
+    /// ReShade is the loader when its row is on; with both off nothing is loaded and only the DLSS rows install. The NR add-ons replace
+    /// OptiScaler's NR, so they exist in ReShade-only mode alone.
     /// <see cref="RowRule.On"/> is the tick the mode forces; null leaves the user's tick.
     /// </summary>
     public static RowRule Rule(string key, InstallMode mode) => key switch
     {
         "opti" => new(true, true, mode == InstallMode.OptiScaler),
-        "reshade" when mode == InstallMode.ReShadeOnly => new(true, false, true),
         "renodx" or "lecram" or "uplift" when mode == InstallMode.OptiScaler => new(false, true, false),
         _ => new(true, true, null),
     };
@@ -46,15 +46,18 @@ public static class ComponentTable
 
     /// <summary>
     /// The rows that follow when row <paramref name="id"/> goes on or off in <paramref name="mode"/>, by hand or from a card. An NR add-on
-    /// needs ReShade and the NR runtime. MFG Unlock is a ReShade add-on: next to OptiScaler, OptiScaler loads ReShade64.dll (LoadReshade),
-    /// so MFG Unlock brings the ReShade row on, and as it can't load there without ReShade, unticking ReShade takes it off.
+    /// needs ReShade and the NR runtime. MFG Unlock is a ReShade add-on (next to OptiScaler, OptiScaler loads ReShade64.dll through
+    /// LoadReshade), so it brings the ReShade row on. Unticking ReShade takes off what can't load without it: MFG Unlock, and in
+    /// ReShade-only mode the NR add-ons too.
     /// </summary>
     public static IReadOnlyList<(string Id, bool On)> Follow(string id, bool on, InstallMode mode)
     {
         if (on && NrAddonIds.Contains(id, StringComparer.OrdinalIgnoreCase)) return [(ComponentRegistry.DlssNr, true), (ComponentRegistry.ReShade, true)];
-        if (mode != InstallMode.OptiScaler) return [];
         if (on && id.Equals(ComponentRegistry.MfgUnlock, StringComparison.OrdinalIgnoreCase)) return [(ComponentRegistry.ReShade, true)];
-        if (!on && id.Equals(ComponentRegistry.ReShade, StringComparison.OrdinalIgnoreCase)) return [(ComponentRegistry.MfgUnlock, false)];
+        if (!on && id.Equals(ComponentRegistry.ReShade, StringComparison.OrdinalIgnoreCase))
+            return mode == InstallMode.OptiScaler
+                ? [(ComponentRegistry.MfgUnlock, false)]
+                : [(ComponentRegistry.MfgUnlock, false), .. NrAddonIds.Select(a => (a, false))];
         return [];
     }
 

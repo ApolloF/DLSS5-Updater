@@ -56,7 +56,7 @@ public class FeatureTests
     public void NvOption_FgPresets_AreOnlyRealOnes()
     {
         var fg = NvSettings.Create().First(o => o.Topic == "nv-fg-preset");
-        Assert.Equal(["Use global", "Off", "NVIDIA default", "A", "B"], fg.Choices.Select(c => c.Label).ToArray());
+        Assert.Equal(["Use global", "Off", "NVIDIA default", "A", "B", "C"], fg.Choices.Select(c => c.Label).ToArray());
         fg.SetLoaded(D(), D((0x10E41DF1, 0xFFFFFE), (0x10E41E03, 1)), false);
         Assert.Equal("Use global (NVIDIA default)", fg.Selected!.Label);
     }

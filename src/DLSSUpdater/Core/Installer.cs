@@ -150,7 +150,11 @@ public sealed partial class Installer(ComponentStore store)
                     throw new InvalidOperationException(Loc.T("GITC_Uplift_supports_64_bit_x64"));
             }
         }
-        if (o.ReShadeOnly && !o.ReShade) throw new InvalidOperationException(Loc.T("ReShade_add_ons_mode_installs_ReShade"));
+        // OptiScaler and ReShade both off: no injector. What an earlier run set up comes out, and only the DLSS rows install.
+        var injectorsOff = o.ReShadeOnly && !o.ReShade;
+        if (injectorsOff && (o.RenoDx || o.Lecram || o.Mfg)) throw new InvalidOperationException(Loc.T("ReShade_add_ons_mode_installs_ReShade"));
+        if (injectorsOff && InstallManifest.Read(targetDir) is { ReShade: true, ReShadeVulkan: true })
+            throw new InvalidOperationException(Loc.T("ReShade_runs_through_the_Vulkan_layer"));
         if (!AppSettings.IsKnownProxy(o.Proxy)) throw new InvalidOperationException(Loc.F("is_not_a_proxy_name_DLSS5", o.Proxy));
         var optiTag = o.OptiTag ?? store.Opti?.Tag;
         o = WithMfgDefaults(targetDir, o, optiTag);
@@ -242,7 +246,20 @@ public sealed partial class Installer(ComponentStore store)
                     && !m.Owns(ctx.Rel(reShadeIni)) && m.BackupOf(ctx.Rel(reShadeIni)) is null)
                     Backup(ctx, reShadeIni, "file", copy: true);
 
-                if (o.ReShadeOnly) RemoveOpti(ctx, o.Proxy, keepNr: dlssNr);
+                // With no injector nothing takes over the proxy name, so OptiScaler's goes whatever its name.
+                if (o.ReShadeOnly) RemoveOpti(ctx, injectorsOff ? "" : o.Proxy, keepNr: dlssNr);
+                if (injectorsOff)
+                {
+                    if (m.Mode == InstallMode.ReShadeOnly && m.ReShade)
+                    {
+                        RemoveReShadeProxy(ctx, null);
+                        m.ReShade = false;
+                        m.ReShadeSha = null;
+                        m.ReShadeId = null;
+                        Log.Info($"  ReShade removed ({m.Proxy})");
+                    }
+                    m.Proxy = null;
+                }
                 else if (m.Mode == InstallMode.ReShadeOnly && (pkg is not null || reshade is not null))
                 {
                     // Without OptiScaler taking over the proxy name, ReShade's proxy goes whatever its name: ReShade64.dll waits for a loader.
@@ -255,15 +272,16 @@ public sealed partial class Installer(ComponentStore store)
                     RemoveOwned(ctx, Path.Combine(targetDir, oldProxy));
                 if (o.ReShadeOnly || pkg is not null || reshade is not null) m.Mode = o.Mode;
 
-                // Only a run that sets up the injectors drops the add-on; a DLSS-only update keeps it.
-                if (!o.RenoDx && m.RenoDx && (o.ReShade || pkg is not null)) RemoveRenoDx(ctx);
-                if (!o.Lecram && m.Lecram && (o.ReShade || pkg is not null)) RemoveLecram(ctx);
+                // Only a run that sets up the injectors, or turns both off, drops the add-on; a DLSS-only update keeps it.
+                var injectors = o.ReShade || pkg is not null || injectorsOff;
+                if (!o.RenoDx && m.RenoDx && injectors) RemoveRenoDx(ctx);
+                if (!o.Lecram && m.Lecram && injectors) RemoveLecram(ctx);
                 // DLSS5-Feeder and Deep Fried Chicken left the app: a run that sets up the injectors takes out what an older version
                 // installed, Feeder before the consumer it fed.
-                if (m.Component(ComponentRegistry.Feeder) is { } oldFeeder && (o.ReShade || pkg is not null)) UndoComponent(ctx, oldFeeder);
-                if ((m.Dfc || m.DfcFiles.Count > 0 || m.DfcRuntimes.Count > 0) && (o.ReShade || pkg is not null)) RemoveDfc(ctx);
-                if (!o.Uplift && m.Uplift && (o.ReShade || pkg is not null)) RemoveUplift(ctx);
-                if (!o.Mfg && !o.KeepMfg && m.Mfg && (o.ReShade || pkg is not null)) RemoveMfg(ctx);
+                if (m.Component(ComponentRegistry.Feeder) is { } oldFeeder && injectors) UndoComponent(ctx, oldFeeder);
+                if ((m.Dfc || m.DfcFiles.Count > 0 || m.DfcRuntimes.Count > 0) && injectors) RemoveDfc(ctx);
+                if (!o.Uplift && m.Uplift && injectors) RemoveUplift(ctx);
+                if (!o.Mfg && !o.KeepMfg && m.Mfg && injectors) RemoveMfg(ctx);
                 if (!o.ReShade && m.ReShade && !o.ReShadeOnly && pkg is not null) RemoveReShade(ctx);
 
                 if (pkg is not null)
@@ -374,7 +392,9 @@ public sealed partial class Installer(ComponentStore store)
             catch (IOException ex) when (IsSharingViolation(ex)) { throw new GameFileInUseException(game.Name, ex); }
             finally
             {
-                if (!m.IsEmpty) m.Save(targetDir);
+                // A run that took everything of ours out (OptiScaler and ReShade both unticked) leaves no record behind.
+                if (m.IsEmpty) FileUtil.DeleteFile(InstallManifest.PathFor(targetDir));
+                else m.Save(targetDir);
             }
         }, ct);
     }

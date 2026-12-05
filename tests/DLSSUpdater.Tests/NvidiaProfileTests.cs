@@ -517,6 +517,7 @@ public class NvidiaProfileTests
     [InlineData(0x10E41DF7u, 0x10E41E02u, 0u, 0u, "rr-preset", "Off")]
     [InlineData(0x10E41DF1u, 0x10E41E03u, 0x00FFFFFEu, 1u, "fg-preset", "NVIDIA default")]
     [InlineData(0x10E41DF1u, 0x10E41E03u, 0x02u, 1u, "fg-preset", "B")]
+    [InlineData(0x10E41DF1u, 0x10E41E03u, 0x03u, 1u, "fg-preset", "C")]
     [InlineData(0x10E41DF1u, 0x10E41E03u, 0u, 0u, "fg-preset", "Off")]
     public async Task ViewModel_ShowsTheChoiceAProfileFromTheOldVersionHolds(uint presetId, uint switchId, uint preset, uint switchValue, string key, string label)
     {
@@ -666,7 +667,7 @@ public class NvidiaCatalogTests
         Assert.Equal([0x10E41DF1u, 0x10E41E03u], Options.Single(o => o.Key == "fg-preset").Ids);
         Assert.Equal(6, Options.Single(o => o.Key == "sr-preset").Choices.Count);
         Assert.Equal(4, Options.Single(o => o.Key == "rr-preset").Choices.Count);
-        Assert.Equal(4, Options.Single(o => o.Key == "fg-preset").Choices.Count);
+        Assert.Equal(5, Options.Single(o => o.Key == "fg-preset").Choices.Count);
         Assert.DoesNotContain(Options, o => o.Key.EndsWith("-latest"));
         Assert.All(Options.Where(o => o.Key.EndsWith("-preset")), o => Assert.All(o.Choices, c => Assert.Equal(2, c.Writes.Count)));
     }
