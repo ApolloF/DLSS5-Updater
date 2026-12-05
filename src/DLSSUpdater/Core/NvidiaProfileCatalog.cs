@@ -65,6 +65,15 @@ public static class NvidiaProfileCatalog
     public const uint Vibrance = 0x00980880, PowerMode = 0x1057EB71;
 
     /// <summary>
+    /// Settings the driver keeps out of its own list (EnumAvailableSettingValues / GetSettingNameFromId report not found), so whether
+    /// this driver has them can't be asked. Checked against driver 621.47.
+    /// </summary>
+    public static readonly IReadOnlySet<uint> Hidden = new HashSet<uint>
+    {
+        SmoothMotion, SmoothMotionApis, RtxHdrAllow, RtxHdrEnable, RtxHdrDriverFlags, LowLatencyState, LowLatencyEnabled, Vibrance,
+    };
+
+    /// <summary>
     /// "Vulkan/OpenGL Present Method" (0 prefer native, 1 prefer layered on DXGI swapchain, 2 auto) and its flags (OGL_DX_PRESENT_DEBUG; 0x000802A5 is
     /// named "Treat DXVK as Native"), CustomSettingNames.xml 0x20D690F8 / 0x20324987. Used for the Lilium HDR build of DXVK, not offered as options.
     /// </summary>
