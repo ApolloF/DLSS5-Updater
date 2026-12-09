@@ -360,7 +360,7 @@ public class GameConfigTests
         s.For(Game).Opti = [O("A", "x", "1"), Unset("A", "y")];
         var json = JsonSerializer.Serialize(s, JsonCtx.Default.AppSettings);
 
-        var opti = JsonDocument.Parse(json).RootElement.GetProperty("Games").GetProperty(Game).GetProperty("Opti");
+        var opti = JsonElement.Parse(json).GetProperty("Games").GetProperty(Game).GetProperty("Opti");
         Assert.False(opti[0].TryGetProperty("Unset", out _));
         Assert.True(opti[1].GetProperty("Unset").GetBoolean());
     }
