@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Threading;
@@ -33,8 +34,13 @@ public sealed partial class MainViewModel : ObservableObject
         var installer = new Installer(store);
         S = new Services
         {
-            Settings = settings, Store = store, Installer = installer,
-            Catalog = new CatalogState(new CatalogClient(gh)), Hdr = new HdrService(store, installer, new CatalogDownloader(gh)), Luma = new LumaService(store, installer, new CatalogDownloader(gh)), Hsf = new HsfService(store, installer),
+            Settings = settings,
+            Store = store,
+            Installer = installer,
+            Catalog = new CatalogState(new CatalogClient(gh)),
+            Hdr = new HdrService(store, installer, new CatalogDownloader(gh)),
+            Luma = new LumaService(store, installer, new CatalogDownloader(gh)),
+            Hsf = new HsfService(store, installer),
             FrameLimit = new FrameLimitService(store, installer, new CatalogDownloader(gh), NvidiaProfile.Real),
             Dxvk = new DxvkService(installer, gh, NvidiaProfile.Real),
         };
@@ -44,7 +50,7 @@ public sealed partial class MainViewModel : ObservableObject
             if (_ui.CheckAccess()) RateLimit = gh.RateLimit;
             else _ui.BeginInvoke(() => RateLimit = gh.RateLimit);
         };
-        S.Extras = new ReShadeExtras(S.Installer, settings, new CatalogDownloader(gh), ct => new CatalogClient(gh).LoadAsync(ct));
+        S.Extras = new ReShadeExtras(settings, new CatalogDownloader(gh), ct => new CatalogClient(gh).LoadAsync(ct));
         S.RunJob = RunJob;
         S.Progress = TransferProgress;
         S.Rescan = RescanOne;
@@ -106,6 +112,7 @@ public sealed partial class MainViewModel : ObservableObject
     public ReleaseNewsViewModel OptiNews { get; }
 
     /// <summary>The OptiScaler build's name, shared by every label that names it.</summary>
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string OptiName => OptiSources.F5.Name;
     public string OptiChipTitle => OptiName.ToUpperInvariant();
     public ReleaseNewsViewModel DlssNews { get; }
@@ -178,9 +185,13 @@ public sealed partial class MainViewModel : ObservableObject
         .ToList();
     private List<GuideEntry>? _guide;
 
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string AppVersion => "v" + (typeof(MainViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public bool IsPrivateBuild => BuildFlags.LecramChannel;
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string PrivateBuildText => Loc.T("Private_build_Lecram_channel_on");
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string LecramStripTip => BuildFlags.LecramChannel
         ? Loc.T("Lecram_v11_update_channel_builds_are")
         : Loc.T("Lecram_s_DLSS5_add_on_imported");
@@ -241,6 +252,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     private void OpenGitHubTokenPage() => OpenUrl("https://github.com/settings/personal-access-tokens/new");
 
     [RelayCommand]
@@ -342,7 +354,7 @@ public sealed partial class MainViewModel : ObservableObject
                         S.Settings.ReShadeId = pin;
                         S.Settings.Save();
                     }
-                });
+                }, ct);
             }
             await RefreshLocalComponentsAsync();
             S.Gpu = Demo.Active ? Demo.Gpu : await Task.Run(GpuDetector.Detect);
@@ -365,7 +377,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         var store = S.Store;
         var seen = S.Settings.NewestDlssNrSeen;
-        if (store.AdoptNewerDlssNr(S.Settings) is { } newer) Log.Info($"DLSSNR default is now the newer {newer.Label}");
+        if (ComponentStore.AdoptNewerDlssNr(S.Settings) is { } newer) Log.Info($"DLSSNR default is now the newer {newer.Label}");
         var defaultsChanged = store.EnsureAddonDefaults(S.Settings);
         if (store.SeedTestedAddonPair(S.Settings) | defaultsChanged | (S.Settings.NewestDlssNrSeen != seen)) S.Settings.Save();
         var rsPath = store.CurrentReShadePath;
@@ -465,7 +477,7 @@ public sealed partial class MainViewModel : ObservableObject
             var fetch = new CatalogDownloader(Gh);
             var sections = catalog.Document?.Sections;
             var build = await S.Store.CheckRenoDxCatalogAsync(S.Settings, sections?.RenodxDlss, fetch, TransferProgress(), ct);
-            var nr = await S.Store.CheckDlssNrCatalogAsync(S.Settings, sections?.Neural?.Dlssnr, fetch, TransferProgress(), ct);
+            var nr = await ComponentStore.CheckDlssNrCatalogAsync(S.Settings, sections?.Neural?.Dlssnr, fetch, TransferProgress(), ct);
             // The private build keeps its own MediaFire channel for Lecram; public builds import it (BuildFlags.LecramCatalog).
             var lecram = BuildFlags.LecramCatalogOff ? null : await S.Store.CheckLecramCatalogAsync(S.Settings, sections?.Neural?.Lecram, fetch, TransferProgress(), ct);
             if (build is null && nr is null && lecram is null) return;
@@ -1110,7 +1122,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!dlssOnly && o.ReShade && g.ReShadeForeignWarning is { } foreign
             && !Dialog.Confirm(Loc.T("Another_mod_s_dll_is_in"), foreign + "\n\nContinue?", Loc.T("Install_ReShade"), danger: true)) return;
 
-        if (!dlssOnly && o.Opti && g.SelectedTarget.Exe is null && !g.Info.Exes.Any())
+        if (!dlssOnly && o.Opti && g.SelectedTarget.Exe is null && g.Info.Exes.Count == 0)
             Log.Info($"{g.Name}: no game .exe found in the install location. OptiScaler only works next to the game's .exe; pick that folder under Install location.");
 
         await Run(dlssOnly ? Loc.F("Updating_DLSS_for", g.Name) : Loc.F("Installing_to", g.Name), async ct =>
@@ -1154,11 +1166,11 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         await Run(Loc.F("Uninstalling_from", g.Name), async ct =>
         {
-            await S.Installer.UninstallAsync(g.Info, g.SelectedTarget.Dir, ct);
+            await Installer.UninstallAsync(g.Info, g.SelectedTarget.Dir, ct);
             if (g.DriverExe is { } exe)
-                await Task.Run(() => UninstallDriverRestore.Run(NvidiaProfile.Real, new NvidiaGame(exe, g.Name, S.Settings.For(g.Id)), S.Settings.Save));
+                await Task.Run(() => UninstallDriverRestore.Run(NvidiaProfile.Real, new NvidiaGame(exe, g.Name, S.Settings.For(g.Id)), S.Settings.Save), ct);
             var dir = g.SelectedTarget.Dir;
-            await Task.Run(() => KnownInstalls.Forget([dir]));
+            await Task.Run(() => KnownInstalls.Forget([dir]), ct);
             await RescanOne(g);
         });
     }
@@ -1171,7 +1183,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (!Dialog.Confirm(Loc.T("Restore_DLSS"), Loc.T("Puts_the_game_s_original_DLSS"), Loc.T("Restore"))) return Task.CompletedTask;
         return Run(Loc.F("Restoring_DLSS_for", g.Name), async ct =>
         {
-            await S.Installer.RestoreDlssAsync(g.Info, g.SelectedTarget.Dir, ct);
+            await Installer.RestoreDlssAsync(g.Info, g.SelectedTarget.Dir, ct);
             await RescanOne(g);
         });
     }
@@ -1253,7 +1265,7 @@ public sealed partial class MainViewModel : ObservableObject
             {
                 if (PlanManual(S.Store, S.Settings, dirsNow) is { } now) S.Store.RunCleanup(now.Where(p => confirmed.Contains(p.Path)));
                 else Log.Warn("Cleanup skipped: an install record can't be read");
-            });
+            }, _);
             await AfterCleanupAsync();
         });
     }

@@ -164,7 +164,7 @@ public sealed class MfgConfigTests : IDisposable
         Assert.False(ini.HasSection("DLSS5"));
         Assert.Null(ini.Get("DLSS5", "Enabled"));
 
-        await installer.UninstallAsync(game, target, default);
+        await Installer.UninstallAsync(game, target, default);
         Assert.False(File.Exists(Path.Combine(target, ComponentStore.MfgFile)));
         Assert.False(File.Exists(Path.Combine(target, MfgConfig.AddonIni)));
         var after = Path.Combine(target, "ReShade.ini");

@@ -243,7 +243,7 @@ public sealed class HsfTests : IDisposable
         await _service.InstallAsync(game, _target, new HdrReShade(), null, default);
         Assert.Equal(Content("a", "hsf.addon64"), File.ReadAllText(Path.Combine(_target, "hsf.addon64")));
 
-        await _service.RemoveAsync(game, _target, default);
+        await HsfService.RemoveAsync(game, _target, default);
 
         Assert.Equal("THE USERS OWN", File.ReadAllText(Path.Combine(_target, "hsf.addon64")));
         Assert.False(Directory.Exists(Path.Combine(_target, "HSF_streamline")));

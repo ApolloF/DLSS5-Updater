@@ -465,7 +465,7 @@ public static class HelpTopics
         ["nr-scale"] = Loc.T("100_at_1440p_output_75_at"),
         ["rdx-preset"] = Loc.T("Preset_A_for_the_full_look"),
         ["nr-preset"] = Loc.T("Quality_for_the_full_look_Performance"),
-        ["nr-style"] =Loc.T("Standard_Natural_if_the_result_looks"),
+        ["nr-style"] = Loc.T("Standard_Natural_if_the_result_looks"),
         ["nr-strengths"] = Loc.T("A_good_start_is_local_structure"),
         ["nr-secondary"] = Loc.T("Leave_on_stand_aside_Try_own"),
         ["nr-multiview"] = Loc.T("0_for_a_single_screen_For"),

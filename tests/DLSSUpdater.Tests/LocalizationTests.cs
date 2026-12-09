@@ -1,6 +1,6 @@
+using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.RegularExpressions;
-using System.Collections.ObjectModel;
 using DLSSUpdater.Core;
 using DLSSUpdater.ViewModels;
 

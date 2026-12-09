@@ -51,12 +51,12 @@ public sealed partial class NvOptionViewModel : ObservableObject
     {
         Relevant = Requires == GameFeatures.None || features.HasFlag(Requires);
         Note = !Relevant ? Loc.F("The_game_ships_no_DLSS_files", Requires switch
-            {
-                GameFeatures.SR => "Super Resolution",
-                GameFeatures.RR => "Ray Reconstruction",
-                GameFeatures.FG => "Frame Generation",
-                _ => Requires.ToString(),
-            })
+        {
+            GameFeatures.SR => "Super Resolution",
+            GameFeatures.RR => "Ray Reconstruction",
+            GameFeatures.FG => "Frame Generation",
+            _ => Requires.ToString(),
+        })
             : _def.Key == "smooth-motion"
                 ? features.HasFlag(GameFeatures.FG) ? Loc.T("The_game_ships_DLSS_Frame_Generation")
                     : Loc.T("Recommended_here_the_game_has_no")

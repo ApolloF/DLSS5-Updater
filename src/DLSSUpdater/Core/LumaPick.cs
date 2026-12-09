@@ -53,7 +53,11 @@ public static class LumaManual
         Notes = (gameBits == 64 && build.Arch == "x86") || (gameBits == 32 && build.Arch == "x64")
             ? [Loc.F("This_is_a_bit_Luma_add", (build.Arch == "x86" ? "32" : "64"), gameBits)]
             : [],
-        Kind = LumaKind.Custom, ModId = CustomMod, Title = Path.GetFileNameWithoutExtension(build.FileName), PackageId = ImportedPackageId, Version = build.Version,
+        Kind = LumaKind.Custom,
+        ModId = CustomMod,
+        Title = Path.GetFileNameWithoutExtension(build.FileName),
+        PackageId = ImportedPackageId,
+        Version = build.Version,
         File = new CatalogBinary { Name = build.FileName, Arch = build.Arch, Url = build.Url ?? "", Sha256 = build.Id, Version = build.Version, FirstSeen = build.FirstSeen },
         Pinned = build,
         Reason = Loc.F("is_a_Luma_zip_you_imported", build.FileName),
@@ -151,9 +155,18 @@ public sealed class LumaPicker
             return None(Loc.F("the_catalog_has_no_Luma_build", mod.Name, (bits == 32 ? "32-bit" : "64-bit")), mod, link);
         return new LumaChoice
         {
-            Kind = LumaKind.Named, ModId = mod.Id, Title = mod.Name, Mod = mod, File = file, PackageId = package.Id, Version = _catalog.Release,
+            Kind = LumaKind.Named,
+            ModId = mod.Id,
+            Title = mod.Name,
+            Mod = mod,
+            File = file,
+            PackageId = package.Id,
+            Version = _catalog.Release,
             Reason = Loc.F("has_its_own_Luma_mod_matched", mod.Name, how),
-            Link = link, Notes = notes, NeedsDgVoodoo = mod.RequiresDgVoodoo, DgVoodooLines = dg,
+            Link = link,
+            Notes = notes,
+            NeedsDgVoodoo = mod.RequiresDgVoodoo,
+            DgVoodooLines = dg,
         };
     }
 
@@ -191,9 +204,18 @@ public sealed class LumaPicker
         if (args.Count == 0) args = ["-dx11"];
         return new LumaChoice
         {
-            Kind = LumaKind.Unreal, ModId = UnrealId, Title = Loc.T("Luma_for_Unreal_Engine"), File = file, PackageId = package!.Id, Version = _catalog.Release,
-            UnrealGame = row, Reason = why + Loc.T("Generic_Luma_for_Unreal_Engine_DirectX"), Link = "https://github.com/Filoppi/Luma-Framework",
-            Notes = notes, EngineIni = row?.EngineIni ?? [], LaunchArgs = args,
+            Kind = LumaKind.Unreal,
+            ModId = UnrealId,
+            Title = Loc.T("Luma_for_Unreal_Engine"),
+            File = file,
+            PackageId = package!.Id,
+            Version = _catalog.Release,
+            UnrealGame = row,
+            Reason = why + Loc.T("Generic_Luma_for_Unreal_Engine_DirectX"),
+            Link = "https://github.com/Filoppi/Luma-Framework",
+            Notes = notes,
+            EngineIni = row?.EngineIni ?? [],
+            LaunchArgs = args,
         };
     }
 

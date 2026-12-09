@@ -1,8 +1,8 @@
-using DLSSUpdater.Core;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
+using DLSSUpdater.Core;
 using DLSSUpdater.ViewModels;
 
 namespace DLSSUpdater.Views;

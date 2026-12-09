@@ -1,4 +1,4 @@
-﻿using DLSSUpdater.Core;
+using DLSSUpdater.Core;
 using DLSSUpdater.Scan;
 
 namespace DLSSUpdater.Tests;
@@ -43,9 +43,14 @@ public class IntegrationTests
 
         var o = new InstallOptions
         {
-            Opti = true, Mfg = true, Dlss = true, AddMissingDlss = true,
-            ReShade = true, DlssNr = haveLocal,
-            Proxy = "dxgi.dll", Overrides = TestProfiles.Recommended(),
+            Opti = true,
+            Mfg = true,
+            Dlss = true,
+            AddMissingDlss = true,
+            ReShade = true,
+            DlssNr = haveLocal,
+            Proxy = "dxgi.dll",
+            Overrides = TestProfiles.Recommended(),
         };
         var installer = new Installer(store);
         await installer.InstallAsync(info, target, o, null, default);
@@ -75,10 +80,10 @@ public class IntegrationTests
             new InstallOptions { Streamline = true }, null, default);
         var sl = FileUtil.ReadVersion(Path.Combine(target, "sl.interposer.dll"))!;
         Assert.Equal(store.Streamline!.Version!.Minor, sl.Minor);
-        await installer.RestoreDlssAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
+        await Installer.RestoreDlssAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
         File.Delete(Path.Combine(target, "sl.interposer.dll"));
 
-        await installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
+        await Installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
         Assert.Equal(["G-Win64-Shipping.exe", "sl.dlss_g.dll"], Directory.EnumerateFileSystemEntries(target).Select(f => Path.GetFileName(f)!).ToArray());
     }
 
@@ -107,9 +112,9 @@ public class IntegrationTests
         var fetch = new CatalogDownloader(github);
         var settings = new AppSettings();
 
-        var nr = await store.CheckDlssNrCatalogAsync(settings, catalog!.Sections.Neural?.Dlssnr, fetch, null, default);
-        Assert.True(nr is not null || store.DlssNrVersions.Count > 0, "the catalog's NR runtime was neither downloaded nor already in the library");
-        Assert.NotEmpty(store.DlssNrVersions);
+        var nr = await ComponentStore.CheckDlssNrCatalogAsync(settings, catalog!.Sections.Neural?.Dlssnr, fetch, null, default);
+        Assert.True(nr is not null || ComponentStore.DlssNrVersions.Count > 0, "the catalog's NR runtime was neither downloaded nor already in the library");
+        Assert.NotEmpty(ComponentStore.DlssNrVersions);
 
         var renodx = await store.CheckRenoDxCatalogAsync(settings, catalog.Sections.RenodxDlss, fetch, null, default);
         Assert.True(renodx is not null || store.AddonBuilds(AddonKind.RenoDx).Count > 0, "the catalog's RenoDX DLSS add-on was neither downloaded nor already in the library");
@@ -123,7 +128,7 @@ public class IntegrationTests
             new InstallOptions { Mode = InstallMode.ReShadeOnly, ReShade = true, Uplift = true, DlssNr = true, Proxy = "dxgi.dll", Overrides = TestProfiles.Recommended() }, null, default);
         foreach (var f in ComponentStore.UpliftFiles) Assert.True(File.Exists(Path.Combine(target, f)), f + " missing after the install");
         Assert.True(File.Exists(UpliftConfig.NrPath(target)), "nvngx_dlssnr.dll missing after the install");
-        await installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
+        await Installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
         Assert.Equal(["G-Win64-Shipping.exe"], Directory.EnumerateFileSystemEntries(target).Select(f => Path.GetFileName(f)!).ToArray());
 
         // Mainline OptiScaler (a 70 MB .7z): picked by its tag, downloaded with the GitHub digest check, placed beside the exe.
@@ -137,7 +142,7 @@ public class IntegrationTests
         Assert.False(File.Exists(Path.Combine(target, "setup_windows.bat")));
         Assert.Null(IniFile.Load(Path.Combine(target, "OptiScaler.ini")).Get("DlssNr", "Enabled"));
         Assert.Equal(mainTag, InstallManifest.Load(target)!.OptiTag);
-        await installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
+        await Installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
         Assert.Equal(["G-Win64-Shipping.exe"], Directory.EnumerateFileSystemEntries(target).Select(f => Path.GetFileName(f)!).ToArray());
 
         var dxvk = new DxvkLibrary(github);

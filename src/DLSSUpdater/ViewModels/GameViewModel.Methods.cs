@@ -92,7 +92,7 @@ public sealed partial class GameViewModel
         var target = SelectedTarget?.Dir ?? Root;
         var store = _s.Store;
         var imported = new HashSet<string>();
-        if (File.Exists(store.DlssNrFor(EffectiveNrId))) imported.Add(ComponentRegistry.DlssNr);
+        if (File.Exists(ComponentStore.DlssNrFor(EffectiveNrId))) imported.Add(ComponentRegistry.DlssNr);
         if (store.AddonBuilds(AddonKind.RenoDx).Count > 0) imported.Add(ComponentRegistry.RenoDx);
         if (store.AddonBuilds(AddonKind.Lecram).Count > 0) imported.Add(ComponentRegistry.Lecram);
         if (HsfLibrary.Newest() is not null) imported.Add(ComponentRegistry.Hsf);

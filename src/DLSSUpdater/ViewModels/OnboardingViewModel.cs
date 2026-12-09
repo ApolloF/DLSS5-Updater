@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DLSSUpdater.Core;
@@ -99,6 +100,7 @@ public sealed partial class OnboardingViewModel : ObservableObject
         : Loc.T("Lecram_s_DLSS5_add_on_Import");
 
     /// <summary>The automatic Lecram check only exists in the private build; the stored choice is left alone elsewhere.</summary>
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public bool ShowLecramChannel => BuildFlags.LecramChannel;
 
     [ObservableProperty] private OnboardingChoice<NrAddon?> _addon;

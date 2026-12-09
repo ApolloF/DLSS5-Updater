@@ -183,7 +183,7 @@ public sealed class HdrPicker
         return list.DistinctBy(c => c.Id, StringComparer.OrdinalIgnoreCase).OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
-    private HdrChoice Named(CatalogMod mod, string how, int bits)
+    private static HdrChoice Named(CatalogMod mod, string how, int bits)
     {
         var file = FileFor(mod.Files, bits);
         var notes = new List<string>();
@@ -193,7 +193,11 @@ public sealed class HdrPicker
             return None(Loc.F("the_catalog_has_no_build_for", mod.Name, (bits == 32 ? "32-bit" : bits == 64 ? "64-bit" : "usable")), mod);
         return new HdrChoice
         {
-            Kind = HdrKind.Named, ModId = mod.Id, Title = mod.Name, Mod = mod, File = file,
+            Kind = HdrKind.Named,
+            ModId = mod.Id,
+            Title = mod.Name,
+            Mod = mod,
+            File = file,
             Reason = Loc.F("has_its_own_RenoDX_mod_matched", mod.Name, how),
             Link = mod.Links?.Discussion ?? mod.Links?.Nexus ?? mod.Links?.Discord,
             Notes = notes,
@@ -224,10 +228,17 @@ public sealed class HdrPicker
             var ue = UeSettings.For(game.Effective, entry);
             return new HdrChoice
             {
-                Kind = HdrKind.UeExtended, ModId = UeExtendedId, Title = g!.Name, File = file, EngineGame = entry, Ue = ue,
+                Kind = HdrKind.UeExtended,
+                ModId = UeExtendedId,
+                Title = g!.Name,
+                File = file,
+                EngineGame = entry,
+                Ue = ue,
                 Reason = why + (ueExtended == true ? Loc.T("Unreal_Extended_as_you_chose") : Loc.T("Unreal_game_without_its_own_mod")) +
                          (entry is null ? "" : Loc.T("The_wiki_lists_this_game")),
-                Link = ModPage(UeExtendedId), Notes = notes, CanToggleUeExtended = true,
+                Link = ModPage(UeExtendedId),
+                Notes = notes,
+                CanToggleUeExtended = true,
             };
         }
         var plain = _catalog.GenericFor(UnrealId);
@@ -237,9 +248,15 @@ public sealed class HdrPicker
         if (listed?.Compat == "in-progress") notes.Add(Loc.T("Listed_as_in_progress_for_the"));
         return new HdrChoice
         {
-            Kind = HdrKind.UnrealGeneric, ModId = UnrealId, Title = plain!.Name, File = plainFile, EngineGame = listed,
+            Kind = HdrKind.UnrealGeneric,
+            ModId = UnrealId,
+            Title = plain!.Name,
+            File = plainFile,
+            EngineGame = listed,
             Reason = why + (ueExtended == false ? Loc.T("Plain_generic_Unreal_add_on_as") : Loc.T("Plain_generic_Unreal_add_on")),
-            Link = ModPage(UnrealId), Notes = notes, CanToggleUeExtended = true,
+            Link = ModPage(UnrealId),
+            Notes = notes,
+            CanToggleUeExtended = true,
         };
     }
 
@@ -255,9 +272,14 @@ public sealed class HdrPicker
         if (entry?.Notes is { Length: > 0 } n) notes.Add(n.Replace('\n', ' '));
         return new HdrChoice
         {
-            Kind = HdrKind.UnityGeneric, ModId = UnityId, Title = g!.Name + $" ({bits}-bit)", File = file, EngineGame = entry,
+            Kind = HdrKind.UnityGeneric,
+            ModId = UnityId,
+            Title = g!.Name + $" ({bits}-bit)",
+            File = file,
+            EngineGame = entry,
             Reason = why + Loc.F("Unity_game_without_its_own_mod", bits),
-            Link = ModPage(UnityId), Notes = notes,
+            Link = ModPage(UnityId),
+            Notes = notes,
         };
     }
 
