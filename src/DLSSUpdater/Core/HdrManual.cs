@@ -43,20 +43,20 @@ public static class HdrManual
     public static HdrChoice CustomChoice(HdrBuild build, int gameBits = 0) => new()
     {
         Notes = (gameBits == 64 && build.Arch == "x86") || (gameBits == 32 && build.Arch == "x64")
-            ? [$"This is a {(build.Arch == "x86" ? "32" : "64")}-bit add-on and the game is {gameBits}-bit; ReShade will not load it."]
+            ? [Loc.F("This_is_a_bit_add_on", (build.Arch == "x86" ? "32" : "64"), gameBits)]
             : [],
         Kind = HdrKind.Custom,
         ModId = ImportedModId,
         Title = build.ModName,
         File = new CatalogBinary { Name = build.FileName, Arch = build.Arch, Url = build.Url ?? "", Sha256 = build.Id, Version = build.Version, FirstSeen = build.FirstSeen, License = build.License },
         Pinned = build,
-        Reason = $"{build.ModName} is an add-on you imported; it is installed as it is.",
+        Reason = Loc.F("is_an_add_on_you_imported", build.ModName),
     };
 
     public static HdrChoice MissingCustom() => new()
     {
         Kind = HdrKind.None,
-        Reason = "The add-on you imported for this game is no longer in the library. Import it again or reset to auto.",
+        Reason = Loc.T("The_add_on_you_imported_for"),
     };
 }
 

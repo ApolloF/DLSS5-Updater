@@ -82,18 +82,22 @@ public sealed class NvidiaProfile(IDrsProvider drs)
         {
             var global = session.Read(baseProfile, id);
             var own = profile is { } p ? session.Read(p, id) : null;
-            if (global is not null || own is not null) known.Add(id);
+            // A read only succeeds when some profile holds a value (driver 621.47+), so the driver's list says whether it defines the id.
+            // Hidden settings aren't on that list; they are offered when the driver has the entry points that reach them.
+            var driverDefault = session.DriverDefault(id);
+            if (global is not null || own is not null || driverDefault is not null
+                || (session.HiddenSettings && NvidiaProfileCatalog.Hidden.Contains(id))) known.Add(id);
             if (own is { IsUserValue: true } u) user[id] = u.Value;
             if (own is { Location: 0, Predefined: true } pre)
             {
                 fallback[id] = pre.Value;
                 gameDefaults.Add(id);
             }
-            else fallback[id] = global?.Value;
+            else fallback[id] = global?.Value ?? driverDefault;
         }
         var status = profile is { } gp
-            ? $"Driver profile: {session.ProfileName(gp)}"
-            : $"No NVIDIA profile for {Path.GetFileName(exe)} yet. Apply creates one.";
+            ? Loc.F("Driver_profile", session.ProfileName(gp))
+            : Loc.F("No_NVIDIA_profile_for_yet_Apply", Path.GetFileName(exe));
         return new NvidiaSnapshot(status, profile is not null, user, fallback, gameDefaults, known);
     }
 
@@ -158,7 +162,7 @@ public sealed class NvidiaProfile(IDrsProvider drs)
     public NvidiaResult SetFrameRateLimit(NvidiaGame game, int fps)
     {
         if (fps != 0 && fps is < NvidiaProfileCatalog.MinFrameRate or > NvidiaProfileCatalog.MaxFrameRate)
-            throw new ArgumentOutOfRangeException(nameof(fps), fps, $"The driver limiter takes 0 or {NvidiaProfileCatalog.MinFrameRate}-{NvidiaProfileCatalog.MaxFrameRate} FPS.");
+            throw new ArgumentOutOfRangeException(nameof(fps), fps, Loc.F("The_driver_limiter_takes_0_or", NvidiaProfileCatalog.MinFrameRate, NvidiaProfileCatalog.MaxFrameRate));
         return Apply(game, new Dictionary<uint, uint?> { [NvidiaProfileCatalog.FrameRateLimit] = (uint)fps });
     }
 

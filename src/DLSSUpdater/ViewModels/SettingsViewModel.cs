@@ -18,13 +18,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         _main = main;
         RenoDx = new AddonLibraryViewModel(main, AddonKind.RenoDx, AddonsChanged);
         Lecram = new AddonLibraryViewModel(main, AddonKind.Lecram, AddonsChanged);
-        Dfc = new AddonLibraryViewModel(main, AddonKind.Dfc, AddonsChanged);
         ReShade = new ReShadeSettingsViewModel(main, AddonsChanged);
         Extras = new ReShadeExtrasSettingsViewModel(main.S);
         FrameLimit = new FrameLimitSettingsViewModel(main, AddonsChanged);
-        Feeder = new FeederSettingsViewModel(main, AddonsChanged);
         Dxvk = new DxvkSettingsViewModel(main, AddonsChanged);
         Luma = new LumaSettingsViewModel(main, AddonsChanged);
+        Hsf = new HsfSettingsViewModel(AddonsChanged);
         Cleanup = new BuildCleanupViewModel(main);
         Overrides = new ObservableCollection<IniOverride>(Settings.IniOverrides);
         ReShadeOverrides = new ObservableCollection<IniOverride>(Settings.ReShadeOverrides);
@@ -38,14 +37,14 @@ public sealed partial class SettingsViewModel : ObservableObject
         RenoDxOptions = SettingsOptions.RenoDx(ReShadeOverrides);
         LecramOptions = SettingsOptions.Lecram(ReShadeOverrides);
         UpliftOptions = SettingsOptions.Uplift(ReShadeOverrides);
-        DfcOptions = SettingsOptions.Dfc(ReShadeOverrides);
         NrOptions = SettingsOptions.Nr(Overrides);
+        PictureOptions = SettingsOptions.Picture(Overrides);
+        OverlayOptions = SettingsOptions.Overlay(Overrides);
         TonemapOptions = SettingsOptions.Tonemap(Overrides);
         HdrOptions = SettingsOptions.HdrOutput(Overrides);
 
         Reload();
         ApplyOptiSource();
-        ApplyDfcCompat();
         ApplyLecramGeneration();
     }
 
@@ -53,11 +52,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     public ReShadeSettingsViewModel ReShade { get; }
     public ReShadeExtrasSettingsViewModel Extras { get; }
     public FrameLimitSettingsViewModel FrameLimit { get; }
-    public FeederSettingsViewModel Feeder { get; }
     public DxvkSettingsViewModel Dxvk { get; }
     public LumaSettingsViewModel Luma { get; }
+    public HsfSettingsViewModel Hsf { get; }
     public AddonLibraryViewModel Lecram { get; }
-    public AddonLibraryViewModel Dfc { get; }
     public BuildCleanupViewModel Cleanup { get; }
     [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public IReadOnlyList<string> ProxyNames => AppSettings.ProxyNames;
@@ -71,11 +69,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<IniOptionViewModel> RenoDxOptions { get; }
     public IReadOnlyList<IniOptionViewModel> LecramOptions { get; }
     public IReadOnlyList<IniOptionViewModel> UpliftOptions { get; }
-    public IReadOnlyList<IniOptionViewModel> DfcOptions { get; }
     public IReadOnlyList<IniOptionViewModel> NrOptions { get; }
+    public IReadOnlyList<IniOptionViewModel> PictureOptions { get; }
+    public IReadOnlyList<IniOptionViewModel> OverlayOptions { get; }
     public IReadOnlyList<IniOptionViewModel> TonemapOptions { get; }
     public IReadOnlyList<IniOptionViewModel> HdrOptions { get; }
-    public IEnumerable<IniOptionViewModel> AllOptions => ReShadeOptions.Concat(MfgOptions).Concat(RenoDxOptions).Concat(LecramOptions).Concat(UpliftOptions).Concat(DfcOptions).Concat(NrOptions).Concat(TonemapOptions).Concat(HdrOptions);
+    public IEnumerable<IniOptionViewModel> AllOptions => ReShadeOptions.Concat(MfgOptions).Concat(RenoDxOptions).Concat(LecramOptions).Concat(UpliftOptions).Concat(NrOptions).Concat(PictureOptions).Concat(OverlayOptions).Concat(TonemapOptions).Concat(HdrOptions);
     [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public IReadOnlyList<OptionChoice> IniModes => SettingsOptions.IniModes;
 
@@ -115,13 +114,12 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-    private Mod DefaultMod => ModPicker.DefaultInSettings(Settings.DefaultMode == InstallMode.ReShadeOnly, Settings.InstallUplift, false, Settings.InstallLecram, Settings.InstallRenoDx);
+    private Mod DefaultMod => ModPicker.DefaultInSettings(Settings.DefaultMode == InstallMode.ReShadeOnly, Settings.InstallUplift, Settings.InstallLecram, Settings.InstallRenoDx);
 
     public bool ShowReShade => ModPicker.Shows(ModSelection.Mod, Mod.ReShade);
     public bool ShowMfg => ModPicker.Shows(ModSelection.Mod, Mod.Mfg);
     public bool ShowRenoDx => ModPicker.Shows(ModSelection.Mod, Mod.RenoDx);
     public bool ShowLecram => ModPicker.Shows(ModSelection.Mod, Mod.Lecram);
-    public bool ShowDfc => ModPicker.Shows(ModSelection.Mod, Mod.Dfc);
     public bool ShowUplift => ModPicker.Shows(ModSelection.Mod, Mod.Uplift);
 
     private void NotifyModShown()
@@ -131,7 +129,6 @@ public sealed partial class SettingsViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowMfg));
         OnPropertyChanged(nameof(ShowRenoDx));
         OnPropertyChanged(nameof(ShowLecram));
-        OnPropertyChanged(nameof(ShowDfc));
         OnPropertyChanged(nameof(ShowUplift));
     }
 
@@ -171,18 +168,17 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void SavePreset()
     {
-        var name = Views.Dialog.Prompt("Save preset",
-            "Saves the current OptiScaler.ini and ReShade.ini settings, keybinds and options under a name. " +
-            "Presets can be loaded here or assigned to single games.", SelectedPreset ?? "My preset");
+        var name = Views.Dialog.Prompt(Loc.T("Save_preset"),
+            Loc.T("Saves_the_current_OptiScaler_ini_and"), SelectedPreset ?? Loc.T("My_preset"));
         if (name is null) return;
         if (Settings.AllPresets.Any(p => p.BuiltIn && p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
         {
-            Views.Dialog.Show("Save preset", $"'{name}' is built in and can't be replaced. Pick another name.");
+            Views.Dialog.Show(Loc.T("Save_preset"), Loc.F("is_built_in_and_can_t", name));
             return;
         }
         if (GameConfig.GlobalNameError(Settings, name) is { } clash)
         {
-            Views.Dialog.Show("Save preset", clash);
+            Views.Dialog.Show(Loc.T("Save_preset"), clash);
             return;
         }
         Settings.Presets.RemoveAll(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -199,10 +195,10 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (SelectedPreset is not { } name) return;
         if (Settings.AllPresets.Any(p => p.BuiltIn && p.Name == name))
         {
-            Views.Dialog.Show("Delete preset", $"'{name}' is built in and can't be deleted.");
+            Views.Dialog.Show(Loc.T("Delete_preset"), Loc.F("is_built_in_and_can_t_2", name));
             return;
         }
-        if (!Views.Dialog.Confirm("Delete preset", $"Delete preset '{name}'? Games using it fall back to the current settings.", "Delete", danger: true)) return;
+        if (!Views.Dialog.Confirm(Loc.T("Delete_preset"), Loc.F("Delete_preset_Games_using_it_fall", name), Loc.T("Delete"), danger: true)) return;
         Settings.Presets.RemoveAll(p => p.Name == name);
         foreach (var g in Settings.Games.Values.Where(g => g.Preset == name)) g.Preset = null;
         Save();
@@ -226,18 +222,12 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     // ---------- general ----------
 
-    public IReadOnlyList<ModeChoice> Modes => ModeChoice.For(OptiBuild);
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
+    public IReadOnlyList<ModeChoice> Modes => ModeChoice.All;
 
-    /// <summary>Name of the selected OptiScaler build; the Settings tab with its options carries it.</summary>
-    public string OptiName => OptiBuild.Name;
-
-    /// <summary>The selected build changed: rename the tab and the default-mode entry.</summary>
-    public void RefreshBuildName()
-    {
-        OnPropertyChanged(nameof(OptiName));
-        OnPropertyChanged(nameof(Modes));
-        OnPropertyChanged(nameof(DefaultMode));
-    }
+    /// <summary>Name of the OptiScaler build; the Settings tab with its options carries it.</summary>
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
+    public string OptiName => OptiSources.F5.Name;
 
     public ModeChoice DefaultMode
     {
@@ -249,6 +239,27 @@ public sealed partial class SettingsViewModel : ObservableObject
             Save();
         }
     }
+
+    public IReadOnlyList<LanguageChoice> Languages { get; } =
+        [new(Loc.Auto, Loc.T("Windows_language")), .. Loc.Languages.Select(l => new LanguageChoice(l.Code, l.Name))];
+
+    public LanguageChoice Language
+    {
+        get => Languages.FirstOrDefault(l => l.Code == Settings.Language) ?? Languages[0];
+        set
+        {
+            if (value is null) return;
+            Settings.Language = value.Code;
+            Save();
+            OnPropertyChanged(nameof(LanguageNeedsRestart));
+        }
+    }
+
+    /// <summary>The language is read once at start, so a new choice shows after a restart.</summary>
+    public bool LanguageNeedsRestart => !Equals(Loc.Resolve(Settings.Language, Loc.Windows), Loc.Culture);
+
+    [RelayCommand]
+    private static void RestartApp() => App.Restart();
 
     public string DefaultProxy
     {
@@ -262,32 +273,13 @@ public sealed partial class SettingsViewModel : ObservableObject
         set { Settings.IncludePrereleases = value; Save(); }
     }
 
-    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
-    public IReadOnlyList<OptiSource> OptiBuilds => OptiSources.All;
-
-    public OptiSource OptiBuild
-    {
-        get => OptiSources.For(Settings.OptiSource);
-        set
-        {
-            if (value is null || value.Repo == Settings.OptiSource) return;
-            Settings.OptiSource = value.Repo;
-            // A default build of the other source would install that source; the new one follows its newest release.
-            if (Settings.OptiTag is { } tag && OptiSources.OfTag(tag) != value) Settings.OptiTag = null;
-            Save();
-            ReloadReleaseChoices();
-            OnPropertyChanged();
-            _main.OptiSourceChanged();
-        }
-    }
-
     // ---------- default OptiScaler and GITC Uplift builds ----------
 
     public ObservableCollection<DlssChoice> OptiVersionChoices { get; } = [];
     public ObservableCollection<DlssChoice> UpliftVersionChoices { get; } = [];
     private bool _reloadingReleases;
 
-    /// <summary>The default OptiScaler build: the newest release of the selected source, or a kept build of either source.</summary>
+    /// <summary>The default OptiScaler build: the newest release, or a kept build.</summary>
     public DlssChoice? SelectedOptiVersion
     {
         get => OptiVersionChoices.FirstOrDefault(c => c.Tag == Settings.OptiTag) ?? OptiVersionChoices.FirstOrDefault();
@@ -295,14 +287,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             if (_reloadingReleases || value is null || value.Tag == Settings.OptiTag) return;
             Settings.OptiTag = value.Tag;
-            // A build of the other source makes that source the selected one, so names, options and checks follow it.
-            if (value.Tag is { } tag && OptiSources.OfTag(tag) is var source && source != OptiBuild)
-            {
-                Settings.OptiSource = source.Repo;
-                OnPropertyChanged(nameof(OptiBuild));
-                _main.OptiSourceChanged();
-            }
-            else ApplyOptiSource();
+            ApplyOptiSource();
             Save();
             _ = _main.RefreshLocalComponentsAsync();
         }
@@ -325,30 +310,32 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         _reloadingReleases = true;
         var store = _main.S.Store;
-        Fill(OptiVersionChoices, store.Library(LibraryKind.OptiScaler), GameViewModel.NewestOptiLabel(store), Settings.OptiTag);
-        Fill(UpliftVersionChoices, store.Library(LibraryKind.Uplift), GameViewModel.NewestUpliftLabel(store), Settings.UpliftTag);
+        Fill(OptiVersionChoices, store.Library(LibraryKind.OptiScaler), GameViewModel.NewestOptiLabel(store), Settings.OptiTag, store.OptiOffers());
+        Fill(UpliftVersionChoices, store.Library(LibraryKind.Uplift), GameViewModel.NewestUpliftLabel(store), Settings.UpliftTag, []);
         _reloadingReleases = false;
         ApplyOptiSource();
         OnPropertyChanged(nameof(SelectedOptiVersion));
         OnPropertyChanged(nameof(SelectedUpliftVersion));
 
-        static void Fill(ObservableCollection<DlssChoice> list, IReadOnlyList<LibraryBuild> builds, string newest, string? chosen)
+        static void Fill(ObservableCollection<DlssChoice> list, IReadOnlyList<LibraryBuild> builds, string newest, string? chosen, IReadOnlyList<PickerChoice> offers)
         {
             list.Clear();
             list.Add(new DlssChoice(null, char.ToUpperInvariant(newest[0]) + newest[1..]));
             foreach (var b in builds) list.Add(new DlssChoice(b.Id, b.Label));
-            if (chosen is not null && list.All(c => c.Tag != chosen)) list.Add(new DlssChoice(chosen, $"{chosen} · not downloaded"));
+            foreach (var o in offers) list.Add(new DlssChoice(o.Tag, o.Label));
+            if (chosen is not null && list.All(c => c.Tag != chosen)) list.Add(new DlssChoice(chosen, Loc.F("not_downloaded", chosen)));
         }
     }
 
-    /// <summary>Hides the options the default OptiScaler build doesn't have and switches the rest to its values.</summary>
+    /// <summary>Hides the options the default OptiScaler build doesn't have.</summary>
     public void ApplyOptiSource()
     {
-        var source = OptiBuild;
-        // Newest follows the latest release of the source; unknown before the first check, which means the tested build.
-        var tag = Settings.OptiTag ?? (_main.S.Store.Opti is { } latest && OptiSources.OfTag(latest.Tag) == source ? latest.Tag : null);
-        var shared = GameOptionViewModel.Definitions.Nr.Concat(GameOptionViewModel.Definitions.Tonemap).Concat(GameOptionViewModel.Definitions.HdrOutput);
-        foreach (var o in NrOptions.Concat(TonemapOptions).Concat(HdrOptions).Concat(shared))
+        // Newest follows the latest release; unknown before the first check, which means the tested build.
+        var tag = Settings.OptiTag ?? _main.S.Store.Opti?.Tag;
+        var source = OptiSources.OfTag(tag);
+        var shared = GameOptionViewModel.Definitions.Nr.Concat(GameOptionViewModel.Definitions.Picture).Concat(GameOptionViewModel.Definitions.Overlay)
+            .Concat(GameOptionViewModel.Definitions.Tonemap).Concat(GameOptionViewModel.Definitions.HdrOutput);
+        foreach (var o in NrOptions.Concat(PictureOptions).Concat(OverlayOptions).Concat(TonemapOptions).Concat(HdrOptions).Concat(shared))
             o.ApplySource(source, tag);
     }
 
@@ -508,9 +495,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         {
             NrAddons.SetDefault(Settings, addon, true);
             if (NrAddons.DefaultConflicts(Settings) is { Count: > 0 } clash
-                && !Views.Dialog.Confirm("Check before installing",
-                    string.Join(Environment.NewLine + Environment.NewLine, clash) + Environment.NewLine + Environment.NewLine + "You can keep them all on anyway, for example to compare. The warning stays here and on the games.",
-                    "Keep both on", danger: true))
+                && !Views.Dialog.Confirm(Loc.T("Check_before_installing"),
+                    string.Join(Environment.NewLine + Environment.NewLine, clash) + Environment.NewLine + Environment.NewLine + Loc.T("You_can_keep_them_all_on"),
+                    Loc.T("Keep_both_on"), danger: true))
                 NrAddons.SetDefault(Settings, addon, false);
         }
         else NrAddons.SetDefault(Settings, addon, false);
@@ -531,7 +518,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public bool HasNrAddonDefaultsWarning => NrAddonDefaultsWarning is not null;
 
     public string DlssNrInfo => _main.S.DlssNrSha is null && !File.Exists(_main.S.Store.DlssNrPath)
-        ? "Not in the library yet; it is downloaded at the next update check."
+        ? Loc.T("Not_in_the_library_yet_it")
         : Describe(_main.S.Store.DlssNrPath, _main.S.DlssNrSha, true);
 
     /// <summary>Per update check: download nvngx_dlssnr.dll from the catalog when it has a build the library lacks.</summary>
@@ -570,32 +557,22 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         RenoDx.Reload();
         Lecram.Reload();
-        Dfc.Reload();
         ReShade.Reload();
         FrameLimit.Reload();
-        Feeder.Reload();
         Dxvk.Reload();
         Luma.Reload();
+        Hsf.Reload();
         ApplyLecramGeneration();
-        ApplyDfcCompat();
         RefreshAddonPairStatus();
-    }
-
-    /// <summary>Hides the DFC options the default build's cfg doesn't have (a different config schema); a game uses its own build.</summary>
-    public void ApplyDfcCompat()
-    {
-        var missing = _main.S.Store.DfcCompat(DfcOptions.Select(o => o.Key))?.MissingKeys ?? [];
-        foreach (var o in DfcOptions)
-            o.IsAvailable = !missing.Contains(o.Key, StringComparer.OrdinalIgnoreCase);
     }
 
     private static string Describe(string path, string? sha, bool known)
     {
-        if (!File.Exists(path) || sha is null) return "Not imported";
+        if (!File.Exists(path) || sha is null) return Loc.T("Not_imported_2");
         var v = FileUtil.Format(FileUtil.ReadVersion(path));
         var size = new FileInfo(path).Length / 1048576.0;
-        var variant = known ? (ComponentStore.KnownDlssNr.TryGetValue(sha, out var n) ? n : "Unverified build") : null;
-        return $"{v}  ·  {size:0.0} MB  ·  SHA-256 {sha[..12]}…" + (variant is null ? "" : $"\n{variant}");
+        var variant = known ? (ComponentStore.KnownDlssNr.TryGetValue(sha, out var n) ? n : Loc.T("Unverified_build")) : null;
+        return Loc.F("MB_SHA_256", v, size, sha[..12]) + (variant is null ? "" : $"\n{variant}");
     }
 
     private void Save() => Settings.Save();
@@ -625,7 +602,6 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         Onboarding = null;
         if (!result.Applied) return;
-        if (result.Build is { } build) OptiBuild = build;
         OnPropertyChanged(nameof(DefaultMode));
         NotifyNrAddons();
         NotifyModShown();
@@ -697,9 +673,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void ResetAll()
     {
-        if (!Views.Dialog.Confirm("Reset mod settings",
-                "Reset all OptiScaler.ini and ReShade.ini settings, keybinds and options to the upstream defaults (what OptiScaler-NR, ReShade and MFG Unlock ship with)? " +
-                "Saved presets are kept.", "Reset", danger: true))
+        if (!Views.Dialog.Confirm(Loc.T("Reset_mod_settings"),
+                Loc.T("Reset_all_OptiScaler_ini_and_ReShade"), Loc.T("Reset"), danger: true))
             return;
         ResetOverrides();
         _reloading = true;
@@ -727,12 +702,12 @@ public sealed partial class SettingsViewModel : ObservableObject
     // ---------- components / folders ----------
 
     [RelayCommand]
-    private Task ImportDlssNr() => Import(ComponentStore.DlssNrFile, "nvngx_dlssnr.dll|nvngx_dlssnr.dll|DLL|*.dll");
+    private Task ImportDlssNr() => Import(ComponentStore.DlssNrFile, Loc.T("nvngx_dlssnr_dll_nvngx_dlssnr_dll"));
 
     [RelayCommand]
     private async Task ImportDlss()
     {
-        var dlg = new OpenFileDialog { Title = "Import DLSS SR / RR / FG", Filter = "DLSS runtimes|nvngx_dlss.dll;nvngx_dlssd.dll;nvngx_dlssg.dll" };
+        var dlg = new OpenFileDialog { Title = Loc.T("Import_DLSS_SR_RR_FG_2"), Filter = Loc.T("DLSS_runtimes_nvngx_dlss_dll_nvngx") };
         if (dlg.ShowDialog() != true) return;
         try
         {
@@ -742,12 +717,12 @@ public sealed partial class SettingsViewModel : ObservableObject
             Reload();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        { Log.Error("DLSS import failed", ex); Views.Dialog.Show("Import failed", UserErrors.Message(ex)); }
+        { Log.Error("DLSS import failed", ex); Views.Dialog.Show(Loc.T("Import_failed"), UserErrors.Message(ex)); }
     }
 
     private async Task Import(string fileName, string filter)
     {
-        var dlg = new OpenFileDialog { Filter = filter, Title = $"Select {fileName}" };
+        var dlg = new OpenFileDialog { Filter = filter, Title = Loc.F("Select", fileName) };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FileName, fileName);
     }
 
@@ -769,7 +744,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             if (fileName == ComponentStore.DlssNrFile) await _main.AutoCleanUpAfterImportAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        { Log.Error($"Import of {fileName} failed", ex); Views.Dialog.Show("Import failed", UserErrors.Message(ex)); }
+        { Log.Error($"Import of {fileName} failed", ex); Views.Dialog.Show(Loc.T("Import_failed"), UserErrors.Message(ex)); }
     }
 
     [RelayCommand]
@@ -790,7 +765,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML as a command; the generated command needs an instance member")]
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     private void OpenDataFolder() =>
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{AppPaths.Root}\"") { UseShellExecute = true });
 
@@ -805,7 +780,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         FillNrChoices();
         DlssChoices.Clear();
         var store = _main.S.Store;
-        DlssChoices.Add(new DlssChoice(null, $"Latest{(store.Dlss is { } l ? " · " + l.Tag : "")}"));
+        DlssChoices.Add(new DlssChoice(null, Loc.F("Latest_3", (store.Dlss is { } l ? " · " + l.Tag : ""))));
         foreach (var r in store.DlssReleases.Concat(ComponentStore.CachedReleases(Component.Dlss)).DistinctBy(r => r.Tag)) DlssChoices.Add(new DlssChoice(r.Tag, r.Tag));
         if (Settings.DlssTag is { } t && DlssChoices.All(c => c.Tag != t)) DlssChoices.Add(new DlssChoice(t, t));
 

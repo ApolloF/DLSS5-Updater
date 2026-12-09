@@ -79,7 +79,7 @@ public static class VulkanLayer
     /// </summary>
     public static string? WhyNotLayer(ReShadeBuild build) =>
         build.Channel == ReShadeChannel.Nightly && build.Verification != ReShadeVerification.PublishedDigest
-            ? "This ReShade nightly has no digest from GitHub to check it against, so it can't become the Vulkan layer for the whole PC. Pick a stable build, or a nightly that has a digest."
+            ? Loc.T("This_ReShade_nightly_has_no_digest")
             : null;
 
     public static string DllName(int bits) => bits == 32 ? ReShadeBuild.File32 : ReShadeBuild.File64;
@@ -114,22 +114,22 @@ public static class VulkanLayer
         var registered32 = host.IsRegistered(ManifestPath(host, 32), 32);
         if (marker is null)
             return registered64 || registered32
-                ? new(VulkanLayerState.InstalledByOther, null, "The ReShade Vulkan layer is installed by ReShade's own setup; this app leaves it alone.")
-                : new(VulkanLayerState.NotInstalled, null, "Not installed. Vulkan games need it (one administrator prompt).");
+                ? new(VulkanLayerState.InstalledByOther, null, Loc.T("The_ReShade_Vulkan_layer_is_installed"))
+                : new(VulkanLayerState.NotInstalled, null, Loc.T("Not_installed_Vulkan_games_need_it"));
 
         var complete = marker.Dll64 is null || (host.FileExists(Path.Combine(host.LayerDir, DllName(64))) && host.FileExists(ManifestPath(host, 64)) && registered64);
         complete &= marker.Dll32 is null || (host.FileExists(Path.Combine(host.LayerDir, DllName(32))) && host.FileExists(ManifestPath(host, 32)) && registered32);
         return complete
-            ? new(VulkanLayerState.Installed, marker.Version, $"Installed: ReShade {marker.Version} ({Bits(marker)}).")
-            : new(VulkanLayerState.Incomplete, marker.Version, "Installed only in part (a file or registry entry is missing). Install again to repair it.");
+            ? new(VulkanLayerState.Installed, marker.Version, Loc.F("Installed_ReShade", marker.Version, Bits(marker)))
+            : new(VulkanLayerState.Incomplete, marker.Version, Loc.T("Installed_only_in_part_a_file"));
     }
 
     /// <summary>Copies the DLLs, writes the manifests, registers them. The copies must hash to the given values or nothing stays.</summary>
     public static void Install(IVulkanLayerHost host, VulkanLayerFiles files)
     {
-        if (files.Dll64 is null && files.Dll32 is null) throw new VulkanLayerException("This ReShade build has no DLL to install as a layer.");
+        if (files.Dll64 is null && files.Dll32 is null) throw new VulkanLayerException(Loc.T("This_ReShade_build_has_no_DLL"));
         if (Status(host).State == VulkanLayerState.InstalledByOther)
-            throw new VulkanLayerException("The Vulkan layer was installed by ReShade's own setup. Remove it there first, or keep using it.", VulkanLayerCommand.OtherOwner);
+            throw new VulkanLayerException(Loc.T("The_Vulkan_layer_was_installed_by"), VulkanLayerCommand.OtherOwner);
         host.SecureLayerDir(host.LayerDir);
         var before = ReadMarker(host);
         var done = new List<int>();
@@ -138,7 +138,7 @@ public static class VulkanLayer
             foreach (var (bits, src, sha) in new[] { (64, files.Dll64, files.Sha64), (32, files.Dll32, files.Sha32) })
             {
                 if (src is null) continue;
-                if (sha is null) throw new VulkanLayerException($"No SHA-256 for {DllName(bits)}.");
+                if (sha is null) throw new VulkanLayerException(Loc.F("No_SHA_256_for", DllName(bits)));
                 var dest = Path.Combine(host.LayerDir, DllName(bits));
                 // Staged and hashed after the copy, so a file swapped between the check and the copy cannot get in, and a
                 // failed copy leaves the layer that was working untouched.
@@ -146,13 +146,13 @@ public static class VulkanLayer
                 host.WriteText(manifest, Manifest(bits));
                 host.VerifyFile(manifest);
                 if (host.ReadText(manifest) != Manifest(bits))
-                    throw new VulkanLayerException($"{ManifestName(bits)} does not read back as written; nothing was installed.");
+                    throw new VulkanLayerException(Loc.F("does_not_read_back_as_written", ManifestName(bits)));
                 var staged = dest + ".new";
                 host.Copy(src, staged);
                 if (!host.Sha256(staged).Equals(sha, StringComparison.OrdinalIgnoreCase))
                 {
                     host.Delete(staged);
-                    throw new VulkanLayerException($"{DllName(bits)} does not match the build it should be a copy of; nothing was installed.");
+                    throw new VulkanLayerException(Loc.F("does_not_match_the_build_it", DllName(bits)));
                 }
                 try { host.VerifyFile(staged); }
                 catch
@@ -212,7 +212,7 @@ public static class VulkanLayer
         var status = Status(host);
         if (status.State == VulkanLayerState.NotInstalled) return;
         if (status.State == VulkanLayerState.InstalledByOther)
-            throw new VulkanLayerException("The Vulkan layer was installed by ReShade's own setup; remove it there.", VulkanLayerCommand.OtherOwner);
+            throw new VulkanLayerException(Loc.T("The_Vulkan_layer_was_installed_by_2"), VulkanLayerCommand.OtherOwner);
         foreach (var bits in new[] { 64, 32 }) RemoveBits(host, bits);
         host.Delete(Path.Combine(host.LayerDir, MarkerFile));
         host.DeleteDirectoryIfEmpty(host.LayerDir);
@@ -228,7 +228,7 @@ public static class VulkanLayer
 
     private sealed record Marker(string Version, string? Dll64, string? Dll32);
 
-    private static string Bits(Marker m) => m.Dll64 is not null && m.Dll32 is not null ? "64-bit and 32-bit" : m.Dll64 is not null ? "64-bit" : "32-bit";
+    private static string Bits(Marker m) => m.Dll64 is not null && m.Dll32 is not null ? Loc.T("64_bit_and_32_bit") : m.Dll64 is not null ? "64-bit" : "32-bit";
 
     private static Marker? ReadMarker(IVulkanLayerHost host)
     {

@@ -36,8 +36,8 @@ public sealed partial class AppUpdateViewModel : ObservableObject
     public AppInstallKind Kind { get; }
 
     public string KindText => Kind == AppInstallKind.Installed
-        ? "Installed copy: updates run the new setup quietly."
-        : "Portable copy: updates replace the exe in its folder.";
+        ? Loc.T("Installed_copy_updates_run_the_new")
+        : Loc.T("Portable_copy_updates_replace_the_exe");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasUpdate), nameof(CanInstallUpdate), nameof(ShowPrivateNotice), nameof(PrivateNotice), nameof(UpdateText), nameof(UpdateName))]
@@ -59,10 +59,10 @@ public sealed partial class AppUpdateViewModel : ObservableObject
     public bool CanInstallUpdate => HasUpdate && CanInstall;
     public bool ShowPrivateNotice => HasUpdate && !CanInstall;
     public string PrivateNotice => Available is { } r ? AppUpdate.PrivateBuildNotice(r) : "";
-    public string UpdateText => Available is null ? "" : Ready ? $"Restart to update to {Available.Label}" : $"Update to {Available.Label}";
-    public string UpdateName => $"DLSS5 Updater {Available?.Label} is available. {UpdateText}";
+    public string UpdateText => Available is null ? "" : Ready ? Loc.F("Restart_to_update_to", Available.Label) : Loc.F("Update_to", Available.Label);
+    public string UpdateName => Loc.F("DLSS5_Updater_is_available", Available?.Label, UpdateText);
 
-    public string LastResult => Settings.AppUpdateLastResult;
+    public string LastResult => Settings.AppUpdateLastResult == "Not checked yet." ? Loc.T("Not_checked_yet") : Settings.AppUpdateLastResult;
 
     public bool CheckAppUpdates
     {
@@ -165,13 +165,13 @@ public sealed partial class AppUpdateViewModel : ObservableObject
         {
             var (_, sha) = await _updater.DownloadAsync(r, Kind, exe, null, CancellationToken.None);
             Stage(r, sha);
-            Settings.AppUpdateLastResult = $"{r.Label} is downloaded and installs when DLSS5 Updater closes.";
+            Settings.AppUpdateLastResult = Loc.F("is_downloaded_and_installs_when_DLSS5", r.Label);
             Log.Info($"DLSS5 Updater {r.Label} downloaded and verified; it installs when the app closes");
         }
         catch (Exception ex) when (ex is AppUpdateException or HttpRequestException or IOException or TaskCanceledException)
         {
             Log.Warn($"DLSS5 Updater {r.Label} download: {ex.Message}");
-            Settings.AppUpdateLastResult = ex is AppUpdateException ? ex.Message : $"{r.Label} couldn't be downloaded. Trying again later.";
+            Settings.AppUpdateLastResult = ex is AppUpdateException ? ex.Message : Loc.F("couldn_t_be_downloaded_Trying_again", r.Label);
         }
         finally
         {
@@ -208,7 +208,7 @@ public sealed partial class AppUpdateViewModel : ObservableObject
         try
         {
             if (sha is null)
-                await _main.RunJob($"Updating DLSS5 Updater to {r.Label}", async ct =>
+                await _main.RunJob(Loc.F("Updating_DLSS5_Updater_to", r.Label), async ct =>
                 {
                     (_, sha) = await _updater.DownloadAsync(r, Kind, exe, _main.TransferProgress(), ct);
                     Stage(r, sha);
@@ -226,14 +226,14 @@ public sealed partial class AppUpdateViewModel : ObservableObject
     private void ShowNotes()
     {
         if (Available is not { } r) return;
-        var published = r.Published is { } p ? $"Released {p.ToLocalTime():d MMM yyyy}\n\n" : "";
+        var published = r.Published is { } p ? Loc.F("Released", p.ToLocalTime()) : "";
         if (!CanInstall)
         {
-            Dialog.Show($"What's new in DLSS5 Updater {r.Label}", published + AppUpdate.PlainNotes(r.Notes) + "\n\n" + AppUpdate.PrivateBuildNotice(r));
+            Dialog.Show(Loc.F("What_s_new_in_DLSS5_Updater", r.Label), published + AppUpdate.PlainNotes(r.Notes) + "\n\n" + AppUpdate.PrivateBuildNotice(r));
             return;
         }
-        if (Dialog.Confirm($"What's new in DLSS5 Updater {r.Label}", published + AppUpdate.PlainNotes(r.Notes),
-                Ready ? "Restart and update" : "Update now")
+        if (Dialog.Confirm(Loc.F("What_s_new_in_DLSS5_Updater", r.Label), published + AppUpdate.PlainNotes(r.Notes),
+                Ready ? Loc.T("Restart_and_update") : Loc.T("Update_now"))
             && UpdateNowCommand.CanExecute(null))
             _ = UpdateNowCommand.ExecuteAsync(null);
     }
@@ -256,7 +256,7 @@ public sealed partial class AppUpdateViewModel : ObservableObject
         var c = AppUpdate.Current;
         var v = new Version(c.Major, c.Minor + 1, 0);
         var tag = "v" + v.ToString(3);
-        const string notes = "## What's new\n- Checks GitHub for new DLSS5 Updater versions and updates itself\n- Optional automatic updates, installed when the app closes\n- Downloads are checked against SHA256SUMS before anything runs";
+        var notes = Loc.T("What_s_new_Checks_GitHub_for");
         return new AppRelease(v, tag, notes, DateTime.UtcNow.AddDays(-1), new GhRelease { TagName = tag, Body = notes });
     }
 }

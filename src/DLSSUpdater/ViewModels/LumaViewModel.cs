@@ -54,9 +54,9 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
 
     public string ActionText => _status?.State switch
     {
-        HdrState.Update => "Update",
-        HdrState.Current => "Reinstall",
-        _ => "Install",
+        HdrState.Update => Loc.T("Update"),
+        HdrState.Current => Loc.T("Reinstall"),
+        _ => Loc.T("Install"),
     };
 
     public string? Link => _choice?.Link;
@@ -82,7 +82,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
 
     // ---------- the mod ----------
 
-    public AutoPick ModPick => _modPick ??= new("Luma mod for this game", "The mod this game gets. Auto picks by the game's exact name; pick another to use it instead.", PickMod);
+    public AutoPick ModPick => _modPick ??= new(Loc.T("Luma_mod_for_this_game_2"), Loc.T("The_mod_this_game_gets_Auto_2"), PickMod);
 
     [ObservableProperty] private string _modSearch = "";
 
@@ -116,7 +116,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
     [RelayCommand]
     private async Task ImportZip()
     {
-        var dlg = new OpenFileDialog { Filter = "Luma zip|*.zip|All files|*.*", Title = "Select a Luma zip (Luma-<Game>.zip)" };
+        var dlg = new OpenFileDialog { Filter = Loc.T("Luma_zip_zip_All_files"), Title = Loc.T("Select_a_Luma_zip_Luma_Game") };
         if (dlg.ShowDialog() != true) return;
         try
         {
@@ -135,11 +135,11 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
     {
         if (_manualPicker is null)
         {
-            ModPick.Fill("catalog not loaded", [], null);
+            ModPick.Fill(Loc.T("catalog_not_loaded"), [], null);
             return;
         }
         var all = _manualPicker.ManualChoices().Select(c => new DlssChoice(c.Id, c.Name))
-            .Concat(services.Store.LumaBuilds.Where(b => b.Imported).Select(b => new DlssChoice(CustomTag(b.Id), $"Imported: {b.FileName}")));
+            .Concat(services.Store.LumaBuilds.Where(b => b.Imported).Select(b => new DlssChoice(CustomTag(b.Id), Loc.F("Imported_3", b.FileName))));
         var needle = ModSearch.Trim();
         var shown = all.Where(c => needle.Length == 0 || c.Label.Contains(needle, StringComparison.OrdinalIgnoreCase) || c.Tag == _manualCurrent).ToList();
         _filling = true;
@@ -169,9 +169,9 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
         BuildChoices.Clear();
         if (_picked is { IsOffered: true, Kind: not LumaKind.Custom } picked)
         {
-            BuildChoices.Add(new DlssChoice(null, $"Default · {picked.Version}"));
+            BuildChoices.Add(new DlssChoice(null, Loc.F("Default_3", picked.Version)));
             foreach (var b in LumaPin.Candidates(picked, library)) BuildChoices.Add(new DlssChoice(b.Id, b.Version));
-            if (pin is not null && BuildChoices.All(c => c.Tag != pin)) BuildChoices.Add(new DlssChoice(pin, "Pinned build not in the library"));
+            if (pin is not null && BuildChoices.All(c => c.Tag != pin)) BuildChoices.Add(new DlssChoice(pin, Loc.T("Pinned_build_not_in_the_library")));
             BuildChoice = BuildChoices.FirstOrDefault(c => c.Tag == pin) ?? BuildChoices[0];
         }
         else BuildChoice = null;
@@ -182,9 +182,9 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
 
     public ObservableCollection<DlssChoice> HdrChoices { get; } =
     [
-        new DlssChoice(null, "Auto (Luma decides from the display)"),
-        new DlssChoice("on", "On (HDR output)"),
-        new DlssChoice("off", "Off (SDR)"),
+        new DlssChoice(null, Loc.T("Auto_Luma_decides_from_the_display")),
+        new DlssChoice("on", Loc.T("On_HDR_output")),
+        new DlssChoice("off", Loc.T("Off_SDR")),
     ];
 
     [ObservableProperty] private DlssChoice? _hdrChoice;
@@ -192,7 +192,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
     public bool ShowHdrChoice => _picked is { IsOffered: true };
 
     [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
-    public string HdrHint => "Writes EnableHDR and DisplayMode in the [Luma] section of ReShade.ini. Auto writes nothing: Luma sets it from the display on its first start.";
+    public string HdrHint => Loc.T("Writes_EnableHDR_and_DisplayMode_in_the");
 
     partial void OnHdrChoiceChanged(DlssChoice? value)
     {
@@ -212,7 +212,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
     public string LaunchArgsText => string.Join(" ", _choice?.LaunchArgs ?? []);
     public bool HasLaunchArgs => _choice is { IsOffered: true, LaunchArgs.Count: > 0 };
     [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
-    public string LaunchArgsHint => "Add these to the game's launch options (Steam: Properties → Launch options). The app can't set them for you.";
+    public string LaunchArgsHint => Loc.T("Add_these_to_the_game_s");
 
     [RelayCommand]
     private void CopyLaunchArgs()
@@ -226,7 +226,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
     public bool HasDgVoodoo => _choice is { NeedsDgVoodoo: true };
 
     [RelayCommand]
-    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML as a command; the generated command needs an instance member")]
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     private void OpenDgVoodoo() => MainViewModel.OpenUrl(DgVoodooUrl);
 
     // ---------- refresh ----------
@@ -248,7 +248,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
         if (manual == LumaManual.CustomMod)
         {
             _picked = _choice = game.Info.AntiCheat is { } ac
-                ? new LumaChoice { Reason = $"{ac} anti-cheat: no add-on is installed in games with anti-cheat." }
+                ? new LumaChoice { Reason = Loc.F("anti_cheat_no_add_on_is", ac) }
                 : library.FirstOrDefault(b => b.Id.Equals(pin, StringComparison.OrdinalIgnoreCase) && b.Imported) is { } mine
                     ? LumaManual.CustomChoice(mine, game.Info.Effective.Bits)
                     : LumaManual.MissingCustom();
@@ -265,7 +265,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
 
         ImportProblem = "";
         _manualPicker = picker;
-        _autoTitle = picker.Pick(game.Info) is { IsOffered: true } auto ? auto.Title : "nothing offered";
+        _autoTitle = picker.Pick(game.Info) is { IsOffered: true } auto ? auto.Title : Loc.T("nothing_offered");
         _manualCurrent = manual == LumaManual.CustomMod ? pin is { } sha ? CustomTag(sha) : null : manual;
         RefillMods();
         _status = LumaStatus.Of(_choice, Installed, Hdr);
@@ -279,7 +279,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
     internal async Task InstallAsync(IProgress<TransferProgress>? progress, CancellationToken ct, bool clashConfirmed = false)
     {
         if (_choice is not { IsOffered: true } choice || game.SelectedTarget is not { } target || services.Luma is not { } luma)
-            throw new InvalidOperationException(_choice?.Reason ?? "Nothing is offered for this game.");
+            throw new InvalidOperationException(_choice?.Reason ?? Loc.T("Nothing_is_offered_for_this_game"));
         var settings = services.Settings;
         var over = settings.Games.GetValueOrDefault(game.Id);
         var hint = EngineIniLocator.HintFor(over, null);

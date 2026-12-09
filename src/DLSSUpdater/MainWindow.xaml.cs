@@ -260,7 +260,7 @@ public partial class MainWindow : Window
     {
         var maximized = WindowState == WindowState.Maximized;
         RootGrid.Margin = maximized ? MaximizedOverhang() : new Thickness(0);
-        System.Windows.Automation.AutomationProperties.SetName(MaxButton, maximized ? "Restore" : "Maximize");
+        System.Windows.Automation.AutomationProperties.SetName(MaxButton, maximized ? Loc.T("Restore") : Loc.T("Maximize"));
         MaxButton.Content = WindowState == WindowState.Maximized ? "" : "";
     }
 

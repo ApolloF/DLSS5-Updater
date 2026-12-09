@@ -27,7 +27,7 @@ public sealed record NrVersion(string Id, string Version, string Sha256)
     /// <summary>310.9 DLLs carry a main and a small model; Preset picks between them inside one file.</summary>
     public bool HasPresets => FileUtil.ParseTag(Version) >= new Version(310, 9);
 
-    private const string PresetHint = "Holds Preset A (main) and B (small, about half the cost): choose with the NR Preset setting, no DLL switch needed.";
+    private static string PresetHint => Loc.T("Holds_Preset_A_main_and_B");
     public override string ToString() => Label;
 }
 
@@ -67,7 +67,7 @@ public sealed partial class ComponentStore
             id = DlssNrVersions is [var newest, ..] ? newest.Id : null;
             if (id is null) return LegacyNr;
         }
-        if (!ValidId(id)) throw new InvalidDataException("Invalid NR version choice. Import the file again.");
+        if (!ValidId(id)) throw new InvalidDataException(Loc.T("Invalid_NR_version_choice_Import_the"));
         return Path.Combine(NrRoot, id, DlssNrFile);
     }
 
@@ -75,7 +75,7 @@ public sealed partial class ComponentStore
     public static NrVersion ImportDlssNr(string source)
     {
         if (FileUtil.ReadVersion(source) is null || !IsDlssNr(source))
-            throw new InvalidDataException("Choose nvngx_dlssnr.dll (NVIDIA DLSSNR) with a readable DLL version. Extract archives first.");
+            throw new InvalidDataException(Loc.T("Choose_nvngx_dlssnr_dll_NVIDIA_DLSSNR"));
         return RetainDlssNr(source);
     }
 
@@ -122,9 +122,9 @@ public sealed partial class ComponentStore
     public static string VerifiedDlssNrPath(string? id)
     {
         var path = DlssNrFor(id);
-        if (!File.Exists(path)) throw new FileNotFoundException("This NR version isn't in the library. It downloads at the next update check, or import it in Settings → Local components.", path);
+        if (!File.Exists(path)) throw new FileNotFoundException(Loc.T("This_NR_version_isn_t_in"), path);
         if (id is not null && !FileUtil.Sha256(path).Equals(id, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("The stored NR file changed. Import it again before switching.");
+            throw new InvalidDataException(Loc.T("The_stored_NR_file_changed_Import"));
         return path;
     }
 
@@ -133,7 +133,7 @@ public sealed partial class ComponentStore
         var original = FileUtil.OriginalFilename(source);
         var file = DlssFiles.FirstOrDefault(f => f.Equals(original, StringComparison.OrdinalIgnoreCase));
         var version = FileUtil.ReadVersion(source);
-        if (file is null || version is null) throw new InvalidDataException("Choose a DLSS SR, RR or FG DLL with a matching original filename and version resource.");
+        if (file is null || version is null) throw new InvalidDataException(Loc.T("Choose_a_DLSS_SR_RR_or"));
         var sha = HashCache.Get(source);
         var release = new ReleaseInfo { Tag = $"v{version}-local-{sha[..12]}", FromCache = true };
         FileUtil.AtomicCopy(source, Path.Combine(TagDir(Component.Dlss, release.Tag), file));

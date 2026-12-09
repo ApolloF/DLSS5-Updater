@@ -8,7 +8,7 @@ public sealed record CompatReport(string Tag, IReadOnlyList<string> MissingKeys,
     public IReadOnlyList<string> ChangedKeys { get; init; } = [];
 
     /// <summary>The build the checked release belongs to, as the app names it.</summary>
-    public string Name { get; init; } = OptiSources.Default.Name;
+    public string Name { get; init; } = OptiSources.F5.Name;
 
     public string Summary
     {
@@ -16,14 +16,13 @@ public sealed record CompatReport(string Tag, IReadOnlyList<string> MissingKeys,
         {
             var parts = new List<string>();
             if (NewerThanTested)
-                parts.Add($"{Name} {Tag} is a newer major line than this app was tested with ({TestedTag}).");
+                parts.Add(Loc.F("is_a_newer_major_line_than", Name, Tag, TestedTag));
             if (MissingKeys.Count > 0)
-                parts.Add($"{MissingKeys.Count} setting(s) this app writes no longer exist in its OptiScaler.ini and would be ignored or appended " +
-                          "as unknown keys:\n  " + string.Join("\n  ", MissingKeys.Take(12)) + (MissingKeys.Count > 12 ? "\n  …" : ""));
+                parts.Add(Loc.F("setting_s_this_app_writes_no", MissingKeys.Count) + string.Join("\n  ", MissingKeys.Take(12)) + (MissingKeys.Count > 12 ? "\n  …" : ""));
             if (ChangedKeys.Count > 0)
-                parts.Add($"{ChangedKeys.Count} setting(s) this app writes are described differently than in {TestedTag}; their values or defaults may have changed:\n  " +
+                parts.Add(Loc.F("setting_s_this_app_writes_are", ChangedKeys.Count, TestedTag) +
                           string.Join("\n  ", ChangedKeys.Take(12)) + (ChangedKeys.Count > 12 ? "\n  …" : ""));
-            return parts.Count == 0 ? $"{Name} {Tag}: config compatible." : string.Join("\n\n", parts);
+            return parts.Count == 0 ? Loc.F("config_compatible", Name, Tag) : string.Join("\n\n", parts);
         }
     }
 }
@@ -60,8 +59,20 @@ public static class OptiCompat
 
         var v = FileUtil.ParseTag(tag);
         var tested = FileUtil.ParseTag(source.TestedTag)!;
-        var newer = v is not null && (v.Major > tested.Major || (v.Major == tested.Major && v.Minor > tested.Minor));
+        var newer = v is not null && IsNewerThanTested(v, tested);
         return new CompatReport(tag, missing, newer, source.TestedTag) { ChangedKeys = changed, Name = source.Name };
+    }
+
+    /// <summary>
+    /// A new major or minor version counts as newer. In a 0.x series the patch number is a real release too (F5 ships 0.1.34,
+    /// 0.1.37.2, 0.1.38 ...), so there the patch and a fourth part count as well.
+    /// </summary>
+    internal static bool IsNewerThanTested(Version v, Version tested)
+    {
+        if (v.Major != tested.Major) return v.Major > tested.Major;
+        if (v.Minor != tested.Minor) return v.Minor > tested.Minor;
+        if (v.Major != 0) return false;
+        return (Math.Max(v.Build, 0), Math.Max(v.Revision, 0)).CompareTo((Math.Max(tested.Build, 0), Math.Max(tested.Revision, 0))) > 0;
     }
 
     private static async Task<string> FetchIniAsync(GitHubClient gh, string tag, CancellationToken ct)

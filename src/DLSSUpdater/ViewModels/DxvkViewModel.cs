@@ -75,7 +75,7 @@ public sealed partial class DxvkViewModel(GameViewModel game, Services services)
     }
 
     public string TierDescription =>
-        TierChoice?.Tag == DxvkConf.TierOff ? "No HDR keys are written: the build runs as plain DXVK."
+        TierChoice?.Tag == DxvkConf.TierOff ? Loc.T("No_HDR_keys_are_written_the")
         : DxvkConf.Tier(DxvkConf.UsesD3d9Keys(game.Info.Effective.PrimaryApi), TierChoice?.Tag ?? DxvkConf.TierAuto)?.Description ?? "";
 
     public bool PresentMethod
@@ -105,7 +105,7 @@ public sealed partial class DxvkViewModel(GameViewModel game, Services services)
     }
 
     [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
-    public string ConfHint => "Lines for dxvk.conf, one key = value per line (# starts a comment). They win over what this app writes and go back with DXVK.";
+    public string ConfHint => Loc.T("Lines_for_dxvk_conf_one_key");
 
     // ---------- text ----------
 
@@ -118,24 +118,24 @@ public sealed partial class DxvkViewModel(GameViewModel game, Services services)
     {
         get
         {
-            if (Record is not { } r) return "DXVK is not installed in this game.";
+            if (Record is not { } r) return Loc.T("DXVK_is_not_installed_in_this");
             var dlls = string.Join(", ", r.Files.Select(f => Path.GetFileName(f.Path)).Where(n => n.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)));
-            return $"Installed: {r.Version} ({dlls}, {(r.Extras.GetValueOrDefault(DxvkPlanner.ArchKey) == "x32" ? "32-bit" : "64-bit")})"
-                   + (_needsUpdate && _resolved is not null ? $" · update to {_resolved.Label}" : "") + ".";
+            return Loc.F("Installed_3", r.Version, dlls, (r.Extras.GetValueOrDefault(DxvkPlanner.ArchKey) == "x32" ? "32-bit" : "64-bit"))
+                   + (_needsUpdate && _resolved is not null ? Loc.F("update_to_2", _resolved.Label) : "") + ".";
         }
     }
 
     public string ResolvedText => _resolved is null
-        ? "No build in the library yet: the newest one is downloaded from GitHub when you install."
-        : $"Installs {_resolved.Label}.";
+        ? Loc.T("No_build_in_the_library_yet")
+        : Loc.F("Installs", _resolved.Label);
 
     public string DllText => Applies
-        ? $"Places {string.Join(" + ", DxvkDlls.For(game.Info.Effective.PrimaryApi))} ({DxvkDlls.Arch(game.Info.Effective.Is32Bit)}) beside the game, with a dxvk.conf. Anything already there is backed up and put back on remove."
+        ? Loc.F("Places_beside_the_game_with_a", string.Join(" + ", DxvkDlls.For(game.Info.Effective.PrimaryApi)), DxvkDlls.Arch(game.Info.Effective.Is32Bit))
         : NotApplicable;
 
     public bool CanApply => Visible && Applies && _check.CanInstall && game.SelectedTarget is not null;
     public bool CanRemove => Visible && IsInstalled && game.SelectedTarget is not null;
-    public string ApplyText => IsInstalled ? (_needsUpdate ? "Update" : "Apply") : "Install";
+    public string ApplyText => IsInstalled ? (_needsUpdate ? Loc.T("Update") : Loc.T("Apply")) : Loc.T("Install");
 
     /// <summary>The install needs the user's OK first; the text is <see cref="Warnings"/>.</summary>
     public bool NeedsConfirm => _check.NeedsConfirm && !IsInstalled;
@@ -161,12 +161,12 @@ public sealed partial class DxvkViewModel(GameViewModel game, Services services)
     {
         _filling = true;
         BuildChoices.Clear();
-        BuildChoices.Add(new DlssChoice(null, $"Default · {DxvkLibrary.AutoLabel(DefaultPick)[6..^1]}"));
+        BuildChoices.Add(new DlssChoice(null, Loc.F("Default_3", DxvkLibrary.AutoLabel(DefaultPick)[6..^1])));
         foreach (var c in Enum.GetValues<DxvkChannel>())
-            BuildChoices.Add(new DlssChoice(DxvkChannels.Id(c), $"Newest {DxvkChannels.Label(c)}" + (DxvkLibrary.Choose(DxvkChannels.Id(c)) is { } b ? $" ({b.Label})" : "")));
+            BuildChoices.Add(new DlssChoice(DxvkChannels.Id(c), Loc.F("Newest_2", DxvkChannels.Label(c)) + (DxvkLibrary.Choose(DxvkChannels.Id(c)) is { } b ? $" ({b.Label})" : "")));
         foreach (var b in DxvkLibrary.Builds()) BuildChoices.Add(new DlssChoice(b.Id, b.Label));
         var pin = Pick;
-        if (pin is not null && BuildChoices.All(c => c.Tag != pin)) BuildChoices.Add(new DlssChoice(pin, "Pinned build not in the library"));
+        if (pin is not null && BuildChoices.All(c => c.Tag != pin)) BuildChoices.Add(new DlssChoice(pin, Loc.T("Pinned_build_not_in_the_library")));
         BuildChoice = BuildChoices.FirstOrDefault(c => c.Tag == pin) ?? BuildChoices[0];
         _filling = false;
     }
@@ -176,8 +176,8 @@ public sealed partial class DxvkViewModel(GameViewModel game, Services services)
         _filling = true;
         TierChoices.Clear();
         var d3d9 = DxvkConf.UsesD3d9Keys(game.Info.Effective.PrimaryApi);
-        foreach (var t in DxvkConf.Tiers(d3d9)) TierChoices.Add(new DlssChoice(t.Id, t.Id == DxvkConf.TierAuto ? $"{t.Label} (default)" : t.Label));
-        TierChoices.Add(new DlssChoice(DxvkConf.TierOff, "Off (no HDR keys)"));
+        foreach (var t in DxvkConf.Tiers(d3d9)) TierChoices.Add(new DlssChoice(t.Id, t.Id == DxvkConf.TierAuto ? Loc.F("default_5", t.Label) : t.Label));
+        TierChoices.Add(new DlssChoice(DxvkConf.TierOff, Loc.T("Off_no_HDR_keys")));
         var own = DxvkSettings.Tier(Over?.PickOf(ComponentRegistry.Dxvk));
         TierChoice = TierChoices.FirstOrDefault(c => c.Tag == (own ?? DxvkConf.TierAuto)) ?? TierChoices[0];
         _filling = false;
@@ -195,9 +195,9 @@ public sealed partial class DxvkViewModel(GameViewModel game, Services services)
     internal async Task ApplyAsync(IProgress<TransferProgress>? progress, CancellationToken ct, bool update = false, bool confirmed = false)
     {
         if (services.Dxvk is not { } service || game.SelectedTarget is not { } target)
-            throw new InvalidOperationException("Nothing to apply for this game.");
+            throw new InvalidOperationException(Loc.T("Nothing_to_apply_for_this_game"));
         var over = services.Settings.For(game.Id);
-        var exe = game.DriverExe ?? throw new InvalidOperationException("No game executable was found, so there is no driver profile to write.");
+        var exe = game.DriverExe ?? throw new InvalidOperationException(Loc.T("No_game_executable_was_found_so"));
         var request = new DxvkRequest(game.Info, target.Dir, new NvidiaGame(exe, game.Name, over), over.BuildPick(ComponentRegistry.Dxvk),
             DxvkSettings.Tier(over.PickOf(ComponentRegistry.Dxvk)), DxvkSettings.PresentMethod(over.PickOf(ComponentRegistry.Dxvk)),
             DxvkSettings.UserLines(over.PickOf(ComponentRegistry.Dxvk)),

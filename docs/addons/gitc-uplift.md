@@ -5,6 +5,28 @@ Open source (MIT): https://github.com/ghostinthecamera/GITC-Uplift. Facts below 
 (v1.6.2, 2026-10-22); file:line references are into that tree. Re-check them for every new release.
 v1.4.2 → v1.6.2 changed no existing key, default or range; it added `AllowCrossQueuePasses` (1.5.0) and the hidden
 `Language` (1.5.0), and the package layout and `SHA256SUMS.txt` stayed the same.
+v2.0.0 (2026-11-12, mostly a refactor; file:line references below are still from v1.6.2) kept every key the app writes and
+the package layout (plus `Addons/GITC-Uplift/Put nvngx_dlssnr.dll here.txt`, which the app does not extract). Changes that
+matter here: `SHA256SUMS.txt` now uses the binary-mode marker (`<hash> *<name>`) and lists every packaged file; the new
+`StartEnabled` key (default 0) makes every session start with NR off, writing `Enabled=0` back at start
+(`src/addon/host_common.hpp`, `ApplyStartEnabled`); and Uplift now runs beside a DLSS 5 game's own `nvngx_dlssnr.dll`
+instead of refusing to start.
+
+v2.1.0 (2026-11-26; upstream retired 2.0.0 as "should not be used") fixes that probe crash (see below) and checked against 2.0.0: `reshade_config_store.cpp`,
+`dlss_settings.cpp` and the package layout are identical (same three add-on files, `Uplift.fx`, `UpliftMask.fx`, `SHA256SUMS.txt` in binary mode; real download,
+hash check, install and uninstall pass in `IntegrationTests`). One new key, **not exposed in the app yet**: `HideHudless` (ADVANCED, default on: hide the HUD-less
+image from frame generation when NR can't use it; only matters with NR before or after frame generation). `UICorrection` On now also works at Before Framegen
+(was "may not work"). Tested version: 2.1.0.
+
+## Known issue: Before FG probe (1.8.0 to 2.0.0)
+
+From 1.8.0, Uplift's Before FG start-up probe (`streamline_present.cpp`, `Poll`) creates a DXGI factory through Streamline's
+own `CreateDXGIFactory1` export and hooks it, whatever the settings. When another layer also wraps Streamline's factory
+(MFG Unlocker, or Unreal's FSR plugin with `r.FidelityFX.FI.OverrideSwapChainDX12=1`), DLSS-G's hooks run twice and the game
+faults at swap-chain creation: Phantom Blade Zero (2026-11-26) crashed in `dxgi.dll` with Uplift, `sl.interposer.dll` and
+NVIDIA's OTA `sl_dlss_g_override` on the stack, with and without MFG Unlock. Upstream issues 18 and 26; fixed in 29f0d43
+("Probe Streamline's factories without calling its export"), after 2.0.0 and shipped in 2.1.0. Avatar: Frontiers of Pandora runs 2.0.0 fine.
+The app warns at install for 1.8.0 to 2.0.0 and names 1.7.0, the last build without the probe, as the per-game pick.
 
 ## Release package
 
@@ -48,6 +70,7 @@ Main keys (default; range; values). H = hidden in the overlay.
 | Key | Default | Range / values |
 |---|---|---|
 | Enabled | 0 | bool; overlay "Enable" |
+| StartEnabled | 0 | bool (2.0.0+); 0 = forced off at every game start |
 | EnableKey | 0 | VK code 0-255, 0 = none |
 | Intensity | 1.0 | 0-10 (slider 0-1) |
 | Style | 0 | 0 Style A, 1 B, 2 C |
@@ -122,7 +145,8 @@ Hidden / no effect: `Language` (1.5.0+, 0 English, 1 Simplified Chinese; set fro
 
 DLSS5 Updater installs the x64 add-on, helper and both effects, writes `[Uplift] Enabled=1`, and places the NR runtime
 from the NR library (downloaded from the catalog mirror or imported) in `GITC-Uplift\nvngx_dlssnr.dll`. ReShade + add-ons mode is required; other NR
-routes are displaced and restored on uninstall. Releases newer than tested v1.6.2 warn in the log.
+routes are displaced and restored on uninstall. Releases newer than tested v2.0.0 warn in the log. `StartEnabled` is
+exposed with Uplift's default (off), so from 2.0.0 the user turns NR on in-game unless they switch it on.
 
 The app exposes the main stage, resolution, strength, face protection, exposure, compatibility (including cross-queue passes) and diagnostics options.
 The look/shape keys, advanced face-mask keys, per-pass keys, HDR detail keys and hidden keys remain in the in-game

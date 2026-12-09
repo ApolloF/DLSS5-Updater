@@ -167,6 +167,45 @@ public sealed class AddonLibraryTests : IDisposable
     }
 
     [Fact]
+    public void Label_ReadsTheV12_9AndV13_4Layouts()
+    {
+        // v12.9.9 carries its version seven times (glued to "NR on", in its build and patch log fields, in the panel and menu-key texts,
+        // bare); v13.4.0 twice (glued to "NR on" and bare). Neither has a higher vX.Y.Z; the version resources (12.9.9.3000, 13.4.0.3000)
+        // agree. The v13 description's "v13.4 (13.4.0)" has two parts and is no label.
+        Assert.Equal("v12.9.9", Label("v12.9.9NR onNR off\0build=v12.9.9 (12.9.9)\0 patch=\"v12.9.9\" observe_only=0\0" +
+                                      "v12.9.9 (12.9.9) (Comparison saved\0v12.9.9 (12.9.9): ReShade's menu key\0v12.9.9 (12.9.9)\0v12.9.9\0"));
+        Assert.Equal("v13.4.0", Label("v13.4 (13.4.0): ReShade's menu key\0v13.4.0NR onNR offNRRuntimePathNRNvidiaPath\0v13.4.0\0"));
+        var v1299 = LecramV11("v12.9.9NR on\0v12.9.9", frameworkNoise: false);
+        var v1340 = LecramV11("v13.4.0NR on\0v13.4.0", frameworkNoise: false);
+        Assert.Equal((LecramGeneration.V11, "v12.9.9"), (v1299.Generation, v1299.DetectedLabel));
+        Assert.Equal((LecramGeneration.V11, "v13.4.0"), (v1340.Generation, v1340.DetectedLabel));
+        Assert.Equal([v1340.Id, v1299.Id], _store.LecramBuilds.Select(b => b.Id));
+    }
+
+    [Fact]
+    public void Label_ReadsTheV14Dev3Layout()
+    {
+        // v14.0.0 Dev3 carries v14.0.0 ten times: glued to "NR on", bare, and followed by " Dev3" or " Dev3 (14.0.0)" in its build, patch
+        // and label log fields and its description. The dev build's number is no part of the label; nothing higher than v14.0.0.
+        Assert.Equal("v14.0.0", Label("event=restart retained=1\0v14.0.0NR onNR off\0build=v14.0.0 Dev3 (14.0.0)\n" +
+                                      "patch=\"v14.0.0 Dev3\" observe_only=0 label=\"v14.0.0 Dev3 (14.0.0)\"\0v14.0.0\0v14.0.0 Dev3\0" +
+                                      "v14.0.0 Dev3 (14.0.0): ReShade's menu key\0v4.0.30319\0"));
+        var v1400 = LecramV11("v14.0.0NR on\0v14.0.0 Dev3\0v14.0.0", frameworkNoise: false);
+        Assert.Equal((LecramGeneration.V11, "v14.0.0"), (v1400.Generation, v1400.DetectedLabel));
+    }
+
+    [Fact]
+    public void Label_ReadsTheV15Dev11Layout()
+    {
+        // v15.2.0 Dev11 (and the Dev builds before it) carries v15.2.0 six times, bare, glued to "NR on" or followed by " Dev" / " Dev (15.2.0)",
+        // plus a code fragment "v15." and a "v15.3" with no patch part; neither is a three-part label, and nothing is higher than v15.2.0.
+        Assert.Equal("v15.2.0", Label("D$ v15.\0.2.0\0v15.2.0NR onNR off\0v15.2.0 Dev (15.2.0)\0patch=\"v15.2.0 Dev\" observe_only=0 label=\"\0" +
+                                      "v15.3\0v15.2.0\0v15.2.0 Dev\0v15.2.0 Dev (15.2.0): ReShade's menu key\0v4.0.30319\0"));
+        var v1520 = LecramV11("v15.2.0NR on\0v15.2.0 Dev\0v15.2.0", frameworkNoise: false);
+        Assert.Equal((LecramGeneration.V11, "v15.2.0"), (v1520.Generation, v1520.DetectedLabel));
+    }
+
+    [Fact]
     public void Label_IsNeverTheDlssSdkVersion()
     {
         // Older v10 builds hold no label of their own, only the DLSS SDK's v310.8.0.
@@ -760,11 +799,9 @@ public sealed class AddonLibraryTests : IDisposable
         Turn(vm, "lecram", true);
         Assert.True(On(vm, "renodx") && On(vm, "lecram"));
         Assert.Contains("NR runs twice", vm.NrAddonWarning);
-        Turn(vm, "dfc", true);
-        Assert.True(On(vm, "renodx") && On(vm, "lecram") && On(vm, "dfc"));
         Turn(vm, "uplift", true);
         Assert.True(On(vm, "uplift") && On(vm, "renodx"));
-        Turn(vm, "dfc", false);
+        Turn(vm, "renodx", false);
         Turn(vm, "uplift", false);
         Turn(vm, "lecram", false);
         Assert.Null(vm.NrAddonWarning);

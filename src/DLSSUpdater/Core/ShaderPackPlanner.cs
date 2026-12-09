@@ -32,7 +32,7 @@ public static class ShaderPackPlanner
         {
             if (src.Pack.Layout is not { } layout)
             {
-                plan.Skips.Add(new ExtrasSkip(src.Pack.Id, $"{src.Pack.Name}: the catalog has no layout for it"));
+                plan.Skips.Add(new ExtrasSkip(src.Pack.Id, Loc.F("the_catalog_has_no_layout_for", src.Pack.Name)));
                 continue;
             }
             foreach (var (zipDir, destDir) in new[] { (layout.ShadersDir, folder.ShadersDir), (layout.TexturesDir ?? "", folder.TexturesDir) })
@@ -48,12 +48,12 @@ public static class ShaderPackPlanner
                     if (planned.TryGetValue(dest, out var first))
                     {
                         if (first.PackId != src.Pack.Id && !Same(first.Source, file))
-                            plan.Skips.Add(new ExtrasSkip(src.Pack.Id, $"{src.Pack.Name}: {rel} differs from the one in {first.PackId}, which is kept"));
+                            plan.Skips.Add(new ExtrasSkip(src.Pack.Id, Loc.F("differs_from_the_one_in_which", src.Pack.Name, rel, first.PackId)));
                         continue;
                     }
                     if (otherOwner(dest) is { } owner)
                     {
-                        plan.Skips.Add(new ExtrasSkip(src.Pack.Id, $"{src.Pack.Name}: {rel} belongs to {owner}, which is kept"));
+                        plan.Skips.Add(new ExtrasSkip(src.Pack.Id, Loc.F("belongs_to_which_is_kept", src.Pack.Name, rel, owner)));
                         continue;
                     }
                     planned[dest] = (file, src.Pack.Id);

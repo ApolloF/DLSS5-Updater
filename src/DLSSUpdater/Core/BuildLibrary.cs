@@ -6,12 +6,12 @@ namespace DLSSUpdater.Core;
 /// Every library of kept builds: the downloaded OptiScaler and GITC Uplift releases, the imported add-ons and the NR runtime.
 /// Each keeps several builds side by side; settings choose a default and each game may choose its own.
 /// </summary>
-public enum LibraryKind { OptiScaler, Uplift, Lecram, RenoDx, Dfc, DlssNr, RenoDxHdr, ReShade, FrameLimiter, Feeder, Dxvk, Luma }
+public enum LibraryKind { OptiScaler, Uplift, Lecram, RenoDx, DlssNr, RenoDxHdr, ReShade, FrameLimiter, Dxvk, Luma, Hsf }
 
 /// <summary>
 /// One kept build as the lists and the cleanup see it. <see cref="Id"/> is what settings, game picks and install records name
 /// it by: the SHA-256 for imports and the NR runtime, the app-internal tag for downloads. <see cref="Dir"/> holds the whole build.
-/// Builds of one <see cref="Group"/> (an OptiScaler source) compete for "newest". <see cref="Downloaded"/>: the app downloaded
+/// Builds of one <see cref="Group"/> (a DXVK channel) compete for "newest". <see cref="Downloaded"/>: the app downloaded
 /// it itself (OptiScaler, GITC Uplift, Lecram's channel); only those may go in an automatic cleanup, imports never do.
 /// </summary>
 public sealed record LibraryBuild(LibraryKind Kind, string Id, string Label, string Version, DateTime? Date, string Dir, string Group = "", bool Downloaded = false)
@@ -69,9 +69,9 @@ public sealed record KeptBuild(LibraryBuild Build, IReadOnlyList<string> Reasons
 
 /// <summary>
 /// Why a library holds more builds than its keep count, for the cleanup area of Settings: the protected builds beyond
-/// the newest ones, and for OptiScaler the count per source (each source keeps its own newest, so 3 builds can be all kept).
+/// the newest ones.
 /// </summary>
-public sealed record LibraryKeepNote(IReadOnlyList<KeptBuild> Kept, string? PerSource)
+public sealed record LibraryKeepNote(IReadOnlyList<KeptBuild> Kept)
 {
     private const int ShownReasons = 2;
 
@@ -83,11 +83,10 @@ public sealed record LibraryKeepNote(IReadOnlyList<KeptBuild> Kept, string? PerS
             var parts = new List<string>();
             if (Kept.Count > 0)
             {
-                var reasons = Kept.SelectMany(k => k.Reasons.Select(r => r == "default" ? $"default ({k.Build.Version})" : r)).Distinct().ToList();
-                var more = reasons.Count > ShownReasons ? $" and {reasons.Count - ShownReasons} more" : "";
+                var reasons = Kept.SelectMany(k => k.Reasons.Select(r => r == "default" ? Loc.F("default_7", k.Build.Version) : r)).Distinct().ToList();
+                var more = reasons.Count > ShownReasons ? Loc.F("and_more", reasons.Count - ShownReasons) : "";
                 parts.Add($"{Kept.Count} kept: {string.Join(", ", reasons.Take(ShownReasons))}{more}");
             }
-            if (PerSource is not null) parts.Add($"per source: {PerSource}");
             return parts.Count == 0 ? null : string.Join("  ·  ", parts);
         }
     }
@@ -126,7 +125,7 @@ public static class BuildCleanup
 
     /// <summary>The status when a cleanup would delete nothing; says so when protected builds are why libraries hold more than the keep count.</summary>
     public static string NothingToCleanText(IEnumerable<LibraryKeepNote> notes) =>
-        notes.Any(n => n.Kept.Count > 0) ? "Nothing to clean up: the rest are defaults or used by games." : "Nothing to clean up.";
+        notes.Any(n => n.Kept.Count > 0) ? Loc.T("Nothing_to_clean_up_the_rest") : Loc.T("Nothing_to_clean_up_2");
 
     /// <summary>Bytes of every file under <paramref name="path"/>; links are not followed, unreadable parts count as zero.</summary>
     public static long SizeOf(string path)
@@ -155,8 +154,7 @@ public sealed partial class ComponentStore
     public static LibraryKind KindOf(AddonKind kind) => kind switch
     {
         AddonKind.RenoDx => LibraryKind.RenoDx,
-        AddonKind.Lecram => LibraryKind.Lecram,
-        _ => LibraryKind.Dfc,
+        _ => LibraryKind.Lecram,
     };
 
     /// <summary>The add-on library behind <paramref name="kind"/>; null for the download libraries and the NR runtime.</summary>
@@ -164,7 +162,6 @@ public sealed partial class ComponentStore
     {
         LibraryKind.RenoDx => AddonKind.RenoDx,
         LibraryKind.Lecram => AddonKind.Lecram,
-        LibraryKind.Dfc => AddonKind.Dfc,
         _ => null,
     };
 
@@ -177,8 +174,8 @@ public sealed partial class ComponentStore
         LibraryKind.Luma => LumaLibraryBuilds(),
         LibraryKind.FrameLimiter => LimiterLibraryBuilds(),
         LibraryKind.ReShade => ReShadeBuilds.Select(b => new LibraryBuild(kind, b.Id, b.Label, b.Version, b.Added, ReShadeBuildDir(b), Downloaded: b.Downloaded)).ToList(),
-        LibraryKind.Feeder => FeederLibrary.Builds(),
         LibraryKind.Dxvk => DxvkLibrary.Builds(),
+        LibraryKind.Hsf => HsfLibrary.Builds(),
         _ when AddonOf(kind) is { } addon => AddonBuilds(addon)
             .Select(b => new LibraryBuild(kind, b.Id, b.Label, b.DetectedLabel, b.Imported, Path.Combine(AddonRoot(addon), b.Id), Downloaded: b.Downloaded))
             .ToList(),
@@ -186,8 +183,8 @@ public sealed partial class ComponentStore
     };
 
     /// <summary>
-    /// The complete downloads of OptiScaler (both sources, the selected list grouped by source) or GITC Uplift, newest first.
-    /// Each folder's .complete record is the build's metadata; the list is read once per change.
+    /// The complete downloads of OptiScaler F5 or GITC Uplift, newest first. Each folder's .complete record is the build's
+    /// metadata; the list is read once per change. OptiScaler-NR builds older versions downloaded stay on disk, unlisted.
     /// </summary>
     public IReadOnlyList<LibraryBuild> ReleaseBuilds(Component c)
     {
@@ -206,31 +203,26 @@ public sealed partial class ComponentStore
     {
         var kind = c == Component.OptiScaler ? LibraryKind.OptiScaler : LibraryKind.Uplift;
         var found = new List<(LibraryBuild Build, string Raw)>();
+        // OptiScaler-NR's builds are not ours any more: never listed, picked or cleaned up. F5 and mainline each keep their own newest.
         foreach (var (dir, meta) in CompleteBuilds(c, root))
         {
             if (!Path.GetFileName(dir).Equals(SafeName(meta.Tag), StringComparison.OrdinalIgnoreCase)) continue;
             var pre = meta.Prerelease ? " pre" : "";
             if (c == Component.OptiScaler)
             {
+                if (!OptiSources.IsInstallable(meta.Tag)) continue;
                 var source = OptiSources.OfTag(meta.Tag);
                 var raw = OptiSources.RawTag(meta.Tag);
                 found.Add((new LibraryBuild(kind, meta.Tag, $"{source.Name} {raw}{pre}", raw, meta.Published ?? meta.Fetched, dir, source.Repo, Downloaded: true), raw));
             }
             else found.Add((new LibraryBuild(kind, meta.Tag, meta.Tag + pre, meta.Tag, meta.Published ?? meta.Fetched, dir, Downloaded: true), meta.Tag));
         }
-        // OptiScaler's sources number their releases differently, so each source is its own newest-first run.
+        // The sources number their releases differently (0.1.40 against 0.9.5), so each is its own newest-first run, F5 first.
         return found.GroupBy(f => f.Build.Group)
-            .OrderBy(g => OptiSourceIndex(g.Key))
+            .OrderBy(g => g.Key.Equals(OptiSources.Mainline.Repo, StringComparison.OrdinalIgnoreCase) ? 1 : 0)
             .SelectMany(g => BuildOrder.NewestFirst(g, f => f.Raw, f => f.Build.Date, f => f.Build.Id))
             .Select(f => f.Build)
             .ToList();
-    }
-
-    private static int OptiSourceIndex(string repo)
-    {
-        for (var i = 0; i < OptiSources.All.Count; i++)
-            if (OptiSources.All[i].Repo.Equals(repo, StringComparison.OrdinalIgnoreCase)) return i;
-        return -1;
     }
 
     /// <summary>A download completed or a build was deleted: the next list read sees it.</summary>
@@ -320,45 +312,40 @@ public sealed partial class ComponentStore
         {
             if (!string.IsNullOrEmpty(id) && !found.Any(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase) && f.Reason == reason)) found.Add((id, reason));
         }
-        const string Default = "default", SwitchBack = "NR runtime to switch back to";
-        string PickedFor(string gameId) => "picked for " + GameName(gameNames, gameId, gameId);
-        string InstalledIn(InstallManifest m) => "installed in " + (m.Dir is null ? "a game" : GameName(gameNames, m.Dir, GameFolder(m)));
+        const string Default = "default";
+        var switchBack = Loc.T("NR_runtime_to_switch_back_to");
+        string PickedFor(string gameId) => Loc.T("picked_for") + GameName(gameNames, gameId, gameId);
+        string InstalledIn(InstallManifest m) => Loc.T("installed_in_2") + (m.Dir is null ? Loc.T("a_game") : GameName(gameNames, m.Dir, GameFolder(m)));
         var installed = manifests.ToList();
         switch (kind)
         {
             case LibraryKind.OptiScaler:
                 Add(s.OptiTag, Default);
-                Add(Opti?.Tag, "latest release");
+                Add(Opti?.Tag, Loc.T("latest_release"));
                 foreach (var (id, g) in s.Games) Add(g.OptiTag, PickedFor(id));
                 foreach (var m in installed) Add(m.OptiTag, InstalledIn(m));
                 break;
             case LibraryKind.Uplift:
                 Add(s.UpliftTag, Default);
-                Add(Uplift?.Tag, "latest release");
+                Add(Uplift?.Tag, Loc.T("latest_release"));
                 foreach (var (id, g) in s.Games) Add(g.UpliftTag, PickedFor(id));
                 foreach (var m in installed) Add(m.UpliftTag, InstalledIn(m));
                 break;
             case LibraryKind.RenoDx:
             case LibraryKind.Lecram:
-            case LibraryKind.Dfc:
                 var addon = AddonOf(kind)!.Value;
                 Add(s.AddonId(addon), Default);
                 // Without a chosen default the newest build is the default.
                 Add(AddonBuildFor(addon, null)?.Id, Default);
                 foreach (var (id, g) in s.Games)
-                    Add(addon switch { AddonKind.RenoDx => g.RenoDxId, AddonKind.Lecram => g.LecramId, _ => g.DfcId }, PickedFor(id));
+                    Add(addon == AddonKind.RenoDx ? g.RenoDxId : g.LecramId, PickedFor(id));
                 foreach (var m in installed)
                 {
-                    var (id, tag) = addon switch
-                    {
-                        AddonKind.RenoDx => (m.RenoDxId, m.RenoDxTag),
-                        AddonKind.Lecram => (m.LecramId, m.LecramTag),
-                        _ => (m.DfcId, m.DfcTag),
-                    };
+                    var (id, tag) = addon == AddonKind.RenoDx ? (m.RenoDxId, m.RenoDxTag) : (m.LecramId, m.LecramTag);
                     // Records from before the library only carry the tag.
                     foreach (var b in AddonBuilds(addon).Where(b => b.Matches(id, tag))) Add(b.Id, InstalledIn(m));
                 }
-                if (addon == AddonKind.Lecram) Add(s.LecramLastBuildId, "last downloaded Lecram build");
+                if (addon == AddonKind.Lecram) Add(s.LecramLastBuildId, Loc.T("last_downloaded_Lecram_build"));
                 break;
             case LibraryKind.ReShade:
                 if (!ReShadePick.IsChannel(s.ReShadeId)) Add(s.ReShadeId, Default);
@@ -372,12 +359,12 @@ public sealed partial class ComponentStore
             case LibraryKind.DlssNr:
                 Add(s.DlssNrId, Default);
                 Add(Path.GetFileName(Path.GetDirectoryName(DlssNrPath)), Default);
-                Add(s.PreviousDlssNrId, SwitchBack);
+                Add(s.PreviousDlssNrId, switchBack);
                 foreach (var (id, g) in s.Games) Add(g.DlssNrId, PickedFor(id));
                 foreach (var m in installed)
                 {
                     Add(m.DlssNrId, InstalledIn(m));
-                    Add(m.PreviousDlssNrId, SwitchBack);
+                    Add(m.PreviousDlssNrId, switchBack);
                 }
                 break;
         }
@@ -405,7 +392,7 @@ public sealed partial class ComponentStore
 
     /// <summary>
     /// Why <paramref name="kind"/> holds more builds than its keep count: the protected builds beyond the newest ones with
-    /// their reasons and, for OptiScaler with several sources, the count per source.
+    /// their reasons.
     /// </summary>
     public LibraryKeepNote KeepNote(LibraryKind kind, AppSettings s, IEnumerable<InstallManifest> manifests, IReadOnlyDictionary<string, string>? gameNames)
     {
@@ -414,10 +401,7 @@ public sealed partial class ComponentStore
         var reasons = ProtectionReasons(kind, s, manifests, gameNames).ToLookup(p => p.Id, p => p.Reason, StringComparer.OrdinalIgnoreCase);
         var kept = BuildCleanup.BeyondKeep(builds, keep).Where(b => reasons.Contains(b.Id))
             .Select(b => new KeptBuild(b, reasons[b.Id].ToList())).ToList();
-        string? perSource = null;
-        if (kind == LibraryKind.OptiScaler && builds.Count > keep && builds.Select(b => b.Group).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1)
-            perSource = string.Join(", ", builds.GroupBy(b => b.Group, StringComparer.OrdinalIgnoreCase).Select(g => $"{OptiSources.For(g.Key).Name} {g.Count()}"));
-        return new LibraryKeepNote(kept, perSource);
+        return new LibraryKeepNote(kept);
     }
 
     public Dictionary<LibraryKind, LibraryKeepNote> KeepNotes(AppSettings s, IEnumerable<InstallManifest> manifests, IReadOnlyDictionary<string, string>? gameNames)
@@ -461,10 +445,9 @@ public sealed partial class ComponentStore
         LibraryKind.Uplift => "GITC Uplift",
         LibraryKind.Lecram => "Lecram DLSS5",
         LibraryKind.RenoDx => "ShortFuse RenoDX DLSS",
-        LibraryKind.Dfc => "Deep Fried Chicken",
         LibraryKind.DlssNr => "NR runtime",
         LibraryKind.ReShade => "ReShade",
-        LibraryKind.FrameLimiter => "Frame limiters",
+        LibraryKind.FrameLimiter => Loc.T("Frame_limiters"),
         _ => ComponentRegistry.OfLibrary(kind).FirstOrDefault()?.Name ?? kind.ToString(),
     };
 
@@ -479,11 +462,11 @@ public sealed partial class ComponentStore
         var installed = manifests.ToList();
         if (Directory.Exists(AppPaths.Cache))
             foreach (var dir in Directory.EnumerateDirectories(AppPaths.Cache, "lecram-download-*"))
-                items.Add(new CleanupItem("Unfinished Lecram download", dir, BuildCleanup.SizeOf(dir)));
+                items.Add(new CleanupItem(Loc.T("Unfinished_Lecram_download"), dir, BuildCleanup.SizeOf(dir)));
         var walk = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 2, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true };
         foreach (var root in new[] { AppPaths.Components, AppPaths.Cache }.Where(Directory.Exists))
             foreach (var dir in Directory.EnumerateDirectories(root, "*" + DeletingSuffix, walk))
-                items.Add(new CleanupItem($"Rest of a deleted build {Path.GetFileName(dir)}", dir, BuildCleanup.SizeOf(dir)));
+                items.Add(new CleanupItem(Loc.F("Rest_of_a_deleted_build", Path.GetFileName(dir)), dir, BuildCleanup.SizeOf(dir)));
 
         foreach (var c in Enum.GetValues<Component>())
         {
@@ -493,14 +476,14 @@ public sealed partial class ComponentStore
             foreach (var root in roots.Where(Directory.Exists))
                 foreach (var dir in Directory.EnumerateDirectories(root))
                     if (!File.Exists(Path.Combine(dir, CompleteMarker)) && !dir.EndsWith(DeletingSuffix, StringComparison.OrdinalIgnoreCase))
-                        items.Add(new CleanupItem($"Unfinished {c} download {Path.GetFileName(dir)}", dir, BuildCleanup.SizeOf(dir)));
+                        items.Add(new CleanupItem(Loc.F("Unfinished_download", c, Path.GetFileName(dir)), dir, BuildCleanup.SizeOf(dir)));
             if (library)
             {
                 // A complete build the migration couldn't move: once the library holds the same build, the copy is spare.
                 if (Directory.Exists(LegacyDir(c)))
                     foreach (var dir in Directory.EnumerateDirectories(LegacyDir(c)))
                         if (File.Exists(Path.Combine(dir, CompleteMarker)) && File.Exists(Path.Combine(ComponentDir(c), Path.GetFileName(dir), CompleteMarker)))
-                            items.Add(new CleanupItem($"Leftover {c} download {Path.GetFileName(dir)}", dir, BuildCleanup.SizeOf(dir)));
+                            items.Add(new CleanupItem(Loc.F("Leftover_download", c, Path.GetFileName(dir)), dir, BuildCleanup.SizeOf(dir)));
                 continue;
             }
 
@@ -532,7 +515,7 @@ public sealed partial class ComponentStore
                 var name = Path.GetFileName(dir);
                 if (!File.Exists(Path.Combine(dir, CompleteMarker)) || keep.Contains(name) || name.EndsWith(DeletingSuffix, StringComparison.OrdinalIgnoreCase)) continue;
                 if (c == Component.Dlss && name.Contains("-local-", StringComparison.OrdinalIgnoreCase)) continue;
-                items.Add(new CleanupItem($"Old {c} download {name}", dir, BuildCleanup.SizeOf(dir)));
+                items.Add(new CleanupItem(Loc.F("Old_download", c, name), dir, BuildCleanup.SizeOf(dir)));
             }
         }
         return items;

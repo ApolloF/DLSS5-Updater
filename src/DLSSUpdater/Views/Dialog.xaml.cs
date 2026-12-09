@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using DLSSUpdater.Core;
 
 namespace DLSSUpdater.Views;
 
@@ -25,19 +26,19 @@ public partial class Dialog : Window
     }
 
     public static bool Confirm(string title, string message, string ok, bool danger = false) =>
-        new Dialog(title, message, ok, "Cancel", danger).ShowDialog() == true;
+        new Dialog(title, message, ok, Loc.T("Cancel"), danger).ShowDialog() == true;
 
     public static void Show(string title, string message) =>
-        new Dialog(title, message, "OK", null, false).ShowDialog();
+        new Dialog(title, message, Loc.T("OK"), null, false).ShowDialog();
 
     /// <summary>Asks for a line of text; null when cancelled or left empty.</summary>
-    public static string? Prompt(string title, string message, string initial, string ok = "Save") =>
+    public static string? Prompt(string title, string message, string initial, string? ok = null) =>
         Prompt(title, message, initial, null, false, ok)?.Text;
 
     /// <summary>Asks for a line of text plus a checkbox; null when cancelled or left empty.</summary>
-    public static (string Text, bool Option)? Prompt(string title, string message, string initial, string? option, bool optionChecked, string ok = "Save")
+    public static (string Text, bool Option)? Prompt(string title, string message, string initial, string? option, bool optionChecked, string? ok = null)
     {
-        var d = new Dialog(title, message, ok, "Cancel", false);
+        var d = new Dialog(title, message, ok ?? Loc.T("Save"), Loc.T("Cancel"), false);
         d.InputBox.Visibility = Visibility.Visible;
         d.InputBox.Text = initial;
         if (option is not null)

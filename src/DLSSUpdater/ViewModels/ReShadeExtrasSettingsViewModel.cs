@@ -24,8 +24,8 @@ public sealed partial class ReShadeExtrasSettingsViewModel : ObservableObject
         _s = services;
         PackCategories =
         [
-            new OptionChoice("All categories", null), new OptionChoice("HDR", "hdr"), new OptionChoice("General", "general"), new OptionChoice("Color", "color"),
-            new OptionChoice("Depth & 3D", "depth-3d"), new OptionChoice("Cinematic", "cinematic"), new OptionChoice("Imported", "imported"),
+            new OptionChoice(Loc.T("All_categories"), null), new OptionChoice("HDR", "hdr"), new OptionChoice(Loc.T("General"), "general"), new OptionChoice(Loc.T("Color"), "color"),
+            new OptionChoice(Loc.T("Depth_3D"), "depth-3d"), new OptionChoice(Loc.T("Cinematic"), "cinematic"), new OptionChoice(Loc.T("Imported_4"), "imported"),
         ];
         _packCategory = PackCategories[0];
         if (Extras is { } extras) extras.Changed += () =>
@@ -82,22 +82,22 @@ public sealed partial class ReShadeExtrasSettingsViewModel : ObservableObject
             Packs.Clear();
             foreach (var p in catalog.Packs.Where(p => Matches(p.Name, p.Description, p.License ?? p.Repo)
                                                        && (PackCategory.Value is null || (PackCategory.Value == "imported" ? p.Imported : p.Category == PackCategory.Value))))
-                Packs.Add(new ExtrasItemViewModel(p.Id, p.Name, p.Description, ExtrasItemViewModel.PackDetail(p), p.IsInstallable ? null : "The catalog has no verified download for it.", p.IsInstallable,
+                Packs.Add(new ExtrasItemViewModel(p.Id, p.Name, p.Description, ExtrasItemViewModel.PackDetail(p), p.IsInstallable ? null : Loc.T("The_catalog_has_no_verified_download"), p.IsInstallable,
                     p.Imported, p.Category, wantedPacks.Contains(p.Id), OnPackToggled));
 
             var selected = SelectedPreset?.Name;
             Presets.Clear();
             foreach (var p in ReShadePresets.List())
-                Presets.Add(new PresetRow(p.Name, p.Check.Valid ? $"{p.Check.Techniques.Count} effects switched on, {p.Check.Effects.Count} effect files" : $"not valid: {p.Check.Problem}"));
+                Presets.Add(new PresetRow(p.Name, p.Check.Valid ? Loc.F("effects_switched_on_effect_files", p.Check.Techniques.Count, p.Check.Effects.Count) : Loc.F("not_valid", p.Check.Problem)));
             SelectedPreset = Presets.FirstOrDefault(p => p.Name == selected);
 
             Imports.Clear();
             foreach (var a in catalog.Addons.Where(a => a.Imported)) Imports.Add(new ExtrasItemViewModel(a.Id, a.Name, null, "add-on", null, true, true, "", false, null));
-            foreach (var p in catalog.Packs.Where(p => p.Imported)) Imports.Add(new ExtrasItemViewModel(p.Id, p.Name, null, "shader pack", null, true, true, "", false, null));
+            foreach (var p in catalog.Packs.Where(p => p.Imported)) Imports.Add(new ExtrasItemViewModel(p.Id, p.Name, null, Loc.T("shader_pack"), null, true, true, "", false, null));
 
             RefreshTexts();
-            CatalogText = catalog.IsEmpty ? "The catalog isn't available (offline, and no earlier copy). Your imports still work."
-                : extras.CatalogNote is { } why ? $"Catalog: last good copy ({why})." : "Catalog: up to date.";
+            CatalogText = catalog.IsEmpty ? Loc.T("The_catalog_isn_t_available_offline_2")
+                : extras.CatalogNote is { } why ? Loc.F("Catalog_last_good_copy", why) : Loc.T("Catalog_up_to_date");
         }
         finally { _loading = false; }
     }
@@ -110,12 +110,12 @@ public sealed partial class ReShadeExtrasSettingsViewModel : ObservableObject
         var wantedAddons = ExtrasPicks.AddonIds(Settings, null);
         var wantedPacks = ExtrasPicks.PackIds(Settings, null, catalog.PackList);
         AddonsAny = catalog.Addons.Count > 0;
-        AddonsSummary = catalog.Addons.Count == 0 ? "No add-ons yet." : $"{wantedAddons.Count} of {catalog.Addons.Count} selected for all games. A game can pick its own list on its Add-ons & shaders tab.";
+        AddonsSummary = catalog.Addons.Count == 0 ? Loc.T("No_add_ons_yet") : Loc.F("of_selected_for_all_games_A", wantedAddons.Count, catalog.Addons.Count);
         PacksAny = catalog.Packs.Count > 0;
         PacksOwn = Settings.PickOf(ComponentRegistry.ReShadeShaders)?.Options?.ContainsKey(ExtrasPicks.PacksKey) == true;
-        PacksMode = PacksOwn ? $"Your selection: {wantedPacks.Count} of {catalog.Packs.Count} packs."
-            : $"Auto: the HDR essentials ({string.Join(", ", catalog.Packs.Where(p => p.Default).Select(p => p.Name))}).";
-        PacksSummary = catalog.Packs.Count == 0 ? "No shader packs yet." : $"{catalog.Packs.Count} packs";
+        PacksMode = PacksOwn ? Loc.F("Your_selection_of_packs", wantedPacks.Count, catalog.Packs.Count)
+            : Loc.F("Auto_the_HDR_essentials", string.Join(", ", catalog.Packs.Where(p => p.Default).Select(p => p.Name)));
+        PacksSummary = catalog.Packs.Count == 0 ? Loc.T("No_shader_packs_yet") : Loc.F("packs", catalog.Packs.Count);
     }
 
     private void OnAddonToggled(ExtrasItemViewModel item)
@@ -166,21 +166,21 @@ public sealed partial class ReShadeExtrasSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ImportAddon()
     {
-        var dlg = new OpenFileDialog { Filter = "ReShade add-on|*.addon;*.addon32;*.addon64;*.zip|All files|*.*", Title = "Select an add-on file (.addon, .addon32, .addon64) or a .zip that holds some" };
+        var dlg = new OpenFileDialog { Filter = Loc.T("ReShade_add_on_addon_addon32_addon64"), Title = Loc.T("Select_an_add_on_file_addon") };
         if (dlg.ShowDialog() == true) await Import(() => ExtrasLibrary.ImportAddon(dlg.FileName), selectAddon: true);
     }
 
     [RelayCommand]
     private async Task ImportPackFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "Select a folder with shaders (a Shaders folder with .fx files, or the .fx files themselves)" };
+        var dlg = new OpenFolderDialog { Title = Loc.T("Select_a_folder_with_shaders_a") };
         if (dlg.ShowDialog() == true) await Import(() => ExtrasLibrary.ImportPack(dlg.FolderName), selectAddon: false);
     }
 
     [RelayCommand]
     private async Task ImportPackZip()
     {
-        var dlg = new OpenFileDialog { Filter = "Shader pack|*.zip|All files|*.*", Title = "Select a .zip with shaders" };
+        var dlg = new OpenFileDialog { Filter = Loc.T("Shader_pack_zip_All_files"), Title = Loc.T("Select_a_zip_with_shaders") };
         if (dlg.ShowDialog() == true) await Import(() => ExtrasLibrary.ImportPack(dlg.FileName), selectAddon: false);
     }
 
@@ -196,7 +196,7 @@ public sealed partial class ReShadeExtrasSettingsViewModel : ObservableObject
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {
             Log.Error("Import failed", ex);
-            Views.Dialog.Show("Import failed", UserErrors.Message(ex));
+            Views.Dialog.Show(Loc.T("Import_failed"), UserErrors.Message(ex));
         }
     }
 
@@ -204,7 +204,7 @@ public sealed partial class ReShadeExtrasSettingsViewModel : ObservableObject
     private void RemoveImport(ExtrasItemViewModel? item)
     {
         if (item is not { Imported: true }) return;
-        if (!Views.Dialog.Confirm("Remove import", $"Remove {item.Name} from the library? Games that already have it keep their copy until you update them.", "Remove", danger: true)) return;
+        if (!Views.Dialog.Confirm(Loc.T("Remove_import"), Loc.F("Remove_from_the_library_Games_that_3", item.Name), Loc.T("Remove"), danger: true)) return;
         ExtrasLibrary.Remove(item.Id);
         var addons = ExtrasPicks.AddonIds(Settings, null);
         if (addons.Remove(item.Id)) ExtrasPicks.SetAddons(Settings, addons);
@@ -220,14 +220,14 @@ public sealed partial class ReShadeExtrasSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task ImportPreset()
     {
-        var dlg = new OpenFileDialog { Filter = "ReShade preset|*.ini|All files|*.*", Title = "Select a ReShade preset (.ini)", Multiselect = true };
+        var dlg = new OpenFileDialog { Filter = Loc.T("ReShade_preset_ini_All_files"), Title = Loc.T("Select_a_ReShade_preset_ini"), Multiselect = true };
         if (dlg.ShowDialog() != true) return;
         foreach (var file in dlg.FileNames)
             try { await Task.Run(() => ReShadePresets.Import(file)); }
             catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
             {
                 Log.Error("Import of a preset failed", ex);
-                Views.Dialog.Show("Import failed", UserErrors.Message(ex));
+                Views.Dialog.Show(Loc.T("Import_failed"), UserErrors.Message(ex));
             }
         Extras?.NotifyPicksChanged();
         Reload();
@@ -237,7 +237,7 @@ public sealed partial class ReShadeExtrasSettingsViewModel : ObservableObject
     private void DeletePreset()
     {
         if (SelectedPreset is not { } preset) return;
-        if (!Views.Dialog.Confirm("Delete preset", $"Delete {preset.Name} from the presets library? Games that already have it keep their copy.", "Delete", danger: true)) return;
+        if (!Views.Dialog.Confirm(Loc.T("Delete_preset"), Loc.F("Delete_from_the_presets_library_Games", preset.Name), Loc.T("Delete"), danger: true)) return;
         ReShadePresets.Delete(preset.Name);
         Extras?.NotifyPicksChanged();
         Reload();

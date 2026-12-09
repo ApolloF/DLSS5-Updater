@@ -90,9 +90,9 @@ public static class VulkanLayerCommand
                     {
                         if (sha is null) return null;
                         var path = Path.Combine(dir, VulkanLayer.DllName(bits));
-                        if (!File.Exists(path)) throw new VulkanLayerException($"{VulkanLayer.DllName(bits)} is missing from the build folder.");
+                        if (!File.Exists(path)) throw new VulkanLayerException(Loc.F("is_missing_from_the_build_folder", VulkanLayer.DllName(bits)));
                         var check = ReShadeSource.Check(path, bits);
-                        if (!check.Ok) throw new VulkanLayerException($"{VulkanLayer.DllName(bits)} is not a ReShade DLL: {check.Error}.");
+                        if (!check.Ok) throw new VulkanLayerException(Loc.F("is_not_a_ReShade_DLL", VulkanLayer.DllName(bits), check.Error));
                         return path;
                     }
                     VulkanLayer.Install(host, new VulkanLayerFiles(Dll(64, sha64), sha64, Dll(32, sha32), sha32, version));
@@ -108,10 +108,10 @@ public static class VulkanLayerCommand
     public static string MessageFor(int exitCode) => exitCode switch
     {
         Ok => "",
-        BadArguments => "The elevated step was started with bad arguments.",
-        Refused => "The layer was not changed: a file did not match its ReShade build.",
-        OtherOwner => "The Vulkan layer belongs to ReShade's own setup; this app leaves it alone.",
-        _ => "Windows refused the change (registry or ProgramData). Nothing was left half-installed that the next try can't repair.",
+        BadArguments => Loc.T("The_elevated_step_was_started_with"),
+        Refused => Loc.T("The_layer_was_not_changed_a"),
+        OtherOwner => Loc.T("The_Vulkan_layer_belongs_to_ReShade"),
+        _ => Loc.T("Windows_refused_the_change_registry_or"),
     };
 
     /// <summary>
@@ -125,13 +125,13 @@ public static class VulkanLayerCommand
         foreach (var a in arguments) start.ArgumentList.Add(a);
         try
         {
-            using var p = Process.Start(start) ?? throw new VulkanLayerException("The elevated step could not be started.", Failed);
+            using var p = Process.Start(start) ?? throw new VulkanLayerException(Loc.T("The_elevated_step_could_not_be"), Failed);
             p.WaitForExit();
             if (p.ExitCode != Ok) throw new VulkanLayerException(MessageFor(p.ExitCode), p.ExitCode);
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
-            throw new OperationCanceledException("The administrator prompt was declined.");
+            throw new OperationCanceledException(Loc.T("The_administrator_prompt_was_declined"));
         }
     }
 

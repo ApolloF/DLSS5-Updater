@@ -16,7 +16,7 @@ public sealed record DllIdentity(DllKind Kind, string? Version, string Evidence)
         DllKind.SpecialK => "Special K",
         DllKind.Enb => "ENB",
         DllKind.Missing => "nothing",
-        _ => "an unknown dll",
+        _ => Loc.T("an_unknown_dll"),
     };
 
     /// <summary>Not ours to overwrite silently: anything but ReShade itself (an update) or an empty slot.</summary>
@@ -90,11 +90,11 @@ public static class ForeignDll
 
             if (HasNoCase(data, "enbseries") || HasNoCase(data, "enblocal.ini"))
                 return new(DllKind.Enb, version, "ENB strings");
-            return new(DllKind.Unknown, version, "no known mod found in it");
+            return new(DllKind.Unknown, version, Loc.T("no_known_mod_found_in_it"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new(DllKind.Unknown, null, "could not be read: " + ex.Message);
+            return new(DllKind.Unknown, null, Loc.T("could_not_be_read") + ex.Message);
         }
     }
 
@@ -106,8 +106,8 @@ public static class ForeignDll
     {
         if (!found.IsForeign) return null;
         return found.Kind == DllKind.Unknown
-            ? $"{fileName} here is a dll I don't recognise (it may belong to another mod); it is backed up and restored on uninstall."
-            : $"{fileName} here belongs to {found.Name}; installing ReShade replaces it (backed up, restored on uninstall) and {found.Name} stops working.";
+            ? Loc.F("here_is_a_dll_I_don", fileName)
+            : Loc.F("here_belongs_to_installing_ReShade_replaces", fileName, found.Name);
     }
 
     private static byte[] Read(string path)

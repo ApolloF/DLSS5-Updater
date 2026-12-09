@@ -76,7 +76,7 @@ public sealed class UpliftTests : IDisposable
         Assert.Equal("mine.ini", ini.Get("GENERAL", "PresetPath"));
         Assert.Equal("keep", ini.Get("OTHER", "Setting"));
         Assert.Equal("foreign", ini.Get(LecramIni.Section, "Junk"));
-        Assert.Null(DfcConfig.EffectSearchPathsFor(ini.Get("GENERAL", "EffectSearchPaths"), _root));
+        Assert.Null(UpliftConfig.EffectSearchPathsFor(ini.Get("GENERAL", "EffectSearchPaths"), _root));
         var m = Manifest();
         var backup = Assert.Single(m.Backups, b => b.Original == "ReShade.ini");
         Assert.Equal(original, File.ReadAllText(Path.Combine(InstallManifest.BackupDirFor(_root), backup.Backup)));
@@ -128,7 +128,7 @@ public sealed class UpliftTests : IDisposable
         Assert.Equal("2", Ini().Get("Uplift", "Style"));
         var paths = Ini().Get("GENERAL", "EffectSearchPaths");
         Assert.Contains("existing", paths);
-        Assert.Null(DfcConfig.EffectSearchPathsFor(paths, _root));
+        Assert.Null(UpliftConfig.EffectSearchPathsFor(paths, _root));
         var m = Manifest();
         Assert.True(m.Uplift);
         Assert.True(m.ReShade);
@@ -233,7 +233,7 @@ public sealed class UpliftTests : IDisposable
         ComponentRow Row(string key) => vm.Components.Single(c => c.Key == key);
         Assert.True(Row("uplift").Enabled);
         Assert.True(vm.BuildOptions(false, false).Uplift);
-        foreach (var key in new[] { "renodx", "lecram", "dfc" })
+        foreach (var key in new[] { "renodx", "lecram" })
         {
             Row(key).Enabled = true;
             Assert.True(Row("uplift").Enabled);
@@ -253,7 +253,7 @@ public sealed class UpliftTests : IDisposable
     public async Task Install_NeedsConfirmationForConflictingRoutes_AndRejects32BitGames_BeforeChangingGameFiles()
     {
         var installer = new Installer(_store);
-        foreach (var options in new[] { Options with { Lecram = true }, Options with { RenoDx = true }, Options with { Dfc = true }, Options with { DlssNr = false } })
+        foreach (var options in new[] { Options with { Lecram = true }, Options with { RenoDx = true }, Options with { DlssNr = false } })
             await Assert.ThrowsAsync<InvalidOperationException>(() => installer.InstallAsync(_game, _root, options, null, default));
         WriteExe(_game.Exes[0], Machine.I386);
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => installer.InstallAsync(_game, _root, Options, null, default));
@@ -266,10 +266,10 @@ public sealed class UpliftTests : IDisposable
     public async Task Install_OptiScalerNr_DisplacesUpliftFiles_AndRestoresTheManualSet()
     {
         foreach (var rel in ComponentStore.UpliftFiles) FileUtil.AtomicWriteText(G(rel), "manual");
-        var pkg = Path.Combine(ComponentStore.TagDir(Component.OptiScaler, "v9.9.9"), "pkg");
+        var pkg = Path.Combine(ComponentStore.TagDir(Component.OptiScaler, "v0.1.30-f5"), "pkg");
         FileUtil.AtomicWriteText(Path.Combine(pkg, "OptiScaler.dll"), "opti");
         FileUtil.AtomicWriteText(Path.Combine(pkg, "OptiScaler.ini"), "[DlssNr]\nEnabled=auto\n");
-        _store.Opti = new ReleaseInfo { Tag = "v9.9.9" };
+        _store.Opti = new ReleaseInfo { Tag = "v0.1.30-f5" };
         ComponentStore.MarkComplete(Component.OptiScaler, _store.Opti);
         var installer = new Installer(_store);
         await installer.InstallAsync(_game, _root, new InstallOptions { Opti = true, DlssNr = true, DlssNrId = _nr.Id }, null, default);
@@ -289,7 +289,7 @@ public sealed class UpliftTests : IDisposable
     [Fact]
     public async Task Install_WarnsForANewerTag_AndWritesAllExposedOptions()
     {
-        var release = new ReleaseInfo { Tag = "v1.6.3" };
+        var release = new ReleaseInfo { Tag = "v2.1.1" };
         var pkg = Path.Combine(ComponentStore.TagDir(Component.Uplift, release.Tag), "pkg");
         foreach (var rel in ComponentStore.UpliftFiles) FileUtil.AtomicWriteText(Path.Combine(pkg, rel), rel);
         ComponentStore.MarkComplete(Component.Uplift, release);
@@ -305,7 +305,7 @@ public sealed class UpliftTests : IDisposable
             }, null, default);
         }
         finally { Log.Line -= Capture; }
-        Assert.Contains(lines, l => l.Contains("WARNING") && l.Contains("newer than the tested 1.6.2"));
+        Assert.Contains(lines, l => l.Contains("WARNING") && l.Contains("newer than the tested 2.1.0"));
         Assert.All(UpliftConfig.Defaults, kv => Assert.Equal(kv.Value, Ini().Get("Uplift", kv.Key)));
         Assert.Equal("1", Ini().Get("Uplift", "Enabled"));
     }
@@ -333,13 +333,27 @@ public sealed class UpliftTests : IDisposable
     [Theory]
     [InlineData("v1.6.2", false)]
     [InlineData("1.4.2", false)]
-    [InlineData("v1.6.3", true)]
+    [InlineData("v1.7.0", false)]
+    [InlineData("v2.1.0", false)]
+    [InlineData("v2.1.1", true)]
     public void TestedVersion_WarnsOnlyForNewerTags(string tag, bool warns) => Assert.Equal(warns, UpliftConfig.Warning(tag) is not null);
+
+    [Theory]
+    [InlineData("v1.7.0", false)]
+    [InlineData("v1.8.0", true)]
+    [InlineData("v2.0.0", true)]
+    [InlineData("v2.1.0", false)]
+    public void StreamlineProbeBug_WarnsFor180To200_AndNamesTheWorkingBuild(string tag, bool warns)
+    {
+        var warning = UpliftConfig.Warning(tag);
+        Assert.Equal(warns, warning is not null);
+        if (warns) Assert.Contains("1.7.0", warning);
+    }
 
     [Fact]
     public void Options_ExposeExactlyTheDocumentedKeysAndDefaults()
     {
-        const string expected = "EnableKey=0;Intensity=1.0;Style=0;Preset=1;PassCount=1;ResolutionMode=0;ResolutionScale=100;Source=0;PreUpscale=0;KeepFaces=0;FaceProtection=0;LightingScale=2.5;AutoMask=1;LocalStructure=1.0;LocalTone=1.0;SkinStructure=1.0;UICorrection=0;MotionVectors=0;Upsampling=1;PresentWithFrameGen=0;AllowCrossQueuePasses=0;Encoding=0;DiffuseWhiteNits=0;InputExposure=0;AutoExposureMode=0;AutoExposureBlend=0.8;ExposureAdapt=1;VramCheck=0;GraceSeconds=5;NgxHooks=0;ForeignNr=0;VulkanNr=0;UseD3D9Ex=0;ShowNvIndicator=0;LogLevel=2;MaskBlendMode=1";
+        const string expected = "StartEnabled=0;EnableKey=0;Intensity=1.0;Style=0;Preset=1;PassCount=1;ResolutionMode=0;ResolutionScale=100;Source=0;PreUpscale=0;KeepFaces=0;FaceProtection=0;LightingScale=2.5;AutoMask=1;LocalStructure=1.0;LocalTone=1.0;SkinStructure=1.0;UICorrection=0;HideHudless=1;MotionVectors=0;Upsampling=1;PresentWithFrameGen=0;AllowCrossQueuePasses=0;Encoding=0;DiffuseWhiteNits=0;InputExposure=0;AutoExposureMode=0;AutoExposureBlend=0.8;ExposureAdapt=1;VramCheck=0;GraceSeconds=5;NgxHooks=0;ForeignNr=0;VulkanNr=0;UseD3D9Ex=0;ShowNvIndicator=0;LogLevel=2;MaskBlendMode=1";
         var defaults = expected.Split(';').Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => pair[1]);
         var options = SettingsOptions.Uplift([]);
         Assert.Equal(defaults.Count, options.Length);
@@ -379,6 +393,7 @@ public sealed class UpliftTests : IDisposable
     [InlineData("bad")]
     [InlineData("missing")]
     [InlineData("no-line")]
+    [InlineData("binary")]
     public async Task Download_VerifiesSums_ExtractsOnlyNeededFiles_AndWorksOffline(string sumsMode)
     {
         const string asset = "GITC-Uplift-1.4.3.zip";
@@ -387,7 +402,7 @@ public sealed class UpliftTests : IDisposable
         {
             foreach (var rel in ComponentStore.UpliftFiles)
             {
-                var path = rel.StartsWith(ComponentStore.DfcShaderDir) ? "Shaders/" + Path.GetFileName(rel) : "Addons/" + rel;
+                var path = rel.StartsWith(ComponentStore.ShaderDir) ? "Shaders/" + Path.GetFileName(rel) : "Addons/" + rel;
                 using var writer = new StreamWriter(archive.CreateEntry(path).Open());
                 writer.Write("uplift-" + rel);
             }
@@ -414,7 +429,14 @@ public sealed class UpliftTests : IDisposable
             if (url.EndsWith(asset)) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(File.ReadAllBytes(zip)) };
             if (url.EndsWith("SHA256SUMS.txt")) return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(sumsMode == "no-line" ? digest + "  other.zip" : (sumsMode == "bad" ? new string('0', 64) : digest) + "  " + asset + "\n"),
+                Content = new StringContent(sumsMode switch
+                {
+                    "no-line" => digest + "  other.zip",
+                    "bad" => new string('0', 64) + "  " + asset + "\n",
+                    // Uplift 2.0.0's format: binary-mode marker, and a file name with spaces on another line.
+                    "binary" => new string('1', 64) + " *Addons/GITC-Uplift/Put nvngx_dlssnr.dll here.txt\n" + digest + " *" + asset + "\n",
+                    _ => digest + "  " + asset + "\n",
+                }),
             };
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });

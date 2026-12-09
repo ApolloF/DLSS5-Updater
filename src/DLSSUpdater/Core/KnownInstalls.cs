@@ -15,8 +15,6 @@ public sealed record InstallRefs
     public string? RenoDxTag { get; set; }
     public string? LecramId { get; set; }
     public string? LecramTag { get; set; }
-    public string? DfcId { get; set; }
-    public string? DfcTag { get; set; }
     public string? MfgTag { get; set; }
     public string? DlssTag { get; set; }
     public string? StreamlineTag { get; set; }
@@ -35,8 +33,6 @@ public sealed record InstallRefs
         RenoDxTag = m.RenoDxTag,
         LecramId = m.LecramId,
         LecramTag = m.LecramTag,
-        DfcId = m.DfcId,
-        DfcTag = m.DfcTag,
         MfgTag = m.MfgTag,
         DlssTag = m.DlssTag,
         StreamlineTag = m.StreamlineTag,
@@ -56,8 +52,6 @@ public sealed record InstallRefs
         RenoDxTag = RenoDxTag,
         LecramId = LecramId,
         LecramTag = LecramTag,
-        DfcId = DfcId,
-        DfcTag = DfcTag,
         MfgTag = MfgTag,
         DlssTag = DlssTag,
         StreamlineTag = StreamlineTag,
@@ -72,7 +66,6 @@ public sealed record InstallRefs
         if (DlssNrId is not null || PreviousDlssNrId is not null) yield return LibraryKind.DlssNr;
         if (RenoDxId is not null || RenoDxTag is not null) yield return LibraryKind.RenoDx;
         if (LecramId is not null || LecramTag is not null) yield return LibraryKind.Lecram;
-        if (DfcId is not null || DfcTag is not null) yield return LibraryKind.Dfc;
         foreach (var id in Components?.Keys ?? Enumerable.Empty<string>())
             if (ComponentRegistry.Find(id)?.Library is { } library) yield return library;
     }
@@ -82,7 +75,7 @@ public sealed record InstallRefs
         other is not null
         && OptiTag == other.OptiTag && UpliftTag == other.UpliftTag && DlssNrId == other.DlssNrId && PreviousDlssNrId == other.PreviousDlssNrId
         && RenoDxId == other.RenoDxId && RenoDxTag == other.RenoDxTag && LecramId == other.LecramId && LecramTag == other.LecramTag
-        && DfcId == other.DfcId && DfcTag == other.DfcTag && MfgTag == other.MfgTag && DlssTag == other.DlssTag
+        && MfgTag == other.MfgTag && DlssTag == other.DlssTag
         && StreamlineTag == other.StreamlineTag && VolumeSerial == other.VolumeSerial
         && SameBuilds(Components, other.Components);
 
@@ -92,7 +85,7 @@ public sealed record InstallRefs
         return a is null || a.All(p => b!.FirstOrDefault(q => q.Key.Equals(p.Key, StringComparison.OrdinalIgnoreCase)) is { Key: not null } q && q.Value == p.Value);
     }
 
-    public override int GetHashCode() => HashCode.Combine(OptiTag, DlssNrId, RenoDxId, LecramId, DfcId, VolumeSerial, Components?.Count ?? 0);
+    public override int GetHashCode() => HashCode.Combine(OptiTag, DlssNrId, RenoDxId, LecramId, VolumeSerial, Components?.Count ?? 0);
 }
 
 /// <summary>
@@ -108,10 +101,10 @@ public sealed record CleanupRecords(List<InstallManifest> Records, HashSet<Libra
     {
         if (Unsure.Count == 0) return null;
         var why = new List<string>();
-        if (Unreachable > 0) why.Add($"{Unreachable} game folder{(Unreachable == 1 ? "" : "s")} with installs can't be reached (drive not connected?)");
-        if (Unreadable > 0) why.Add($"{Unreadable} install record{(Unreadable == 1 ? "" : "s")} can't be read");
+        if (Unreachable > 0) why.Add(Loc.F("game_folder_with_installs_can_t", Unreachable, (Unreachable == 1 ? "" : "s")));
+        if (Unreadable > 0) why.Add(Loc.F("install_record_can_t_be_read", Unreadable, (Unreadable == 1 ? "" : "s")));
         var libraries = string.Join(", ", Enum.GetValues<LibraryKind>().Where(Unsure.Contains).Select(ComponentStore.LibraryTitle));
-        return $"Automatic cleanup skips {libraries}: {string.Join(" and ", why)}.";
+        return Loc.F("Automatic_cleanup_skips", libraries, string.Join(" and ", why));
     }
 }
 

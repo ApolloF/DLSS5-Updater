@@ -13,7 +13,7 @@ namespace DLSSUpdater.ViewModels;
 /// </summary>
 public sealed partial class HdrViewModel(GameViewModel game, Services services) : ObservableObject
 {
-    public const string UeHint = "Unreal Extended is the default for Unreal games without their own mod. Switch it off for the plain generic Unreal add-on.";
+    public static string UeHint => Loc.T("Unreal_Extended_is_the_default_for");
 
     private HdrChoice? _choice;
     private HdrChoice? _picked;
@@ -57,9 +57,9 @@ public sealed partial class HdrViewModel(GameViewModel game, Services services) 
 
     public string ActionText => _status?.State switch
     {
-        HdrState.Update => "Update",
-        HdrState.Current => "Reinstall",
-        _ => "Install",
+        HdrState.Update => Loc.T("Update"),
+        HdrState.Current => Loc.T("Reinstall"),
+        _ => Loc.T("Install"),
     };
 
     public string? Link => CatalogReady ? _choice?.Link : null;
@@ -133,7 +133,7 @@ public sealed partial class HdrViewModel(GameViewModel game, Services services) 
             if (manual == HdrManual.CustomMod)
             {
                 _picked = _choice = game.Info.AntiCheat is { } ac
-                    ? new HdrChoice { Reason = $"{ac} anti-cheat: no add-on is installed in games with anti-cheat." }
+                    ? new HdrChoice { Reason = Loc.F("anti_cheat_no_add_on_is", ac) }
                     : library.FirstOrDefault(b => b.Id.Equals(pin, StringComparison.OrdinalIgnoreCase) && b.ModId == HdrManual.ImportedModId) is { } mine
                         ? HdrManual.CustomChoice(mine, game.Info.Effective.Bits)
                         : HdrManual.MissingCustom();
@@ -163,9 +163,9 @@ public sealed partial class HdrViewModel(GameViewModel game, Services services) 
         BuildChoices.Clear();
         if (_picked is { IsOffered: true, Kind: not HdrKind.Custom } picked && library is not null)
         {
-            BuildChoices.Add(new DlssChoice(null, $"Default · {picked.File!.Version}"));
+            BuildChoices.Add(new DlssChoice(null, Loc.F("Default_3", picked.File!.Version)));
             foreach (var b in HdrPin.Candidates(picked, library)) BuildChoices.Add(new DlssChoice(b.Id, b.Version));
-            if (pin is not null && BuildChoices.All(c => c.Tag != pin)) BuildChoices.Add(new DlssChoice(pin, "Pinned build not in the library"));
+            if (pin is not null && BuildChoices.All(c => c.Tag != pin)) BuildChoices.Add(new DlssChoice(pin, Loc.T("Pinned_build_not_in_the_library")));
             BuildChoice = BuildChoices.FirstOrDefault(c => c.Tag == pin) ?? BuildChoices[0];
         }
         else BuildChoice = null;
@@ -176,7 +176,7 @@ public sealed partial class HdrViewModel(GameViewModel game, Services services) 
     internal async Task InstallAsync(IProgress<TransferProgress>? progress, CancellationToken ct, bool lumaClashConfirmed = false)
     {
         if (_choice is not { IsOffered: true } choice || game.SelectedTarget is not { } target || services.Hdr is not { } hdr)
-            throw new InvalidOperationException(_choice?.Reason ?? "Nothing is offered for this game.");
+            throw new InvalidOperationException(_choice?.Reason ?? Loc.T("Nothing_is_offered_for_this_game"));
         var settings = services.Settings;
         var over = settings.Games.GetValueOrDefault(game.Id);
         var hint = EngineIniLocator.HintFor(over, services.Catalog?.Document?.Sections.Renodx?.Overrides.EngineIniPath(game.Info.SteamAppId, game.Info.Name));

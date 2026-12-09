@@ -3,7 +3,7 @@ namespace DLSSUpdater.Core;
 /// <summary>Decides which exception text is safe and useful to show in a dialog.</summary>
 public static class UserErrors
 {
-    public const string Generic = "Something went wrong. The details are in the log (Log, bottom right).";
+    public static string Generic => Loc.T("Something_went_wrong_The_details_are");
 
     /// <summary>
     /// True for the exceptions the app throws itself with a message written for the user, and for the

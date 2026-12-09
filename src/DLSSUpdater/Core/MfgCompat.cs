@@ -9,19 +9,20 @@ public sealed record MfgPlan(string? Skip, bool SwapStreamline, IReadOnlyList<st
 }
 
 /// <summary>
-/// The Streamline / DLSS-G requirements of mavismmg's MFG Unlock add-on (README, checked 2026-10-18):
+/// The Streamline / DLSS-G requirements of mavismmg's MFG Unlock add-on (README and docs/settings.md of 1.12.1, checked 2026-11-26):
 /// it only unlocks multi-frame generation that the game already ships through Streamline DLSS-G, needs an
-/// nvngx_dlssg.dll from 310.x on, and Dynamic MFG additionally needs one of the validated DLSS-G + Streamline pairs
-/// with every sl.*.dll from the same package.
+/// nvngx_dlssg.dll from 310.x on, and Dynamic MFG is validated with the listed DLSS-G + Streamline pairs
+/// with every sl.*.dll from the same package. Since 1.8.5 the add-on itself accepts 310.9.1 or newer with Streamline 2.14 or newer
+/// and leaves the rest to the runtime's support bit; the app stays with the validated pairs and warns for anything else.
 /// </summary>
 public static class MfgCompat
 {
     /// <summary>DLSS-G build → the Streamline build it was validated with, and how far that went.</summary>
     public static readonly IReadOnlyList<(Version DlssG, Version Streamline, bool Dynamic, string Status)> Pairs =
     [
-        (new(310, 9, 0), new(2, 12, 0), false, "validated (fixed MFG; Streamline 2.12.x, no Dynamic MFG)"),
-        (new(310, 9, 1), new(2, 14, 1), true, "validated (Dynamic MFG on D3D12)"),
-        (new(310, 9, 16), new(2, 14, 16), true, "offline checks passed, in-game validation pending"),
+        (new(310, 9, 0), new(2, 12, 0), false, Loc.T("validated_fixed_MFG_Streamline_2_12")),
+        (new(310, 9, 1), new(2, 14, 1), true, Loc.T("validated_Dynamic_MFG_on_D3D12")),
+        (new(310, 9, 16), new(2, 14, 16), true, Loc.T("offline_checks_passed_in_game_validation")),
     ];
 
     private static readonly Version MinDlssG = new(310, 0, 0);
@@ -40,13 +41,13 @@ public static class MfgCompat
             .Where(g => g.Any(d => Is(d, "sl.dlss_g.dll")))
             .ToList();
         if (sets.Count == 0)
-            return new("MFG Unlock only works in games that ship DLSS Frame Generation through Streamline (sl.dlss_g.dll); this game has none.", false, []);
+            return new(Loc.T("MFG_Unlock_only_works_in_games"), false, []);
 
         var warnings = new List<string>();
         if (dlssG is null)
-            warnings.Add("The game has no nvngx_dlssg.dll, so MFG Unlock depends on the one NVIDIA's driver supplies. Turn on DLSS updates to install one.");
+            warnings.Add(Loc.T("The_game_has_no_nvngx_dlssg"));
         else if (dlssG < MinDlssG)
-            warnings.Add($"nvngx_dlssg.dll {FileUtil.Format(dlssG)} has no multi-frame code. MFG Unlock needs 310.x or newer: turn on DLSS updates.");
+            warnings.Add(Loc.F("nvngx_dlssg_dll_has_no_multi", FileUtil.Format(dlssG)));
 
         var pair = dlssG is null ? default : Pairs.FirstOrDefault(p => Build(p.DlssG) == Build(dlssG));
         // Dynamic MFG needs the whole matching Streamline set; swap it in when the SDK at hand is that set.
@@ -57,19 +58,19 @@ public static class MfgCompat
         if (dynamic)
         {
             if (pair.DlssG is null || !pair.Dynamic)
-                warnings.Add($"Dynamic MFG needs nvngx_dlssg.dll 310.9.1 or 310.9.16; this game will have {FileUtil.Format(dlssG)}. Pin DLSS to one of them.");
+                warnings.Add(Loc.F("Dynamic_MFG_is_only_validated_with", FileUtil.Format(dlssG)));
             else if (!after.Any(s => s.Where(f => CoreSlFiles.Contains(f.Name, StringComparer.OrdinalIgnoreCase)).All(f => Build(f.Version) == Build(pair.Streamline))))
-                warnings.Add($"Dynamic MFG needs the complete Streamline {Format(pair.Streamline)} set next to DLSS-G {Format(pair.DlssG)}" +
-                             (sdk is null ? ", and no Streamline SDK is available right now." : $"; the available SDK is {Format(sdk)}. Pin DLSS to the build that matches it."));
+                warnings.Add(Loc.F("Dynamic_MFG_needs_the_complete_Streamline", Format(pair.Streamline), Format(pair.DlssG)) +
+                             (sdk is null ? Loc.T("and_no_Streamline_SDK_is_available") : Loc.F("the_available_SDK_is_Pin_DLSS", Format(sdk))));
         }
 
         foreach (var set in after.Where(s => Mixed(s)))
-            warnings.Add("Streamline files from different versions sit together (" +
+            warnings.Add(Loc.T("Streamline_files_from_different_versions_sit") +
                          string.Join(", ", set.Where(f => CoreSlFiles.Contains(f.Name, StringComparer.OrdinalIgnoreCase)).Select(f => $"{f.Name} {Format(f.Version)}")) +
-                         "). MFG Unlock needs one matched package: turn on Replace Streamline files.");
+                         Loc.T("MFG_Unlock_needs_one_matched_package"));
 
         if (nrAddon && dlssG is { Major: 310, Minor: 9 } && after.Any(s => s.Any(f => Is(f.Name, "sl.interposer.dll") && Build(f.Version) == new Version(2, 14, 0))))
-            warnings.Add("Streamline 2.14.0 with DLSS 310.9 and a RenoDX DLSS5 add-on caused severe menu slowdown in some games. Use Streamline 2.14.1 or newer.");
+            warnings.Add(Loc.T("Streamline_2_14_0_with_DLSS"));
 
         return new(null, swap && !swapStreamline, warnings);
     }

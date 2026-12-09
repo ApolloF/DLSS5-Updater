@@ -29,7 +29,7 @@ public sealed partial class ReleaseNewsViewModel(Component component, string ini
     public bool Available => Tag is not null;
 
     /// <summary>What a screen reader says for the chip; the accent dot for a new release is colour-only otherwise.</summary>
-    public string AutomationName => $"Release notes for {Name}{(IsNew ? ", new release" : "")}";
+    public string AutomationName => Loc.F("Release_notes_for", Name, (IsNew ? ", new release" : ""));
 
     public void Load(ReleaseInfo? r)
     {
@@ -44,8 +44,8 @@ public sealed partial class ReleaseNewsViewModel(Component component, string ini
         Summary = ReleaseNotes.Summarize(r.Notes, r.Tag);
         Meta = string.Join(" · ", new[]
         {
-            r.Prerelease ? "Pre-release" : null,
-            r.Published?.ToLocalTime().ToString("d MMM yyyy", CultureInfo.CurrentCulture),
+            r.Prerelease ? Loc.T("Pre_release") : null,
+            r.Published?.ToLocalTime().ToString(Loc.T("d_MMM_yyyy"), CultureInfo.CurrentCulture),
         }.OfType<string>());
 
         // Offline the newest downloaded release stands in; it can be older than what was seen online.

@@ -25,8 +25,8 @@ public class ReleaseNewsTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_tmp, true); } catch (IOException) { }
         GC.SuppressFinalize(this);
+        try { Directory.Delete(_tmp, true); } catch (IOException) { }
     }
 
     private static void WriteApiCache(string url, string tag, string? body)
@@ -56,7 +56,7 @@ public class ReleaseNewsTests : IDisposable
         var releases = GitHubClient.CachedReleases(ComponentStore.DlssRepo);
 
         Assert.Equal(DlssNotes, Assert.Single(releases).Body);
-        Assert.Empty(GitHubClient.CachedReleases(ComponentStore.OptiRepo));
+        Assert.Empty(GitHubClient.CachedReleases(OptiSources.F5.Repo));
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using SharpCompress.Archives;
 
 namespace DLSSUpdater.Core;
 
@@ -28,7 +29,7 @@ public sealed class CachedComponent
     public bool Prerelease { get; set; }
     public DateTime? Published { get; set; }
     public DateTime Fetched { get; set; }
-    /// <summary>The user brought this build in (DLSS5-Feeder only so far): kept byte for byte and never removed by the automatic cleanup.</summary>
+    /// <summary>The user brought this build in (DXVK imports): kept byte for byte and never removed by the automatic cleanup.</summary>
     public bool Imported { get; set; }
     /// <summary>The version of an imported build, as read from its files.</summary>
     public string? Label { get; set; }
@@ -39,8 +40,6 @@ public sealed class CachedComponent
 /// <summary>Resolves the latest releases, downloads them once per tag and holds the user-supplied files.</summary>
 public sealed partial class ComponentStore
 {
-    public const string LegacyOptiRepo = "wilsjo2/OptiScaler-DLSSNR-PreSR-Multipass";
-    public const string OptiRepo = "ShyVortex/OptiScaler-DLSSNR-PreSR-Multipass";
     public const string UpliftRepo = "ghostinthecamera/GITC-Uplift";
     public const string MfgRepo = "mavismmg/MFGAdaUnlock-RenoDx";
     public const string DlssRepo = "NVIDIA/DLSS";
@@ -59,53 +58,74 @@ public sealed partial class ComponentStore
     public const string Lecram10File = "renodx-dlss5.addon64";
     public const string Lecram11File = "dlss5-nr.addon64";
     public static readonly string[] LecramFiles = [Lecram10File, Lecram11File];
+    /// <summary>
+    /// From v12.9: the 32-bit add-on and NR's 64-bit host folder (its exe, its own ReShade64.dll and dlss5-nr.addon64), which run NR for
+    /// Direct3D 9, Direct3D 10, OpenGL and 32-bit games and 64-bit Direct3D 11 games with in-game MSAA (INSTALL.txt).
+    /// </summary>
+    public const string Lecram32File = "dlss5-nr.addon32";
+    public const string LecramHostDir = "dlss5-nr-host";
+    public const string LecramHostExe = "nr-host64.exe";
+    /// <summary>The host set beside the game's ReShade, as paths relative to that folder (the same layout in a library build's folder).</summary>
+    public static readonly string[] LecramHostFiles =
+        [Lecram32File, LecramHostDir + @"\" + LecramHostExe, LecramHostDir + @"\" + ReShadeFile, LecramHostDir + @"\" + Lecram11File];
     public const string UpliftFile = "gitc-uplift.addon64";
     public const string UpliftHelper = "gitc-uplift-helper64.exe";
     public const string UpliftNrDir = "GITC-Uplift";
     public static readonly string[] UpliftFiles =
-        [UpliftFile, UpliftHelper, Path.Combine(DfcShaderDir, "Uplift.fx"), Path.Combine(DfcShaderDir, "UpliftMask.fx")];
+        [UpliftFile, UpliftHelper, Path.Combine(ShaderDir, "Uplift.fx"), Path.Combine(ShaderDir, "UpliftMask.fx")];
     internal static readonly string[] LegacyUpliftFiles = ["uplift.addon64", "uplift.addon32", "uplift-helper64.exe", "gitc-uplift.addon32"];
 
-    /// <summary>Deep Fried Chicken (closed source, personal-use licence; import-only): the ReShade add-on and its NGX bridge.</summary>
+    /// <summary>ReShade's standard effect folder, relative to its dll; add-ons ship their .fx files there.</summary>
+    public const string ShaderDir = @"reshade-shaders\Shaders";
+
+    // Deep Fried Chicken (removed from the app): installs of older versions still list these, so uninstall and the next update
+    // take them out, and other NR add-ons move a copy that isn't ours aside.
     public const string DfcFile = "deep-fried-chicken.addon64";
-    public const string DfcBridgeFile = "deep-fried-chicken-nvngx.dll";
     public const string DfcConfigFile = "deep-fried-chicken.cfg";
-    /// <summary>From 4.x (INSTALL.txt, 64-bit route): beside the game exe like the add-on.</summary>
-    public const string DfcPresentSupportFile = "deep-fried-chicken-present-support.dll";
-    /// <summary>From 4.x: kept whole beside the game exe (64-bit) per INSTALL.txt.</summary>
-    public const string DfcNeuralDir = "deep-fried-chicken-neural";
-    /// <summary>DFC's own ReShade effects (DFC_OutputState.addonfx in 4.x) ship in reshade-shaders\Shaders.</summary>
-    public const string DfcShaderDir = @"reshade-shaders\Shaders";
-    public const string DfcShaderPrefix = "DFC_";
-    /// <summary>The package's subfolder for 64-bit games; its 32-bit route keeps a companion set in host64 beside this exe.</summary>
-    public const string DfcPackage64Dir = "64-bit";
-    public const string DfcHost64Exe = "dfc-universal-host64.exe";
-    /// <summary>The single files of the 64-bit set that go beside the game exe.</summary>
-    public static readonly string[] DfcPackageFiles = [DfcFile, DfcBridgeFile, DfcPresentSupportFile];
-    /// <summary>Files of DFC's own installer for the feeder route (non-DLSS games); this app never installs them, but they are NR injectors.</summary>
+    private const string DfcNeuralDir = "deep-fried-chicken-neural";
+    private const string DfcShaderPrefix = "DFC_";
+    /// <summary>The single files of DFC's 64-bit set that went beside the game exe.</summary>
+    public static readonly string[] DfcPackageFiles = [DfcFile, "deep-fried-chicken-nvngx.dll", "deep-fried-chicken-present-support.dll"];
+    /// <summary>What a DFC install of an older version owned, as <see cref="ComponentDefinition.OwnedFiles"/> patterns.</summary>
+    public static readonly string[] DfcOwnedFiles = [.. DfcPackageFiles, DfcConfigFile, DfcNeuralDir + @"\*", Path.Combine(ShaderDir, DfcShaderPrefix + "*")];
+    /// <summary>Files of DFC's own installer for its feeder route and of DLSS5-Feeder; this app never placed them, but they are NR injectors.</summary>
     public static readonly string[] DfcForeignFiles =
     [
         "dfc-native-d3d11.addon64", "dfc-native-d3d11.cfg",
         "dfc-universal-feed.addon32", "dfc-universal-feed.addon64", "dfc-universal-feed.cfg",
         "dlss5-feed.addon", "dlss5-feed.addon32", "dlss5-feed.addon64",
     ];
-    /// <summary>Other NR injectors a RenoDX install moves out of the way (DFC refuses to coexist with the RenoDX add-ons).</summary>
+    /// <summary>Other NR injectors a RenoDX install moves out of the way.</summary>
     public static readonly string[] ForeignNrAddons = ["renodx-dlssfix.addon64", .. LecramFiles, .. DfcPackageFiles, .. DfcForeignFiles, .. UpliftFiles, .. LegacyUpliftFiles];
-    /// <summary>The RenoDX family: what DFC moves out of the way.</summary>
-    public static readonly string[] RenoDxFamily = [RenoDxFile, .. LecramFiles, .. LegacyRenoDxFiles];
+
+    /// <summary>
+    /// Whether <paramref name="relative"/> (a path relative to the game folder) is a file of DFC's 64-bit set: the add-on, the bridge,
+    /// the present-support dll, anything in the neural folder and DFC's own ReShade effects. Records without
+    /// <see cref="InstallManifest.DfcFiles"/> rely on it.
+    /// </summary>
+    public static bool IsDfcPackagePath(string relative)
+    {
+        var rel = relative.Replace('/', '\\').TrimStart('\\');
+        if (rel.StartsWith(DfcNeuralDir + "\\", StringComparison.OrdinalIgnoreCase)) return true;
+        var dir = Path.GetDirectoryName(rel) ?? "";
+        var name = Path.GetFileName(rel);
+        if (dir.Length == 0) return DfcPackageFiles.Contains(name, StringComparer.OrdinalIgnoreCase);
+        return dir.Equals(ShaderDir, StringComparison.OrdinalIgnoreCase) && name.StartsWith(DfcShaderPrefix, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static readonly string[] DlssFiles = ["nvngx_dlss.dll", "nvngx_dlssd.dll", "nvngx_dlssg.dll"];
 
     /// <summary>SHA-256 values published in the fork's INSTALL-DLSSNR.md.</summary>
     public static readonly Dictionary<string, string> KnownDlssNr = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["e16bcf15e16e13f527491cdf7845b2fe6521a738d8f7c9c721866a8496e1fc8e"] = "NVIDIA original · RTX 50",
-        ["e67dee209320cdafe0e93e45675d7aa34323a53acc57a72b2e40a181581c989a"] = "ShortFuse compat · RTX 20–50",
-        ["2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f"] = "NVIDIA original · RTX 50",
-        ["cdfa6c1ec784867182164c7836f324f087b5c9f374d0c9fe46f54999feabf3ed"] = "ShortFuse compat · RTX 20–50 · CUDA 13.4.3",
+        ["e16bcf15e16e13f527491cdf7845b2fe6521a738d8f7c9c721866a8496e1fc8e"] = Loc.T("NVIDIA_original_RTX_50"),
+        ["e67dee209320cdafe0e93e45675d7aa34323a53acc57a72b2e40a181581c989a"] = Loc.T("ShortFuse_compat_RTX_20_50"),
+        ["2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f"] = Loc.T("NVIDIA_original_RTX_50"),
+        ["cdfa6c1ec784867182164c7836f324f087b5c9f374d0c9fe46f54999feabf3ed"] = Loc.T("ShortFuse_compat_RTX_20_50_CUDA"),
     };
 
-    private const string CompatHint = "Heavier on RTX 20/30: start with 1 pass and NR before upscaling.";
-    private const string OriginalHint = "RTX 50 only.";
+    private static string CompatHint => Loc.T("Heavier_on_RTX_20_30_start");
+    private static string OriginalHint => Loc.T("RTX_50_only");
 
     /// <summary>Plain advice per known build, shown under the NR version picker.</summary>
     public static readonly Dictionary<string, string> KnownDlssNrHints = new(StringComparer.OrdinalIgnoreCase)
@@ -134,7 +154,10 @@ public sealed partial class ComponentStore
         _includePrereleases = includePrereleases;
     }
 
+    /// <summary>The newest OptiScaler F5 release (what "Newest" installs).</summary>
     public ReleaseInfo? Opti { get; internal set; }
+    /// <summary>The newest mainline OptiScaler release: offered next to F5 in the build pickers, never installed unless picked.</summary>
+    public ReleaseInfo? OptiMain { get; internal set; }
     public ReleaseInfo? Uplift { get; internal set; }
     public ReleaseInfo? Mfg { get; internal set; }
     public ReleaseInfo? Dlss { get; internal set; }
@@ -157,9 +180,6 @@ public sealed partial class ComponentStore
     };
 
     public Func<string?> SelectedDlssNr { get; set; } = () => null;
-    /// <summary>Repo of the chosen OptiScaler build (null = default).</summary>
-    public Func<string?> OptiSourceRepo { get; set; } = () => null;
-    public OptiSource OptiSource => OptiSources.For(OptiSourceRepo());
     public string DlssNrPath => DlssNrFor(SelectedDlssNr());
     /// <summary>Where 2.x kept a ReShade64.dll the user imported; <see cref="MigrateReShade"/> moves it into the ReShade library.</summary>
     public static string ReShadePath => Path.Combine(AppPaths.Components, ReShadeFile);
@@ -181,7 +201,8 @@ public sealed partial class ComponentStore
     public async Task RefreshAsync(CancellationToken ct)
     {
         await Task.WhenAll(
-            Resolve(Component.OptiScaler, ResolveOptiAsync, v => Opti = v, ct),
+            Resolve(Component.OptiScaler, c => ResolveOptiAsync(OptiSources.F5, c), v => Opti = v, ct),
+            ResolveMainlineAsync(ct),
             Resolve(Component.Uplift, ResolveUpliftAsync, v => Uplift = v, ct),
             Resolve(Component.MfgUnlock, ResolveMfgAsync, v => Mfg = v, ct),
             Resolve(Component.Dlss, ResolveDlssAsync, v => Dlss = v, ct),
@@ -190,7 +211,7 @@ public sealed partial class ComponentStore
         if (DlssReleases.Count == 0 && Dlss is not null) DlssReleases = [Dlss];
     }
 
-    private async Task Resolve(Component c, Func<CancellationToken, Task<ReleaseInfo?>> resolve, Action<ReleaseInfo?> set, CancellationToken ct)
+    private static async Task Resolve(Component c, Func<CancellationToken, Task<ReleaseInfo?>> resolve, Action<ReleaseInfo?> set, CancellationToken ct)
     {
         try
         {
@@ -205,14 +226,14 @@ public sealed partial class ComponentStore
     }
 
     /// <summary>The newest downloaded release, with its notes from the API cache when GitHub had them.</summary>
-    private ReleaseInfo? Offline(Component c)
+    private static ReleaseInfo? Offline(Component c)
     {
-        var source = OptiSource;
-        Func<ReleaseInfo, bool>? sameSource = c == Component.OptiScaler ? r => OptiSources.OfTag(r.Tag) == source : null;
-        if (NewestCached(c, sameSource) is not { } cached) return null;
+        // OptiScaler-NR builds older versions downloaded stay on disk, but are never the newest.
+        Func<ReleaseInfo, bool>? f5Only = c == Component.OptiScaler ? r => OptiSources.IsF5Tag(r.Tag) : null;
+        if (NewestCached(c, f5Only) is not { } cached) return null;
         var repo = c switch
         {
-            Component.OptiScaler => source.Repo,
+            Component.OptiScaler => OptiSources.F5.Repo,
             Component.MfgUnlock => MfgRepo,
             Component.Uplift => UpliftRepo,
             Component.Dlss => DlssRepo,
@@ -233,9 +254,31 @@ public sealed partial class ComponentStore
 
     private bool Accept(GhRelease r) => !r.Draft && (!r.Prerelease || _includePrereleases());
 
-    private async Task<ReleaseInfo?> ResolveOptiAsync(CancellationToken ct)
+    /// <summary>The mainline release is a nice-to-have: an unreachable GitHub keeps the newest cached one, and nothing here ever throws at the user.</summary>
+    private async Task ResolveMainlineAsync(CancellationToken ct)
     {
-        var source = OptiSource;
+        try
+        {
+            OptiMain = await ResolveOptiAsync(OptiSources.Mainline, ct) ?? NewestCachedMainline();
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or JsonException or IOException)
+        {
+            Log.Info($"{OptiSources.Mainline.Label}: GitHub unreachable ({ex.Message})");
+            OptiMain = NewestCachedMainline();
+        }
+    }
+
+    /// <summary>
+    /// The newest mainline OptiScaler as a build-picker entry ("OptiScaler (mainline) v0.9.5 · download") while the library doesn't hold it,
+    /// so the pickers can choose it next to F5 and the install fetches it. Empty when no release is known (offline, nothing cached) or it is in the library.
+    /// </summary>
+    public IReadOnlyList<PickerChoice> OptiOffers() =>
+        OptiMain is { } r && !IsCached(Component.OptiScaler, r.Tag) ? [new PickerChoice(r.Tag, $"{OptiSources.Mainline.Name} {OptiSources.RawTag(r.Tag)}", Download: true)] : [];
+
+    private static ReleaseInfo? NewestCachedMainline() => NewestCached(Component.OptiScaler, r => OptiSources.IsMainTag(r.Tag));
+
+    private async Task<ReleaseInfo?> ResolveOptiAsync(OptiSource source, CancellationToken ct)
+    {
         foreach (var r in await _gh.GetReleasesAsync(source.Repo, 15, ct))
         {
             if (!Accept(r)) continue;
@@ -420,16 +463,16 @@ public sealed partial class ComponentStore
     /// </summary>
     public async Task<string> EnsureOptiAsync(string? tag, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        var name = (tag is null ? OptiSource : OptiSources.OfTag(tag)).Name;
-        var r = CachedOrNewest(Component.OptiScaler, tag, Opti, name)
-                ?? throw new InvalidOperationException($"{name} release unknown (offline and nothing cached).");
+        var name = OptiSources.NameOf(tag);
+        var r = CachedOrNewest(Component.OptiScaler, tag, OptiSources.IsMainTag(tag) ? OptiMain : Opti, name)
+                ?? throw new InvalidOperationException(Loc.F("release_unknown_offline_and_nothing_cached", name));
         var dir = TagDir(Component.OptiScaler, r.Tag);
         var pkg = Path.Combine(dir, "pkg");
         await _locks[Component.OptiScaler].WaitAsync(ct);
         try
         {
             if (IsCached(Component.OptiScaler, r.Tag)) return pkg;
-            if (r.FromCache) throw new InvalidOperationException("Cached OptiScaler package is incomplete.");
+            if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_OptiScaler_package_is_incomplete"));
 
             var (file, url, sha) = r.Files[0];
             var zip = Path.Combine(dir, file);
@@ -439,10 +482,14 @@ public sealed partial class ComponentStore
 
             progress?.Report(new TransferProgress($"Extracting {name}", null));
             if (Directory.Exists(pkg)) Directory.Delete(pkg, true);
-            await Task.Run(() => ZipFile.ExtractToDirectory(zip, pkg, true), ct);
+            await Task.Run(() =>
+            {
+                if (file.EndsWith(".7z", StringComparison.OrdinalIgnoreCase)) ExtractSevenZip(zip, pkg);
+                else ZipFile.ExtractToDirectory(zip, pkg, true);
+            }, ct);
             File.Delete(zip);
             if (!File.Exists(Path.Combine(pkg, "OptiScaler.dll")))
-                throw new InvalidDataException("OptiScaler.dll missing from release package.");
+                throw new InvalidDataException(Loc.T("OptiScaler_dll_missing_from_release_package"));
 
             MarkComplete(Component.OptiScaler, r);
             NoteAdded(r.Tag);
@@ -453,6 +500,27 @@ public sealed partial class ComponentStore
     }
 
     /// <summary>
+    /// Takes a .7z (mainline OptiScaler) apart into <paramref name="pkg"/>. Entries are written by their own relative path only: a name that
+    /// is rooted or climbs out of the folder (the archive is data from the internet) fails the whole extraction.
+    /// </summary>
+    internal static void ExtractSevenZip(string archivePath, string pkg)
+    {
+        var root = Path.GetFullPath(pkg).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        Directory.CreateDirectory(pkg);
+        using var archive = ArchiveFactory.OpenArchive(archivePath);
+        foreach (var entry in archive.Entries.Where(e => !e.IsDirectory && e.Key is not null))
+        {
+            var dest = Path.GetFullPath(Path.Combine(pkg, entry.Key!.Replace('/', Path.DirectorySeparatorChar)));
+            if (Path.IsPathRooted(entry.Key) || !dest.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException(Loc.F("refused_would_be_written_outside_the_package_folder", Path.GetFileName(archivePath), entry.Key));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            using var input = entry.OpenEntryStream();
+            using var output = File.Create(dest);
+            input.CopyTo(output);
+        }
+    }
+
+    /// <summary>
     /// Returns the path of the MFG Unlock addon. <paramref name="tag"/> null means the newest release, "local" the
     /// imported file; another tag must already be cached.
     /// </summary>
@@ -460,20 +528,20 @@ public sealed partial class ComponentStore
     {
         var local = Path.Combine(AppPaths.Components, MfgFile);
         if (tag == LocalMfgTag)
-            return File.Exists(local) ? local : throw new FileNotFoundException("The imported MFG Unlock add-on is gone.", local);
+            return File.Exists(local) ? local : throw new FileNotFoundException(Loc.T("The_imported_MFG_Unlock_add_on"), local);
         if (tag is null && Mfg is null && File.Exists(local)) return local;
         var r = CachedOrNewest(Component.MfgUnlock, tag, Mfg, "MFG Unlock")
-                ?? throw new InvalidOperationException("MFG Unlock release unknown (offline and nothing cached).");
+                ?? throw new InvalidOperationException(Loc.T("MFG_Unlock_release_unknown_offline_and"));
         var dir = TagDir(Component.MfgUnlock, r.Tag);
         var file = Path.Combine(dir, MfgFile);
         await _locks[Component.MfgUnlock].WaitAsync(ct);
         try
         {
             if (IsCached(Component.MfgUnlock, r.Tag)) return file;
-            if (r.FromCache) throw new InvalidOperationException("Cached MFG Unlock is incomplete.");
+            if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_MFG_Unlock_is_incomplete"));
 
             var (_, url, sha) = r.Files[0];
-            await _gh.DownloadAsync(url, file, $"MFG Unlock {r.Tag}", progress, ct);
+            await _gh.DownloadAsync(url, file, Loc.F("MFG_Unlock_3", r.Tag), progress, ct);
             await VerifyAsync(file, sha, ct);
             MarkComplete(Component.MfgUnlock, r);
             Log.Info($"Cached MFG Unlock {r.Tag}");
@@ -494,7 +562,7 @@ public sealed partial class ComponentStore
         if (tag is null || (newest is not null && newest.Tag.Equals(tag, StringComparison.OrdinalIgnoreCase))) return newest;
         return IsCached(c, tag)
             ? new ReleaseInfo { Tag = tag, FromCache = true }
-            : throw new InvalidOperationException($"{label} {tag} is no longer cached.");
+            : throw new InvalidOperationException(Loc.F("is_no_longer_cached", label, tag));
     }
 
     /// <summary>
@@ -503,7 +571,7 @@ public sealed partial class ComponentStore
     /// </summary>
     public async Task<IReadOnlyDictionary<string, string>> EnsureDlssAsync(string? tag, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        var r = DlssFor(tag) ?? throw new InvalidOperationException("DLSS release unknown (offline and nothing cached).");
+        var r = DlssFor(tag) ?? throw new InvalidOperationException(Loc.T("DLSS_release_unknown_offline_and_nothing"));
         var dir = TagDir(Component.Dlss, r.Tag);
         IReadOnlyDictionary<string, string> Present() => DlssFiles
             .Select(f => (Name: f, Path: Path.Combine(dir, f)))
@@ -514,7 +582,7 @@ public sealed partial class ComponentStore
         try
         {
             if (IsCached(Component.Dlss, r.Tag)) return Present();
-            if (r.FromCache) throw new InvalidOperationException("Cached DLSS files are incomplete.");
+            if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_DLSS_files_are_incomplete"));
 
             var expected = r.Version;
             var latest = ReferenceEquals(r, Dlss);
@@ -529,12 +597,12 @@ public sealed partial class ComponentStore
                 var dest = Path.Combine(dir, name);
                 await _gh.DownloadAsync(src, dest, $"{name} {r.Tag}", progress, ct);
 
-                var v = FileUtil.ReadVersion(dest) ?? throw new InvalidDataException($"{name}: not a valid DLL.");
+                var v = FileUtil.ReadVersion(dest) ?? throw new InvalidDataException(Loc.F("not_a_valid_DLL", name));
                 if (expected is not null && (v.Major != expected.Major || v.Minor != expected.Minor))
                     Log.Info($"{name}: file version {FileUtil.Format(v)} differs from tag {r.Tag}");
             }
             if (!File.Exists(Path.Combine(dir, DlssFiles[0])))
-                throw new InvalidDataException($"DLSS {r.Tag}: nvngx_dlss.dll not found in the SDK.");
+                throw new InvalidDataException(Loc.F("DLSS_nvngx_dlss_dll_not_found", r.Tag));
             MarkComplete(Component.Dlss, r);
             Log.Info($"Cached DLSS {r.Tag}");
             return Present();
@@ -545,22 +613,22 @@ public sealed partial class ComponentStore
     /// <summary>Returns the folder with the signed production sl.*.dll files (bin/x64 of the SDK zip).</summary>
     public async Task<string> EnsureStreamlineAsync(IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        var r = Streamline ?? throw new InvalidOperationException("Streamline release unknown (offline and nothing cached).");
+        var r = Streamline ?? throw new InvalidOperationException(Loc.T("Streamline_release_unknown_offline_and_nothi"));
         var dir = TagDir(Component.Streamline, r.Tag);
         var bin = Path.Combine(dir, "x64");
         await _locks[Component.Streamline].WaitAsync(ct);
         try
         {
             if (IsCached(Component.Streamline, r.Tag)) return bin;
-            if (r.FromCache) throw new InvalidOperationException("Cached Streamline files are incomplete.");
+            if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_Streamline_files_are_incomplete"));
 
             var (name, url, sha) = r.Files[0];
             var zip = Path.Combine(dir, name);
             await _gh.DownloadAsync(url, zip, $"Streamline {r.Tag}", progress, ct);
-            progress?.Report(new TransferProgress("Verifying Streamline", null));
+            progress?.Report(new TransferProgress(Loc.T("Verifying_Streamline"), null));
             await VerifyAsync(zip, sha, ct);
 
-            progress?.Report(new TransferProgress("Extracting Streamline", null));
+            progress?.Report(new TransferProgress(Loc.T("Extracting_Streamline"), null));
             await Task.Run(() =>
             {
                 Directory.CreateDirectory(bin);
@@ -576,7 +644,7 @@ public sealed partial class ComponentStore
             }, ct);
             File.Delete(zip);
             if (!File.Exists(Path.Combine(bin, "sl.interposer.dll")))
-                throw new InvalidDataException("sl.interposer.dll missing from the Streamline SDK.");
+                throw new InvalidDataException(Loc.T("sl_interposer_dll_missing_from_the"));
 
             MarkComplete(Component.Streamline, r);
             Log.Info($"Cached Streamline {r.Tag}");
@@ -592,7 +660,7 @@ public sealed partial class ComponentStore
         var start = AppendedZipStart(bytes);
         using var archive = new ZipArchive(new MemoryStream(bytes, start, bytes.Length - start, writable: false), ZipArchiveMode.Read);
         var entry = archive.Entries.FirstOrDefault(e => e.FullName.Equals(ReShadeFile, StringComparison.OrdinalIgnoreCase))
-                    ?? throw new InvalidDataException("ReShade64.dll missing from the ReShade setup.");
+                    ?? throw new InvalidDataException(Loc.T("ReShade64_dll_missing_from_the_ReShade"));
         Directory.CreateDirectory(Path.GetDirectoryName(destDll)!);
         entry.ExtractToFile(destDll, true);
     }
@@ -612,7 +680,7 @@ public sealed partial class ComponentStore
             var start = (long)i - cdSize - cdOffset;
             if (start >= 0) return (int)start;
         }
-        throw new InvalidDataException("No zip archive found in the ReShade setup.");
+        throw new InvalidDataException(Loc.T("No_zip_archive_found_in_the"));
     }
 
     /// <summary>Checks a GitHub release asset against the digest GitHub published for it; no digest is a failure.</summary>
@@ -621,13 +689,13 @@ public sealed partial class ComponentStore
         if (sha256 is null)
         {
             File.Delete(file);
-            throw new InvalidDataException($"{Path.GetFileName(file)}: GitHub published no SHA-256 digest for it, so it can't be verified.");
+            throw new InvalidDataException(Loc.F("GitHub_published_no_SHA_256_digest", Path.GetFileName(file)));
         }
         var actual = await Task.Run(() => FileUtil.Sha256(file), ct);
         if (!actual.Equals(sha256, StringComparison.OrdinalIgnoreCase))
         {
             File.Delete(file);
-            throw new InvalidDataException($"{Path.GetFileName(file)}: SHA-256 mismatch.");
+            throw new InvalidDataException(Loc.F("SHA_256_mismatch", Path.GetFileName(file)));
         }
     }
 
@@ -640,9 +708,8 @@ public sealed partial class ComponentStore
         if (fileName == DlssNrFile) { ImportDlssNr(source); return; }
         if (fileName == RenoDxFile) { ImportRenoDx(source); return; }
         if (LecramFiles.Contains(fileName)) { ImportLecram(source); return; }
-        if (fileName == DfcFile) { ImportDfc(source); return; }
         if (fileName == ReShadeFile) { ImportReShade(source); return; }
-        if (fileName != MfgFile) throw new ArgumentException("Unsupported component.", nameof(fileName));
+        if (fileName != MfgFile) throw new ArgumentException(Loc.T("Unsupported_component"), nameof(fileName));
         Directory.CreateDirectory(AppPaths.Components);
         FileUtil.AtomicCopy(source, Path.Combine(AppPaths.Components, fileName));
         Log.Info($"Imported {fileName} from {source}");
@@ -653,17 +720,15 @@ public sealed partial class ComponentStore
     {
         MigrateDlssNr();
         MigrateAddons();
-        MigrateDfc();
         MigrateReShade();
         MigrateReleaseLibraries();
         var dirs = new[] { Path.GetDirectoryName(Environment.ProcessPath), AppContext.BaseDirectory, Environment.CurrentDirectory }
             .Where(d => !string.IsNullOrEmpty(d)).Distinct(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in new[] { DlssNrFile, ReShadeFile, MfgFile, RenoDxFile, DfcFile })
+        foreach (var file in new[] { DlssNrFile, ReShadeFile, MfgFile, RenoDxFile })
         {
             if (File.Exists(Path.Combine(AppPaths.Components, file)) || (file == DlssNrFile && DlssNrVersions.Count > 0)
-                || (file == RenoDxFile && RenoDxImported) || (file == DfcFile && DfcImported) || (file == ReShadeFile && ReShadeImported)) continue;
-            var src = dirs.Select(d => Path.Combine(d!, file))
-                .FirstOrDefault(f => File.Exists(f) && (file != DfcFile || File.Exists(Path.Combine(Path.GetDirectoryName(f)!, DfcBridgeFile))));
+                || (file == RenoDxFile && RenoDxImported) || (file == ReShadeFile && ReShadeImported)) continue;
+            var src = dirs.Select(d => Path.Combine(d!, file)).FirstOrDefault(File.Exists);
             if (src is null) continue;
             try { Import(src, file); }
             catch (Exception ex) when (ex is IOException or InvalidDataException) { Log.Error($"Auto-import of {file} failed", ex); }

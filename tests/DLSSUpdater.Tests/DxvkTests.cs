@@ -519,6 +519,26 @@ public sealed class DxvkTests : IDisposable
         Assert.DoesNotContain("SwapChain", Conf);
     }
 
+    [Theory]
+    [InlineData(DxvkChannel.Stable, "v3.1.1", true, true)]
+    [InlineData(DxvkChannel.Stable, "v3.2", true, false)]
+    [InlineData(DxvkChannel.Stable, "v3.10", true, false)]
+    [InlineData(DxvkChannel.Development, "dev-0123456789ab", true, false)]
+    [InlineData(DxvkChannel.Lilium, "lilium-v3.1-HDR-mod-v0.3.4", true, true)]
+    [InlineData(DxvkChannel.Stable, "v3.2", false, true)]
+    public void Latency_sleep_is_only_written_for_builds_that_still_read_it(DxvkChannel channel, string version, bool downloaded, bool written)
+    {
+        // DXVK 3.2 dropped dxvk.latencySleep from its options (dxvk.conf of v3.2); an import has no known version, so it keeps the key.
+        var build = new LibraryBuild(LibraryKind.Dxvk, version, version, version, null, _tmp, DxvkChannels.Id(channel), downloaded);
+
+        var keys = DxvkConf.DefaultsFor(build).Select(d => d.Key).ToList();
+
+        Assert.Equal(written, keys.Contains("dxvk.latencySleep"));
+        Assert.Contains("dxgi.enableHDR", keys);
+        Assert.Contains("dxvk.allowFse", keys);
+        Assert.Contains("d3d9.dpiAware", keys);
+    }
+
     [Fact]
     public async Task The_users_existing_values_win_over_our_defaults_and_the_file_comes_back_as_it_was()
     {

@@ -37,6 +37,8 @@ public class IntegrationTests
         var target = Path.Combine(game, @"G\Binaries\Win64");
         Directory.CreateDirectory(target);
         File.Copy(Environment.ProcessPath!, Path.Combine(target, "G-Win64-Shipping.exe"));
+        // MFG Unlock is only installed in a game that ships DLSS-G through Streamline (MfgCompat.Plan), so the game needs a stand-in.
+        File.Copy(Environment.ProcessPath!, Path.Combine(target, "sl.dlss_g.dll"));
         var info = GameScanner.Inspect(new GameEntry("G", game, "Manual"));
 
         var o = new InstallOptions
@@ -82,6 +84,76 @@ public class IntegrationTests
         File.Delete(Path.Combine(target, "sl.interposer.dll"));
 
         await Installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
+        Assert.Equal(["G-Win64-Shipping.exe", "sl.dlss_g.dll"], Directory.EnumerateFileSystemEntries(target).Select(f => Path.GetFileName(f)!).ToArray());
+    }
+
+    /// <summary>
+    /// The sources that aren't on the main path: the catalog's NR runtime and RenoDX DLSS downloads (mirror, size and SHA-256 checks), GITC Uplift
+    /// installed beside the NR runtime, and the Stable and Lilium DXVK archives. Same switch as above; the NR runtime is about 270 MB, kept in the temp cache.
+    /// </summary>
+    [Fact]
+    public async Task RealCatalogUpliftAndDxvk_DownloadInstallAndUninstall()
+    {
+        if (Environment.GetEnvironmentVariable("DLSSU_INTEGRATION") != "1") return;
+
+        var tmp = Path.Combine(Path.GetTempPath(), "dlssu-it2");
+        var game = Path.Combine(tmp, "Game");
+        if (Directory.Exists(game)) Directory.Delete(game, true);
+        AppPaths.Root = Path.Combine(tmp, "appdata");
+        AppPaths.Ensure();
+
+        var github = new GitHubClient();
+        var store = new ComponentStore(github, () => true);
+        await store.RefreshAsync(default);
+        Assert.NotNull(store.Uplift);
+
+        var catalog = (await new CatalogClient(github).LoadAsync(default)).Document;
+        Assert.NotNull(catalog);
+        var fetch = new CatalogDownloader(github);
+        var settings = new AppSettings();
+
+        var nr = await ComponentStore.CheckDlssNrCatalogAsync(settings, catalog!.Sections.Neural?.Dlssnr, fetch, null, default);
+        Assert.True(nr is not null || ComponentStore.DlssNrVersions.Count > 0, "the catalog's NR runtime was neither downloaded nor already in the library");
+        Assert.NotEmpty(ComponentStore.DlssNrVersions);
+
+        var renodx = await store.CheckRenoDxCatalogAsync(settings, catalog.Sections.RenodxDlss, fetch, null, default);
+        Assert.True(renodx is not null || store.AddonBuilds(AddonKind.RenoDx).Count > 0, "the catalog's RenoDX DLSS add-on was neither downloaded nor already in the library");
+
+        var target = Path.Combine(game, @"G\Binaries\Win64");
+        Directory.CreateDirectory(target);
+        File.Copy(Environment.ProcessPath!, Path.Combine(target, "G-Win64-Shipping.exe"));
+        var info = GameScanner.Inspect(new GameEntry("G", game, "Manual"));
+        var installer = new Installer(store);
+        await installer.InstallAsync(info, target,
+            new InstallOptions { Mode = InstallMode.ReShadeOnly, ReShade = true, Uplift = true, DlssNr = true, Proxy = "dxgi.dll", Overrides = TestProfiles.Recommended() }, null, default);
+        foreach (var f in ComponentStore.UpliftFiles) Assert.True(File.Exists(Path.Combine(target, f)), f + " missing after the install");
+        Assert.True(File.Exists(UpliftConfig.NrPath(target)), "nvngx_dlssnr.dll missing after the install");
+        await Installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
         Assert.Equal(["G-Win64-Shipping.exe"], Directory.EnumerateFileSystemEntries(target).Select(f => Path.GetFileName(f)!).ToArray());
+
+        // Mainline OptiScaler (a 70 MB .7z): picked by its tag, downloaded with the GitHub digest check, placed beside the exe.
+        Assert.NotNull(store.OptiMain);
+        var mainTag = store.OptiMain!.Tag;
+        Assert.EndsWith("-main", mainTag);
+        await installer.InstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target,
+            new InstallOptions { Opti = true, Proxy = "dxgi.dll", OptiTag = mainTag, Overrides = TestProfiles.Recommended() }, null, default);
+        Assert.True(Installer.IsOptiScaler(Path.Combine(target, "dxgi.dll")));
+        Assert.True(File.Exists(Path.Combine(target, "fakenvapi.dll")), "mainline's loose files are missing");
+        Assert.False(File.Exists(Path.Combine(target, "setup_windows.bat")));
+        Assert.Null(IniFile.Load(Path.Combine(target, "OptiScaler.ini")).Get("DlssNr", "Enabled"));
+        Assert.Equal(mainTag, InstallManifest.Load(target)!.OptiTag);
+        await Installer.UninstallAsync(GameScanner.Inspect(new GameEntry("G", game, "Manual")), target, default);
+        Assert.Equal(["G-Win64-Shipping.exe"], Directory.EnumerateFileSystemEntries(target).Select(f => Path.GetFileName(f)!).ToArray());
+
+        var dxvk = new DxvkLibrary(github);
+        foreach (var channel in new[] { DxvkChannel.Stable, DxvkChannel.Lilium })
+        {
+            var release = await dxvk.LatestAsync(channel, default);
+            Assert.NotNull(release);
+            var build = await dxvk.EnsureAsync(release!, null, default);
+            foreach (var arch in new[] { "x32", "x64" })
+                foreach (var dll in new[] { "d3d8.dll", "d3d9.dll", "d3d10core.dll", "d3d11.dll", "dxgi.dll" })
+                    Assert.True(File.Exists(DxvkLibrary.DllPath(build, arch, dll)), $"{release.Label}: {arch}/{dll} missing");
+        }
     }
 }

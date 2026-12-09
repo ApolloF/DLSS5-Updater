@@ -33,6 +33,21 @@ public static class DxvkConf
         ("d3d9.dpiAware", "True"),
     ];
 
+    /// <summary>First stock DXVK without <c>dxvk.latencySleep</c> (3.2 rewrote the Reflex code and dropped the option, see its dxvk.conf).</summary>
+    private static readonly Version LatencySleepGone = new(3, 2);
+
+    /// <summary>
+    /// <see cref="Defaults"/> minus the keys the build no longer reads: a downloaded stable build from 3.2 on, and the development builds (always
+    /// newer than the newest release), have no <c>dxvk.latencySleep</c>. The Lilium fork is based on 3.1 and imports have no known version, so they keep it.
+    /// </summary>
+    public static IReadOnlyList<(string Key, string Value)> DefaultsFor(LibraryBuild build)
+    {
+        var channel = DxvkLibrary.ChannelOf(build);
+        var gone = build.Downloaded && (channel == DxvkChannel.Development
+            || (channel == DxvkChannel.Stable && FileUtil.ParseTag(build.Version) is { } v && v >= LatencySleepGone));
+        return gone ? [.. Defaults.Where(d => d.Key != "dxvk.latencySleep")] : Defaults;
+    }
+
     private static readonly string[] D3d9Formats =
         ["B5G6R5_UNORM", "BGR5A1_UNORM", "BGR5X1_UNORM", "BGRA4_UNORM", "BGRX4_UNORM", "RGBA8_UNORM", "RGBX8_UNORM", "BGRA8_UNORM", "BGRX8_UNORM", "RGB10A2_UNORM", "BGR10A2_UNORM", "RGBA16_UNORM"];
 
@@ -68,14 +83,14 @@ public static class DxvkConf
 
     private static IReadOnlyList<LiliumTier> D3d9Tiers { get; } =
     [
-        T9("safest", "Safest", "Swap chain only: scRGB, 16-bit float. The author's first choice; it should work in nearly every game.", Swap("d3d9")),
-        T9("second-safest", "Second safest", "Swap chain, plus 16-bit unorm back buffer.", [.. Back("d3d9", "rgba16_unorm"), .. Swap("d3d9")]),
-        T9("slightly-unsafe", "Slightly unsafe", "Swap chain, plus 16-bit float back buffer.", [.. Swap("d3d9"), .. Back("d3d9", "rgba16_sfloat")]),
-        T9("unsafer", "Unsafer", "Render targets of every format upgraded to 16-bit unorm (less banding), back buffer 16-bit unorm. The author's preset also sets upgrade_RGBA16_UNORM to rgba16_unorm, which HDR-mod.md does not list as a supported value.",
+        T9("safest", "Safest", Loc.T("Swap_chain_only_scRGB_16_bit"), Swap("d3d9")),
+        T9("second-safest", Loc.T("Second_safest"), Loc.T("Swap_chain_plus_16_bit_unorm"), [.. Back("d3d9", "rgba16_unorm"), .. Swap("d3d9")]),
+        T9("slightly-unsafe", Loc.T("Slightly_unsafe"), Loc.T("Swap_chain_plus_16_bit_float"), [.. Swap("d3d9"), .. Back("d3d9", "rgba16_sfloat")]),
+        T9("unsafer", "Unsafer", Loc.T("Render_targets_of_every_format_upgraded"),
             [Kv("d3d9.enableRenderTargetUpgrades", "true"), .. Targets("d3d9", D3d9Formats, "rgba16_unorm"), .. Back("d3d9", "rgba16_unorm"), .. Swap("d3d9")]),
-        T9("even-unsafer", "Even unsafer", "Like Unsafer with a 16-bit float back buffer.",
+        T9("even-unsafer", Loc.T("Even_unsafer"), Loc.T("Like_Unsafer_with_a_16_bit"),
             [Kv("d3d9.enableRenderTargetUpgrades", "true"), .. Targets("d3d9", D3d9Formats, "rgba16_unorm"), .. Back("d3d9", "rgba16_sfloat"), .. Swap("d3d9")]),
-        T9("experimental", "Experimental", "Render targets of every format upgraded to 16-bit float ('overbright' values survive). Needs further post processing to look right.",
+        T9("experimental", "Experimental", Loc.T("Render_targets_of_every_format_upgraded_2"),
             [Kv("d3d9.enableRenderTargetUpgrades", "true"), .. Targets("d3d9", D3d9Formats, "rgba16_sfloat"), .. Back("d3d9", "rgba16_sfloat"), .. Swap("d3d9")]),
     ];
 
@@ -94,16 +109,16 @@ public static class DxvkConf
 
     private static IReadOnlyList<LiliumTier> D3d11Tiers { get; } =
     [
-        T11("safest", "Safest", "Swap chain only: scRGB, 16-bit float. The author's first choice; it should work in nearly every game.", Swap("d3d11")),
-        T11("second-safest", "Second safest", "Swap chain, plus 16-bit unorm back buffer.", [.. Back("d3d11", "rgba16_unorm"), .. Swap("d3d11")]),
-        T11("slightly-unsafe", "Slightly unsafe", "Swap chain, plus 16-bit float back buffer.", [.. Back("d3d11", "rgba16_sfloat"), .. Swap("d3d11")]),
-        T11("unsafer", "Unsafer", "Render targets upgraded to 16-bit unorm (less banding; typeless formats to rgba16_typeless), back buffer 16-bit unorm.",
+        T11("safest", "Safest", Loc.T("Swap_chain_only_scRGB_16_bit"), Swap("d3d11")),
+        T11("second-safest", Loc.T("Second_safest"), Loc.T("Swap_chain_plus_16_bit_unorm"), [.. Back("d3d11", "rgba16_unorm"), .. Swap("d3d11")]),
+        T11("slightly-unsafe", Loc.T("Slightly_unsafe"), Loc.T("Swap_chain_plus_16_bit_float"), [.. Back("d3d11", "rgba16_sfloat"), .. Swap("d3d11")]),
+        T11("unsafer", "Unsafer", Loc.T("Render_targets_upgraded_to_16_bit"),
             [Kv("d3d11.enableRenderTargetUpgrades", "true"), .. Targets11("rgba16_unorm", "rgba16_typeless", false), .. Back("d3d11", "rgba16_unorm"), .. Swap("d3d11")]),
-        T11("even-unsafer", "Even unsafer", "Like Unsafer with a 16-bit float back buffer.",
+        T11("even-unsafer", Loc.T("Even_unsafer"), Loc.T("Like_Unsafer_with_a_16_bit"),
             [Kv("d3d11.enableRenderTargetUpgrades", "true"), .. Targets11("rgba16_unorm", "rgba16_typeless", false), .. Back("d3d11", "rgba16_sfloat"), .. Swap("d3d11")]),
-        T11("slightly-experimental", "Slightly experimental", "Render targets upgraded to 16-bit float ('overbright' values survive; typeless formats to rgba16_typeless). Needs further post processing to look right.",
+        T11("slightly-experimental", Loc.T("Slightly_experimental"), Loc.T("Render_targets_upgraded_to_16_bit_2"),
             [Kv("d3d11.enableRenderTargetUpgrades", "true"), .. Targets11("rgba16_sfloat", "rgba16_typeless", false), .. Back("d3d11", "rgba16_sfloat"), .. Swap("d3d11")]),
-        T11("fully-experimental", "Fully experimental", "Like Slightly experimental, also upgrading R11G11B10 and 16-bit unorm render targets to 16-bit float.",
+        T11("fully-experimental", Loc.T("Fully_experimental"), Loc.T("Like_Slightly_experimental_also_upgrading_R1"),
             [Kv("d3d11.enableRenderTargetUpgrades", "true"), .. Targets11("rgba16_sfloat", "rgba16_typeless", true), .. Back("d3d11", "rgba16_sfloat"), .. Swap("d3d11")]),
     ];
 
@@ -120,9 +135,9 @@ public static class DxvkConf
             var line = raw.Trim();
             if (line.Length == 0 || line[0] is '#' or ';') continue;
             var eq = line.IndexOf('=');
-            if (line[0] == '[' || eq <= 0) { errors.Add($"\"{line}\" isn't key = value (dxvk.conf has no sections)"); continue; }
+            if (line[0] == '[' || eq <= 0) { errors.Add(Loc.F("isn_t_key_value_dxvk_conf", line)); continue; }
             var key = line[..eq].Trim();
-            if (key.Length == 0) { errors.Add($"\"{line}\" has no key"); continue; }
+            if (key.Length == 0) { errors.Add(Loc.F("has_no_key", line)); continue; }
             items.RemoveAll(i => i.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
             items.Add((key, line[(eq + 1)..].Trim()));
         }
@@ -152,11 +167,11 @@ public static class DxvkPlanner
         var conf = Path.Combine(targetDir, DxvkConf.FileName);
         var entry = InstallManifest.ConfigEntry(FileUtil.Normalize(conf), targetDir, FileUtil.Normalize(game.Root));
         var (own, errors) = DxvkConf.ParseLines(userConf);
-        if (errors.Count > 0) throw new InvalidOperationException("The extra dxvk.conf lines have a problem: " + string.Join("; ", errors) + ".");
+        if (errors.Count > 0) throw new InvalidOperationException(Loc.T("The_extra_dxvk_conf_lines_have") + string.Join("; ", errors) + ".");
         bool Overridden(string key) => own.Any(o => o.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
 
         var current = Read(conf);
-        var defaults = HdrIni.MissingOnly(current, existing, entry, DxvkConf.Defaults.Where(d => !Overridden(d.Key)).Select(d => (DxvkConf.Section, d.Key, d.Value))).ToList();
+        var defaults = HdrIni.MissingOnly(current, existing, entry, DxvkConf.DefaultsFor(build).Where(d => !Overridden(d.Key)).Select(d => (DxvkConf.Section, d.Key, d.Value))).ToList();
         var tierKeys = DxvkConf.TierKeys(primary, lilium, tier).Where(k => !Overridden(k.Key)).Select(k => (DxvkConf.Section, k.Key, k.Value)).ToList();
         if (!force) tierKeys = HdrIni.MissingOnly(current, existing, entry, tierKeys).ToList();
 

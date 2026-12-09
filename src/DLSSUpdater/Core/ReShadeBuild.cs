@@ -77,8 +77,8 @@ public sealed record ReShadeBuild(
 
     public static string ChannelLabel(ReShadeChannel c) => c switch
     {
-        ReShadeChannel.Stable => "Stable (add-on)",
-        ReShadeChannel.StableNoAddons => "Stable, no add-ons",
+        ReShadeChannel.Stable => Loc.T("Stable_add_on"),
+        ReShadeChannel.StableNoAddons => Loc.T("Stable_no_add_ons"),
         ReShadeChannel.Nightly => "Nightly",
         ReShadeChannel.Legacy => "Legacy",
         _ => "Custom",
@@ -93,8 +93,8 @@ public sealed record ReShadeBuild(
             if (!string.IsNullOrWhiteSpace(UserLabel)) return UserLabel.Trim();
             return Channel switch
             {
-                ReShadeChannel.Nightly => $"{Version} · Nightly" + (Commit is { Length: >= 7 } c ? " " + c[..7] : ""),
-                ReShadeChannel.Custom => $"{Version} · Custom ({Added.ToLocalTime():yyyy-MM-dd})",
+                ReShadeChannel.Nightly => Loc.F("Nightly", Version) + (Commit is { Length: >= 7 } c ? " " + c[..7] : ""),
+                ReShadeChannel.Custom => Loc.F("Custom_5", Version, Added.ToLocalTime()),
                 _ => $"{Version} · {ChannelName}",
             };
         }
@@ -104,11 +104,11 @@ public sealed record ReShadeBuild(
     [JsonIgnore]
     public string VerificationText => Verification switch
     {
-        ReShadeVerification.PublishedDigest => "SHA-256 matches the digest GitHub publishes for this CI build.",
+        ReShadeVerification.PublishedDigest => Loc.T("SHA_256_matches_the_digest_GitHub"),
         ReShadeVerification.RecordedAtDownload => Channel == ReShadeChannel.Nightly
-            ? "Unverified source: GitHub published no digest for this CI build, so its SHA-256 was only recorded at download."
-            : "reshade.me publishes no digest and signs no add-on build: SHA-256 recorded at download over HTTPS from the official site.",
-        _ => "Imported by you; not checked against a source.",
+            ? Loc.T("Unverified_source_GitHub_published_no_digest")
+            : Loc.T("reshade_me_publishes_no_digest_and"),
+        _ => Loc.T("Imported_by_you_not_checked_against"),
     };
 
     public override string ToString() => Label;

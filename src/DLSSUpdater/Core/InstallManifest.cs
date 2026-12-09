@@ -98,6 +98,8 @@ public sealed class InstallManifest
     public bool Streamline { get; set; }
     /// <summary>Values we wrote into OptiScaler.ini / ReShade.ini last time, keyed "Section/Key".</summary>
     public Dictionary<string, string> OptiIni { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The files of a mainline OptiScaler package that sit loose beside the game's exe (F5's sit in its <c>OptiScaler\</c> folder), as in <see cref="Files"/>.</summary>
+    public List<string> OptiLoose { get; set; } = [];
     public Dictionary<string, string> ReShadeIni { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public bool AntiCheatConfirmed { get; set; }
     /// <summary>The clashes (<see cref="Installer.ConflictKey"/>) the user accepted for what is installed; kept until the selection changes them.</summary>
@@ -395,7 +397,7 @@ public sealed class InstallManifest
         !string.IsNullOrWhiteSpace(rel) && !Path.IsPathRooted(rel) && !rel.Contains(':');
 
     /// <summary>A drive or UNC path with no stream (':') after its root. Device paths (\\?\, \\.\) are not accepted.</summary>
-    private static bool IsFullPath(string? path) =>
+    internal static bool IsFullPath(string? path) =>
         !string.IsNullOrWhiteSpace(path) && Path.IsPathFullyQualified(path)
         && !(path.Length > 2 && path[0] is '\\' or '/' && path[1] is '\\' or '/' && path[2] is '?' or '.')
         && !path[Path.GetPathRoot(path)!.Length..].Contains(':');

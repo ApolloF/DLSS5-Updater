@@ -99,7 +99,7 @@ public partial class MainWindow
             _vm.IsBusy = false;
             _vm.ProgressVisible = false;
             _vm.Progress = 0;
-            _vm.Status = "Ready";
+            _vm.Status = Loc.T("Ready");
         }
     }
 

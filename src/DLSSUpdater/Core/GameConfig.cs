@@ -65,17 +65,17 @@ public static class GameConfig
     /// <summary>Game-only presets can't share a name with a global or built-in preset.</summary>
     public static string? LocalNameError(AppSettings s, string name) =>
         s.AllPresets.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
-            ? $"'{name}' is already a global or built-in preset. Pick another name."
+            ? Loc.F("is_already_a_global_or_built", name)
             : null;
 
     /// <summary>Global presets can't share a name with a built-in preset or a game-only preset (that game would shadow it).</summary>
     public static string? GlobalNameError(AppSettings s, string name, string? exceptGameId = null)
     {
         if (s.AllPresets.Any(p => p.BuiltIn && p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-            return $"'{name}' is built in and can't be replaced. Pick another name.";
+            return Loc.F("is_built_in_and_can_t", name);
         return s.Games.Any(kv => !kv.Key.Equals(exceptGameId, StringComparison.OrdinalIgnoreCase)
                                  && kv.Value.Presets?.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) == true)
-            ? $"'{name}' is already a preset of a single game. Pick another name."
+            ? Loc.F("is_already_a_preset_of_a", name)
             : null;
     }
 
@@ -91,7 +91,7 @@ public static class GameConfig
     public static string? SavePreset(AppSettings s, string gameId, string name, bool gameOnly)
     {
         name = name.Trim();
-        if (name.Length == 0) return "Enter a name.";
+        if (name.Length == 0) return Loc.T("Enter_a_name");
         var error = gameOnly ? LocalNameError(s, name) : GlobalNameError(s, name, gameId);
         if (error is not null) return error;
         var preset = new ConfigPreset { Name = name, Opti = Copy(EffectiveOpti(s, gameId)), ReShade = Copy(EffectiveReShade(s, gameId)) };
@@ -128,9 +128,9 @@ public static class GameConfig
     public static string? MakeGlobal(AppSettings s, string gameId, string name)
     {
         if (s.Games.GetValueOrDefault(gameId) is not { Presets: { } list } g || list.FirstOrDefault(p => p.Name == name) is not { } preset)
-            return "That isn't a preset of this game.";
+            return Loc.T("That_isn_t_a_preset_of");
         var error = GlobalNameError(s, name, gameId)
-                    ?? (s.Presets.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ? $"'{name}' is already a global preset." : null);
+                    ?? (s.Presets.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ? Loc.F("is_already_a_global_preset", name) : null);
         if (error is not null) return error;
         list.Remove(preset);
         if (list.Count == 0) g.Presets = null;

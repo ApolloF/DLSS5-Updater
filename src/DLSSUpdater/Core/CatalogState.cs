@@ -38,5 +38,5 @@ public sealed class CatalogState(CatalogClient client)
 
     /// <summary>A line for the game page when the catalog can't be had: offline with no copy, or nothing yet.</summary>
     public string? Problem => Picker is not null ? null
-        : Origin == CatalogOrigin.None ? "The mod catalog isn't available yet (offline and no earlier copy)." : "The catalog has no RenoDX data.";
+        : Origin == CatalogOrigin.None ? Loc.T("The_mod_catalog_isn_t_available") : Loc.T("The_catalog_has_no_RenoDX_data");
 }

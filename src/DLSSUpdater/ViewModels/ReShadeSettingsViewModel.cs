@@ -67,26 +67,26 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
             var lines = new List<string>();
             var follows = Store.DefaultReShadeBuild();
             lines.Add(follows is null
-                ? (Settings.AutoDownloadReShade ? "Nothing downloaded yet: the newest Stable add-on build from reshade.me is fetched on the first install." : "Nothing imported, and automatic download is off.")
-                : $"Default: {follows.Label} · {Bits(follows)}");
+                ? (Settings.AutoDownloadReShade ? Loc.T("Nothing_downloaded_yet_the_newest_Stable") : Loc.T("Nothing_imported_and_automatic_download_is"))
+                : Loc.F("Default_6", follows.Label, Bits(follows)));
             if (SelectedBuild is { } b)
                 lines.Add($"{b.Label} · {Bits(b)} · {b.VerificationText}");
             return string.Join(Environment.NewLine, lines);
         }
     }
 
-    private static string Bits(ReShadeBuild b) => b.Has64 && b.Has32 ? "64-bit and 32-bit" : b.Has64 ? "64-bit only" : "32-bit only";
+    private static string Bits(ReShadeBuild b) => b.Has64 && b.Has32 ? Loc.T("64_bit_and_32_bit") : b.Has64 ? Loc.T("64_bit_only") : Loc.T("32_bit_only");
 
     public void Reload()
     {
         _reloading = true;
         var pin = Settings.ReShadeId;
         DefaultChoices.Clear();
-        DefaultChoices.Add(new DlssChoice(null, "Newest Stable (add-on build)"));
+        DefaultChoices.Add(new DlssChoice(null, Loc.T("Newest_Stable_add_on_build")));
         foreach (var c in new[] { ReShadeChannel.StableNoAddons, ReShadeChannel.Nightly })
-            DefaultChoices.Add(new DlssChoice(ReShadePick.ForChannel(c), "Newest " + ReShadeBuild.ChannelLabel(c).ToLowerInvariant() + (c == ReShadeChannel.Nightly ? " (CI build)" : "")));
+            DefaultChoices.Add(new DlssChoice(ReShadePick.ForChannel(c), Loc.T("Newest_6") + ReShadeBuild.ChannelLabel(c).ToLowerInvariant() + (c == ReShadeChannel.Nightly ? Loc.T("CI_build") : "")));
         foreach (var b in Store.ReShadeBuilds) DefaultChoices.Add(new DlssChoice(b.Id, b.Label));
-        if (pin is not null && DefaultChoices.All(c => c.Tag != pin)) DefaultChoices.Add(new DlssChoice(pin, "Missing ReShade build · import again"));
+        if (pin is not null && DefaultChoices.All(c => c.Tag != pin)) DefaultChoices.Add(new DlssChoice(pin, Loc.T("Missing_ReShade_build_import_again")));
         DefaultChoice = DefaultChoices.FirstOrDefault(c => c.Tag == pin) ?? DefaultChoices[0];
 
         var selected = SelectedBuildChoice?.Tag;
@@ -122,14 +122,14 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task Import()
     {
-        var dlg = new OpenFileDialog { Filter = "ReShade|ReShade64.dll;ReShade32.dll;ReShade_Setup*.exe;*.zip|All files|*.*", Title = "Select ReShade64.dll, ReShade32.dll, a ReShade setup or a .zip" };
+        var dlg = new OpenFileDialog { Filter = Loc.T("ReShade_ReShade64_dll_ReShade32_dll_ReShade"), Title = Loc.T("Select_ReShade64_dll_ReShade32_dll_a") };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FileName);
     }
 
     [RelayCommand]
     private async Task ImportFolder()
     {
-        var dlg = new OpenFolderDialog { Title = "Select the folder with ReShade64.dll and ReShade32.dll" };
+        var dlg = new OpenFolderDialog { Title = Loc.T("Select_the_folder_with_ReShade64_dll") };
         if (dlg.ShowDialog() == true) await ImportFrom(dlg.FolderName);
     }
 
@@ -144,7 +144,7 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
             await _main.AutoCleanUpAfterImportAsync();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        { Log.Error("Import of ReShade failed", ex); Views.Dialog.Show("Import failed", UserErrors.Message(ex)); }
+        { Log.Error("Import of ReShade failed", ex); Views.Dialog.Show(Loc.T("Import_failed"), UserErrors.Message(ex)); }
     }
 
     [RelayCommand]
@@ -157,14 +157,14 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
             await _changed();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FileNotFoundException)
-        { Log.Error("Could not rename the ReShade build", ex); Views.Dialog.Show("Rename failed", UserErrors.Message(ex)); }
+        { Log.Error("Could not rename the ReShade build", ex); Views.Dialog.Show(Loc.T("Rename_failed"), UserErrors.Message(ex)); }
     }
 
     [RelayCommand]
     private async Task Remove()
     {
         if (SelectedBuild is not { } build) return;
-        if (!Views.Dialog.Confirm("Remove from library", $"Remove ReShade {build.Label} from the library? Games that already have it keep their copy.", "Remove", danger: true)) return;
+        if (!Views.Dialog.Confirm(Loc.T("Remove_from_library"), Loc.F("Remove_ReShade_from_the_library_Games", build.Label), Loc.T("Remove"), danger: true)) return;
         try
         {
             Store.RemoveReShade(build.Id);
@@ -185,14 +185,14 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
         LegacyVersions.Clear();
         foreach (var v in versions) LegacyVersions.Add(v);
         SelectedLegacy = LegacyVersions.FirstOrDefault();
-        if (versions.Count == 0) Views.Dialog.Show("Older ReShade versions", "The list of versions couldn't be loaded (GitHub unreachable or rate-limited). Try again later.");
+        if (versions.Count == 0) Views.Dialog.Show(Loc.T("Older_ReShade_versions"), Loc.T("The_list_of_versions_couldn_t"));
     }
 
     [RelayCommand]
     private async Task DownloadLegacy()
     {
         if (SelectedLegacy is not { } version) return;
-        await _main.RunJob($"Downloading ReShade {version}", async ct =>
+        await _main.RunJob(Loc.F("Downloading_ReShade", version), async ct =>
         {
             await Store.DownloadReShadeLegacyAsync(version, _main.TransferProgress(), ct);
             await _changed();
@@ -210,14 +210,14 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
     {
         try { Process.Start(new ProcessStartInfo(ReShadeIniTemplate.EnsureFile()) { UseShellExecute = true }); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        { Log.Error("Could not open the ReShade.ini template", ex); Views.Dialog.Show("Template", $"Could not open {AppPaths.ReShadeTemplate}: {UserErrors.Message(ex)}"); }
+        { Log.Error("Could not open the ReShade.ini template", ex); Views.Dialog.Show(Loc.T("Template"), Loc.F("Could_not_open", AppPaths.ReShadeTemplate, UserErrors.Message(ex))); }
     }
 
     [RelayCommand]
     [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML as a command; the generated command needs an instance member")]
     private void ResetTemplate()
     {
-        if (!Views.Dialog.Confirm("Reset template", "Put the shipped ReShade.ini template back? Your edits to it are lost; games keep their ReShade.ini.", "Reset", danger: true)) return;
+        if (!Views.Dialog.Confirm(Loc.T("Reset_template"), Loc.T("Put_the_shipped_ReShade_ini_template"), Loc.T("Reset"), danger: true)) return;
         try { ReShadeIniTemplate.Reset(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { Log.Error("Could not reset the ReShade.ini template", ex); }
@@ -236,10 +236,9 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task InstallLayer()
     {
-        if (!Views.Dialog.Confirm("Install the Vulkan layer",
-                "ReShade reaches Vulkan games through a layer registered for the whole PC (C:\\ProgramData\\ReShade and one HKLM registry entry). " +
-                "Windows will ask for administrator rights for this step only; DLSS5 Updater itself stays unelevated.", "Install")) return;
-        await _main.RunJob("Installing the ReShade Vulkan layer", async ct =>
+        if (!Views.Dialog.Confirm(Loc.T("Install_the_Vulkan_layer"),
+                Loc.T("ReShade_reaches_Vulkan_games_through_a"), Loc.T("Install"))) return;
+        await _main.RunJob(Loc.T("Installing_the_ReShade_Vulkan_layer"), async ct =>
         {
             var file = await Store.EnsureReShadeAsync(null, 64, _main.TransferProgress(), ct);
             try { await Store.EnsureReShadeAsync(file.Build.Id, 32, _main.TransferProgress(), ct); }
@@ -248,7 +247,7 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
             var build = Store.ReShadeBuilds.First(b => b.Id == file.Build.Id);
             if (VulkanLayer.WhyNotLayer(build) is { } why)
             {
-                Views.Dialog.Show("Vulkan layer", why);
+                Views.Dialog.Show(Loc.T("Vulkan_layer_2"), why);
                 return;
             }
             await RunElevated(VulkanLayerCommand.InstallArguments(ComponentStore.ReShadeBuildDir(build), build), "installed");
@@ -258,8 +257,8 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
     [RelayCommand]
     private async Task RemoveLayer()
     {
-        if (!Views.Dialog.Confirm("Remove the Vulkan layer", "Vulkan games stop loading ReShade until it is installed again. Windows will ask for administrator rights for this step only.", "Remove", danger: true)) return;
-        await _main.RunJob("Removing the ReShade Vulkan layer", _ => RunElevated(VulkanLayerCommand.RemoveArguments, "removed"));
+        if (!Views.Dialog.Confirm(Loc.T("Remove_the_Vulkan_layer"), Loc.T("Vulkan_games_stop_loading_ReShade_until"), Loc.T("Remove"), danger: true)) return;
+        await _main.RunJob(Loc.T("Removing_the_ReShade_Vulkan_layer"), _ => RunElevated(VulkanLayerCommand.RemoveArguments, "removed"));
     }
 
     private async Task RunElevated(IReadOnlyList<string> arguments, string done)
@@ -270,7 +269,7 @@ public sealed partial class ReShadeSettingsViewModel : ObservableObject
             Log.Info($"ReShade Vulkan layer {done}");
         }
         catch (OperationCanceledException) { Log.Info("Vulkan layer: the administrator prompt was declined, nothing changed"); }
-        catch (VulkanLayerException ex) { Log.Error("Vulkan layer", ex); Views.Dialog.Show("Vulkan layer", ex.Message); }
+        catch (VulkanLayerException ex) { Log.Error("Vulkan layer", ex); Views.Dialog.Show(Loc.T("Vulkan_layer_2"), ex.Message); }
         RefreshLayer();
     }
 }

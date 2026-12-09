@@ -56,9 +56,9 @@ public static class FrameLimitIni
                 continue;
             }
             var eq = line.IndexOf('=');
-            if (eq <= 0 || section.Length == 0) { errors.Add($"\"{line}\" isn't key=value or a [Section] header"); continue; }
+            if (eq <= 0 || section.Length == 0) { errors.Add(Loc.F("isn_t_key_value_or_a", line)); continue; }
             var key = line[..eq].Trim();
-            if (key.Length == 0) { errors.Add($"\"{line}\" has no key"); continue; }
+            if (key.Length == 0) { errors.Add(Loc.F("has_no_key", line)); continue; }
             items.RemoveAll(i => i.Item1.Equals(section, StringComparison.OrdinalIgnoreCase) && i.Item2.Equals(key, StringComparison.OrdinalIgnoreCase));
             items.Add((section, key, line[(eq + 1)..].Trim()));
         }
@@ -76,7 +76,7 @@ public static class FrameLimitPlanner
     public static LimitPlan Addon(GameInfo game, string targetDir, LimitMethod method, LimiterBuild build, string buildFile, int fps, bool? osd, string? userIni,
         bool force, InstalledComponent? existing)
     {
-        if (!LimitMethods.IsAddon(method)) throw new ArgumentException("Not an add-on limiter.", nameof(method));
+        if (!LimitMethods.IsAddon(method)) throw new ArgumentException(Loc.T("Not_an_add_on_limiter"), nameof(method));
         targetDir = FileUtil.Normalize(targetDir);
         var warnings = new List<string>();
         var addonDir = ReShadeAddonPath.Resolve(targetDir, game.Root);
@@ -87,7 +87,7 @@ public static class FrameLimitPlanner
         var other = method == LimitMethod.ReLimiter ? LimitMethod.DisplayCommander : LimitMethod.ReLimiter;
         foreach (var f in LimiterFiles.All.Where(f => f.LimiterId == LimitMethods.ComponentOf(other)))
             if (File.Exists(Path.Combine(addonDir, f.Name)))
-                warnings.Add($"{f.Name} is also in the add-on folder (not installed by this app). Two frame limiters in one game fight over the same frames; remove one of them.");
+                warnings.Add(Loc.F("is_also_in_the_add_on_3", f.Name));
 
         var edits = Edits(game, targetDir, method, iniFile, FrameLimitIni.Keys(method, fps, osd), userIni, force, existing);
         var plan = new ComponentPlan(LimitMethods.ComponentOf(method)!)
@@ -119,7 +119,7 @@ public static class FrameLimitPlanner
         IReadOnlyList<(string Section, string Key, string Value)> ours, string? userIni, bool force, InstalledComponent? existing)
     {
         var (own, errors) = FrameLimitIni.ParseOverrides(userIni, FrameLimitIni.SectionOf(method));
-        if (errors.Count > 0) throw new InvalidOperationException("The extra ini lines for this limiter have a problem: " + string.Join("; ", errors) + ".");
+        if (errors.Count > 0) throw new InvalidOperationException(Loc.T("The_extra_ini_lines_for_this") + string.Join("; ", errors) + ".");
         bool Overridden((string Section, string Key, string Value) k) =>
             own.Any(o => o.Section.Equals(k.Section, StringComparison.OrdinalIgnoreCase) && o.Key.Equals(k.Key, StringComparison.OrdinalIgnoreCase));
 

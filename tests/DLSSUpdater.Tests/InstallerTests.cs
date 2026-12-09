@@ -20,7 +20,7 @@ public class InstallerTests : IDisposable
         _target = Path.Combine(_root, @"Game\Binaries\Win64");
         _store = new ComponentStore(new GitHubClient(), () => true);
 
-        SeedOpti("v9.9.9", "OPTI-1");
+        SeedOpti("v0.1.30-f5", "OPTI-1");
         SeedMfg("1.0", "MFG-1");
         SeedDlss("v310.9.1", "NEW");
         Write(Path.Combine(AppPaths.Components, ComponentStore.DlssNrFile), "NR");
@@ -40,6 +40,7 @@ public class InstallerTests : IDisposable
 
     public void Dispose()
     {
+        GC.SuppressFinalize(this);
         try
         {
             // Tests lock files read-only the way users do; Directory.Delete refuses those.
@@ -47,7 +48,6 @@ public class InstallerTests : IDisposable
             Directory.Delete(_tmp, true);
         }
         catch (IOException) { }
-        GC.SuppressFinalize(this);
     }
 
     private static void Write(string path, string content)
@@ -61,6 +61,7 @@ public class InstallerTests : IDisposable
         var pkg = Path.Combine(ComponentStore.TagDir(Component.OptiScaler, tag), "pkg");
         Write(Path.Combine(pkg, "OptiScaler.dll"), content);
         Write(Path.Combine(pkg, "OptiScaler.ini"), ReleaseIni);
+        Write(Path.Combine(pkg, "nvngx.dll_dlssnr.dll"), "FORWARDER");
         Write(Path.Combine(pkg, @"OptiScaler\libxess.dll"), "XESS");
         Write(Path.Combine(pkg, @"OptiScaler\dlssnr\README.md"), "doc");
         Write(Path.Combine(pkg, @"Licenses\XeSS_LICENSE.txt"), "lic");
@@ -131,7 +132,7 @@ public class InstallerTests : IDisposable
         Assert.Equal("XESS", T(@"OptiScaler\libxess.dll"));
         Assert.False(File.Exists(Path.Combine(_target, @"OptiScaler\dlssnr\README.md")));
         Assert.False(File.Exists(Path.Combine(_target, "setup_windows.bat")));
-        Assert.False(File.Exists(Path.Combine(_target, "nvngx.dll_dlssnr.dll")));
+        Assert.Equal("FORWARDER", T("nvngx.dll_dlssnr.dll")); // F5's forwarder replaces the leftover of an older build
         Assert.Equal("NEW-nvngx_dlssg.dll", T("nvngx_dlssg.dll"));
         Assert.Equal("NEW-nvngx_dlss.dll", File.ReadAllText(Path.Combine(_root, @"Engine\Plugins\Runtime\Nvidia\DLSS\Binaries\ThirdParty\Win64\nvngx_dlss.dll")));
         Assert.False(File.Exists(Path.Combine(_target, "nvngx_dlss.dll"))); // game already ships SR
@@ -142,11 +143,11 @@ public class InstallerTests : IDisposable
         Assert.Equal("true", ini.Get("Hotfix", "ManualInputPolling"));
 
         var m = InstallManifest.Load(_target)!;
-        Assert.Equal("v9.9.9", m.OptiTag);
+        Assert.Equal("v0.1.30-f5", m.OptiTag);
         Assert.Equal("v310.9.1", m.DlssTag);
 
         // New releases arrive: reinstall must replace our files without clobbering the original backups.
-        SeedOpti("v10.0.0", "OPTI-2");
+        SeedOpti("v0.1.31-f5", "OPTI-2");
         SeedDlss("v310.10.0", "NEWER");
         await installer.InstallAsync(Game(), _target, Full, null, default);
         Assert.Equal("OPTI-2", T("dxgi.dll"));
@@ -201,7 +202,7 @@ public class InstallerTests : IDisposable
         // Settings changed in the OptiScaler overlay survive the next release.
         ini.Set("DlssNr", "Passes", "2");
         ini.Save(Path.Combine(_target, "OptiScaler.ini"));
-        SeedOpti("v10.0.0", "OPTI-2");
+        SeedOpti("v0.1.31-f5", "OPTI-2");
         await installer.InstallAsync(Game(), _target, Full, null, default);
         ini = IniFile.Load(Path.Combine(_target, "OptiScaler.ini"));
         Assert.Equal("2", ini.Get("DlssNr", "Passes"));
@@ -323,7 +324,7 @@ public class InstallerTests : IDisposable
     }
 
     [Fact]
-    public async Task F5Build_PlacesForwarder_AndSwitchingBackRemovesIt_AndUninstallRestores()
+    public async Task F5Build_PlacesForwarder_AndUninstallRestores()
     {
         var before = Snapshot();
         var installer = new Installer(_store);
@@ -337,12 +338,57 @@ public class InstallerTests : IDisposable
         Assert.Equal("v0.1.32-f5", InstallManifest.Load(_target)!.OptiTag);
         Assert.True(InstallManifest.Load(_target)!.Owns(Path.GetRelativePath(_root, Path.Combine(_target, "nvngx.dll_dlssnr.dll"))));
 
-        SeedOpti("v9.9.9", "OPTI-1");
-        await installer.InstallAsync(Game(), _target, o, null, default);
-        Assert.Equal("OPTI-1", T("dxgi.dll"));
-        Assert.False(File.Exists(Path.Combine(_target, "nvngx.dll_dlssnr.dll")));
+        await Installer.UninstallAsync(Game(), _target, default);
+        Assert.Equal(before, Snapshot());
+    }
+
+    private void SeedF5Low(string tag)
+    {
+        SeedOpti(tag, "OPTI-F5");
+        var pkg = Path.Combine(ComponentStore.TagDir(Component.OptiScaler, tag), "pkg");
+        Write(Path.Combine(pkg, "nvngx.dll_dlssnr.dll"), "FORWARDER");
+        Write(Path.Combine(pkg, @"OptiScaler\plugins\f5low.dll"), "F5LOW");
+        Write(Path.Combine(pkg, @"OptiScaler\libxess_fg.dll"), "XESS-FG-NEW");
+    }
+
+    [Fact]
+    public async Task F5Build_InstallsTheF5LowPlugin_RecordsTheFolder_AndUninstallRemovesIt()
+    {
+        var before = Snapshot();
+        var installer = new Installer(_store);
+        SeedF5Low("v0.1.38-f5");
+
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Opti = true, Proxy = "dxgi.dll" }, null, default);
+
+        Assert.Equal("F5LOW", T(@"OptiScaler\plugins\f5low.dll"));
+        Assert.Equal("XESS-FG-NEW", T(@"OptiScaler\libxess_fg.dll"));
+        var m = InstallManifest.Load(_target)!;
+        Assert.Equal("v0.1.38-f5", m.OptiTag);
+        Assert.Contains(m.Dirs, d => d.EndsWith("OptiScaler", StringComparison.OrdinalIgnoreCase));
 
         await Installer.UninstallAsync(Game(), _target, default);
+        Assert.False(Directory.Exists(Path.Combine(_target, "OptiScaler")));
+        Assert.Equal(before, Snapshot());
+    }
+
+    [Fact]
+    public async Task F5Build_WithAnOptiScalerFolderAlreadyInTheGame_TracksEachFile_AndUninstallRestoresTheGamesOwn()
+    {
+        Write(Path.Combine(_target, @"OptiScaler\libxess_fg.dll"), "GAME-XESS-FG");
+        var before = Snapshot();
+        var installer = new Installer(_store);
+        SeedF5Low("v0.1.38-f5");
+
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Opti = true, Proxy = "dxgi.dll" }, null, default);
+
+        Assert.Equal("F5LOW", T(@"OptiScaler\plugins\f5low.dll"));
+        Assert.Equal("XESS-FG-NEW", T(@"OptiScaler\libxess_fg.dll"));
+        var m = InstallManifest.Load(_target)!;
+        Assert.True(m.Owns(Path.GetRelativePath(_root, Path.Combine(_target, @"OptiScaler\plugins\f5low.dll"))));
+
+        await Installer.UninstallAsync(Game(), _target, default);
+        Assert.Equal("GAME-XESS-FG", T(@"OptiScaler\libxess_fg.dll"));
+        Assert.False(File.Exists(Path.Combine(_target, @"OptiScaler\plugins\f5low.dll")));
         Assert.Equal(before, Snapshot());
     }
 
@@ -812,18 +858,18 @@ public class InstallerTests : IDisposable
     {
         var installer = new Installer(_store);
         await installer.InstallAsync(Game(), _target, Full, null, default);
-        SeedOpti("v10.0.0", "OPTI-2");
+        SeedOpti("v0.1.31-f5", "OPTI-2");
         SeedMfg("2.0", "MFG-2");
 
         var m = InstallManifest.Read(_target)!;
         await installer.InstallAsync(Game(), _target, Full.KeepingInstalledVersions(m), null, default);
         Assert.Equal("OPTI-1", T("dxgi.dll"));
         Assert.Equal("MFG-1", T(ComponentStore.MfgFile));
-        Assert.Equal("v9.9.9", InstallManifest.Read(_target)!.OptiTag);
+        Assert.Equal("v0.1.30-f5", InstallManifest.Read(_target)!.OptiTag);
         Assert.Equal("1.0", InstallManifest.Read(_target)!.MfgTag);
 
         // The installed release left the cache: OptiScaler is left alone rather than upgraded.
-        Directory.Delete(ComponentStore.TagDir(Component.OptiScaler, "v9.9.9"), true);
+        Directory.Delete(ComponentStore.TagDir(Component.OptiScaler, "v0.1.30-f5"), true);
         var o = Full.KeepingInstalledVersions(InstallManifest.Read(_target)!);
         Assert.False(o.Opti);
         Assert.True(o.Mfg);
@@ -869,7 +915,7 @@ public class InstallerTests : IDisposable
         Assert.Equal("MFG-1", File.ReadAllText(Path.Combine(elsewhere, ComponentStore.MfgFile)));
         Assert.Equal("NEW-nvngx_dlssg.dll", T("nvngx_dlssg.dll"));
 
-        SeedOpti("v10.0.0", "OPTI-2");
+        SeedOpti("v0.1.31-f5", "OPTI-2");
         await installer.InstallAsync(Game(), elsewhere, Full, null, default);
         Assert.Equal("OPTI-2", File.ReadAllText(Path.Combine(elsewhere, "dxgi.dll")));
 
@@ -988,7 +1034,7 @@ public class InstallerTests : IDisposable
         Assert.All(m.Files.Concat(m.Dirs).Concat(m.Backups.SelectMany(b => new[] { b.Original, b.Backup })),
             e => Assert.False(Path.IsPathRooted(e), e));
 
-        SeedOpti("v10.0.0", "OPTI-2");
+        SeedOpti("v0.1.31-f5", "OPTI-2");
         await installer.InstallAsync(Game(), via, Full, null, default);
         Assert.Equal("OPTI-2", File.ReadAllText(Path.Combine(elsewhere, "dxgi.dll")));
 
@@ -1402,6 +1448,63 @@ public class InstallerTests : IDisposable
         Assert.Null(ini.Get("DLSSG", "AdaMfgUnlock"));
     }
 
+    private const string F5Ini039 = ReleaseIni + "[F5Low]\nVulkanTearing=auto\nVulkanPacer=auto\n[DLSSG]\nPreset=auto\n[Memory]\nProtectMemory=auto\n[XeSS]\nUnrealDepth=auto\n";
+
+    private static readonly IniOverride[] F5Keys039 =
+    [
+        new("F5Low", "VulkanTearing", "false"), new("F5Low", "VulkanPacer", "false"), new("DLSSG", "Preset", "C"),
+        new("Memory", "ProtectMemory", "all"), new("XeSS", "UnrealDepth", "false"),
+    ];
+
+    [Fact]
+    public async Task F5Keys039_AreWrittenFromThatBuild_AndGoWhenAnOlderBuildIsInstalled()
+    {
+        var installer = new Installer(_store);
+        var o = Full with { Overrides = [.. TestProfiles.Recommended(), .. F5Keys039] };
+
+        SeedF5("v0.1.38-f5", ReleaseIni, bundledStreamline: false);
+        await installer.InstallAsync(Game(), _target, o, null, default);
+        var ini = IniFile.Load(Path.Combine(_target, "OptiScaler.ini"));
+        foreach (var k in F5Keys039) Assert.Null(ini.Get(k.Section, k.Key));
+
+        SeedF5("v0.1.39-f5", F5Ini039, bundledStreamline: false);
+        await installer.InstallAsync(Game(), _target, o, null, default);
+        ini = IniFile.Load(Path.Combine(_target, "OptiScaler.ini"));
+        foreach (var k in F5Keys039) Assert.Equal(k.Value, ini.Get(k.Section, k.Key));
+        Assert.Equal("v0.1.39-f5", InstallManifest.Load(_target)!.OptiTag);
+        Assert.All(F5Keys039, k => Assert.Contains(k.Id, InstallManifest.Load(_target)!.OptiIni.Keys, StringComparer.OrdinalIgnoreCase));
+
+        await installer.InstallAsync(Game(), _target, o with { OptiTag = "v0.1.38-f5" }, null, default);
+        ini = IniFile.Load(Path.Combine(_target, "OptiScaler.ini"));
+        foreach (var k in F5Keys039) Assert.Null(ini.Get(k.Section, k.Key));
+        Assert.DoesNotContain(InstallManifest.Load(_target)!.OptiIni.Keys, k => F5Keys039.Any(f => f.Id.Equals(k, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    public async Task F5Build039_MirrorsTheRenamedVulkanFfxDlls_AndUninstallRemovesThem()
+    {
+        var before = Snapshot();
+        var installer = new Installer(_store);
+        SeedF5Low("v0.1.39-f5");
+        var pkg = Path.Combine(ComponentStore.TagDir(Component.OptiScaler, "v0.1.39-f5"), "pkg", "OptiScaler");
+        foreach (var f in new[] { "amd_fidelityfx_upscaler_vk.dll", "amd_fidelityfx_loader_vk.dll", "amd_fidelityfx_framegeneration_vk.dll" })
+            Write(Path.Combine(pkg, f), f);
+
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Opti = true, Proxy = "dxgi.dll" }, null, default);
+
+        var m = InstallManifest.Load(_target)!;
+        Assert.Equal("v0.1.39-f5", m.OptiTag);
+        foreach (var f in new[] { "amd_fidelityfx_upscaler_vk.dll", "amd_fidelityfx_loader_vk.dll", "amd_fidelityfx_framegeneration_vk.dll" })
+        {
+            Assert.Equal(f, T(Path.Combine("OptiScaler", f)));
+            Assert.Contains(m.Dirs, d => d.EndsWith("OptiScaler", StringComparison.OrdinalIgnoreCase));
+        }
+        Assert.Equal("F5LOW", T(@"OptiScaler\plugins\f5low.dll"));
+
+        await Installer.UninstallAsync(Game(), _target, default);
+        Assert.Equal(before, Snapshot());
+    }
+
     [Theory]
     [InlineData("detect", true)]
     [InlineData("true", true)]
@@ -1479,6 +1582,67 @@ public class InstallerTests : IDisposable
         Assert.Null(m.ReShadeSha);
     }
 
+    [Fact]
+    public async Task ReShadeOnlyMode_WithReShadeOff_InstallsNoInjector()
+    {
+        await new Installer(_store).InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.ReShadeOnly, Proxy = "dxgi.dll" }, null, default);
+
+        Assert.Equal("OTHER-MOD", T("dxgi.dll")); // the game's own dxgi.dll is back
+        Assert.False(InstallManifest.Read(_target)?.ReShade ?? false);
+    }
+
+    [Fact]
+    public async Task UntickingReShade_TakesTheReShadeProxyOut_ButTheDlssOnlyButtonKeepsIt()
+    {
+        var installer = new Installer(_store);
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.ReShadeOnly, ReShade = true, Proxy = "dxgi.dll" }, null, default);
+        Assert.Equal("RESHADE", T("dxgi.dll"));
+
+        // The DLSS only button: OptiScaler mode, nothing on.
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.OptiScaler, Proxy = "dxgi.dll" }, null, default);
+        Assert.Equal("RESHADE", T("dxgi.dll"));
+        Assert.True(InstallManifest.Read(_target)!.ReShade);
+
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.ReShadeOnly, Proxy = "dxgi.dll" }, null, default);
+        var m = InstallManifest.Read(_target);
+        Assert.Equal("OTHER-MOD", T("dxgi.dll")); // the game's own dxgi.dll is back
+        Assert.False(m?.ReShade ?? false);
+        Assert.Null(m?.Proxy);
+    }
+
+    [Fact]
+    public async Task UntickingOptiScalerAndReShade_TakesOptiScalerOut()
+    {
+        var installer = new Installer(_store);
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Opti = true, Proxy = "dxgi.dll", Overrides = TestProfiles.Recommended() }, null, default);
+        Assert.Equal("OPTI-1", T("dxgi.dll"));
+
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Mode = InstallMode.ReShadeOnly, Proxy = "dxgi.dll" }, null, default);
+
+        Assert.Equal("OTHER-MOD", T("dxgi.dll")); // the game's own dxgi.dll is back
+        Assert.False(InstallManifest.Read(_target)?.Opti ?? false);
+    }
+
+    [Fact]
+    public async Task ReShadeOnlyMode_WithReShadeOff_RefusesTheAddonsThatNeedIt() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new Installer(_store).InstallAsync(Game(), _target,
+            new InstallOptions { Mode = InstallMode.ReShadeOnly, Mfg = true, Proxy = "dxgi.dll" }, null, default));
+
+    [Fact]
+    public async Task OptiScalerMode_MfgUnlockWithoutReShade_InstallsTheReShadeThatLoadsIt()
+    {
+        // MFG Unlock is a ReShade add-on: next to OptiScaler nothing loads it unless OptiScaler loads ReShade64.dll.
+        await new Installer(_store).InstallAsync(Game(), _target, Full with { ReShade = false }, null, default);
+
+        var m = InstallManifest.Read(_target)!;
+        Assert.Equal("MFG-1", T(ComponentStore.MfgFile));
+        Assert.Equal("RESHADE", T(ComponentStore.ReShadeFile));
+        Assert.Equal("true", IniFile.Load(Path.Combine(_target, "OptiScaler.ini")).Get("Plugins", "LoadReshade"));
+        Assert.True(m.Mfg);
+        Assert.True(m.ReShade);
+        Assert.Equal(InstallMode.OptiScaler, m.Mode);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -1490,7 +1654,7 @@ public class InstallerTests : IDisposable
         Assert.Equal("RESHADE", T(ComponentStore.ReShadeFile));
         Assert.Equal("true", IniFile.Load(Path.Combine(_target, "OptiScaler.ini")).Get("Plugins", "LoadReshade"));
 
-        await installer.InstallAsync(Game(), _target, Full with { ReShade = false }, null, default);
+        await installer.InstallAsync(Game(), _target, Full with { ReShade = false, Mfg = false }, null, default);
         var m = InstallManifest.Read(_target)!;
         Assert.False(m.ReShade);
         Assert.Null(m.ReShadeSha);
@@ -1501,7 +1665,7 @@ public class InstallerTests : IDisposable
         Assert.Equal(gameHadReShade ? "true" : "auto", IniFile.Load(Path.Combine(_target, "OptiScaler.ini")).Get("Plugins", "LoadReshade"));
 
         // "Update all" reproduces the record and doesn't bring ReShade back.
-        await installer.InstallAsync(Game(), _target, Full with { ReShade = m.ReShade }, null, default);
+        await installer.InstallAsync(Game(), _target, Full with { ReShade = m.ReShade, Mfg = m.Mfg }, null, default);
         Assert.False(InstallManifest.Read(_target)!.ReShade);
         if (!gameHadReShade) Assert.False(File.Exists(Path.Combine(_target, ComponentStore.ReShadeFile)));
     }
@@ -1636,6 +1800,109 @@ public class InstallerTests : IDisposable
     }
 
     [Fact]
+    public async Task Backups_CarryTheSuffix_AndNoDllLivesInTheBackupFolder()
+    {
+        var installer = new Installer(_store);
+        var before = Snapshot();
+        await installer.InstallAsync(Game(), _target, Full, null, default);
+        SeedDlss("v310.10.0", "NEWER");
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Dlss = true }, null, default);
+
+        var backups = InstallManifest.Read(_target)!.Backups;
+        Assert.NotEmpty(backups);
+        Assert.All(backups, b => Assert.EndsWith(Installer.BackupSuffix, b.Backup));
+        var files = Directory.EnumerateFiles(InstallManifest.BackupDirFor(_target), "*", SearchOption.AllDirectories).ToList();
+        Assert.NotEmpty(files);
+        Assert.All(files, f => Assert.EndsWith(Installer.BackupSuffix, f));
+        Assert.DoesNotContain(files, f => f.EndsWith(".dll", StringComparison.OrdinalIgnoreCase));
+
+        await Installer.UninstallAsync(Game(), _target, default);
+        Assert.Equal(before.OrderBy(k => k.Key), Snapshot().OrderBy(k => k.Key));
+    }
+
+    [Fact]
+    public async Task BackupNameTaken_GetsANumberBeforeTheSuffix()
+    {
+        var taken = Path.Combine(InstallManifest.BackupDirFor(_target), @"Game\Binaries\Win64\dxgi.dll" + Installer.BackupSuffix);
+        Write(taken, "STRAY");
+        var installer = new Installer(_store);
+        await installer.InstallAsync(Game(), _target, Full, null, default);
+
+        var entry = InstallManifest.Read(_target)!.BackupOf(Rel(Path.Combine(_target, "dxgi.dll")))!;
+        Assert.EndsWith(".1" + Installer.BackupSuffix, entry.Backup);
+        Assert.Equal("OTHER-MOD", File.ReadAllText(Path.Combine(InstallManifest.BackupDirFor(_target), entry.Backup)));
+        Assert.Equal("STRAY", File.ReadAllText(taken));
+
+        await Installer.UninstallAsync(Game(), _target, default);
+        Assert.Equal("OTHER-MOD", T("dxgi.dll"));
+    }
+
+    /// <summary>Puts an installed record back the way versions before the suffix wrote it.</summary>
+    private void MakeBackupsLegacy()
+    {
+        var m = InstallManifest.Read(_target)!;
+        var dir = InstallManifest.BackupDirFor(_target);
+        foreach (var b in m.Backups)
+        {
+            var legacy = b.Backup[..^Installer.BackupSuffix.Length];
+            File.Move(Path.Combine(dir, b.Backup), Path.Combine(dir, legacy));
+            foreach (var c in m.Components)
+                foreach (var k in c.Backups.Where(kv => kv.Value == b.Backup).Select(kv => kv.Key).ToList()) c.Backups[k] = legacy;
+            b.Backup = legacy;
+        }
+        m.Save(_target);
+    }
+
+    [Fact]
+    public async Task RecordFromBeforeTheSuffix_IsMigratedOnTheNextInstall_AndStillUninstalls()
+    {
+        var installer = new Installer(_store);
+        var before = Snapshot();
+        await installer.InstallAsync(Game(), _target, Full, null, default);
+        MakeBackupsLegacy();
+        var dir = InstallManifest.BackupDirFor(_target);
+        Assert.Contains(Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories), f => f.EndsWith(".dll"));
+
+        SeedDlss("v310.10.0", "NEWER");
+        await installer.InstallAsync(Game(), _target, new InstallOptions { Dlss = true }, null, default);
+
+        var m = InstallManifest.Read(_target)!;
+        Assert.All(m.Backups, b => Assert.EndsWith(Installer.BackupSuffix, b.Backup));
+        Assert.All(m.Components.SelectMany(c => c.Backups.Values), v => Assert.EndsWith(Installer.BackupSuffix, v));
+        Assert.All(Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories), f => Assert.EndsWith(Installer.BackupSuffix, f));
+
+        await Installer.UninstallAsync(Game(), _target, default);
+        Assert.Equal(before.OrderBy(k => k.Key), Snapshot().OrderBy(k => k.Key));
+    }
+
+    [Fact]
+    public async Task RecordFromBeforeTheSuffix_MissingBackupFile_DoesNotStopTheMigration()
+    {
+        var installer = new Installer(_store);
+        await installer.InstallAsync(Game(), _target, Full, null, default);
+        MakeBackupsLegacy();
+        var dir = InstallManifest.BackupDirFor(_target);
+        File.Delete(Path.Combine(dir, InstallManifest.Read(_target)!.Backups[0].Backup));
+
+        await installer.InstallAsync(Game(), _target, Full, null, default);
+
+        Assert.All(InstallManifest.Read(_target)!.Backups, b => Assert.EndsWith(Installer.BackupSuffix, b.Backup));
+        Assert.All(Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories), f => Assert.EndsWith(Installer.BackupSuffix, f));
+    }
+
+    [Fact]
+    public async Task RecordFromBeforeTheSuffix_UninstallsWithoutAnInstallFirst()
+    {
+        var installer = new Installer(_store);
+        var before = Snapshot();
+        await installer.InstallAsync(Game(), _target, Full, null, default);
+        MakeBackupsLegacy();
+
+        await Installer.UninstallAsync(Game(), _target, default);
+        Assert.Equal(before.OrderBy(k => k.Key), Snapshot().OrderBy(k => k.Key));
+    }
+
+    [Fact]
     public async Task OtherInstallRecordUnreadable_DlssSwapSkipped()
     {
         var installer = new Installer(_store);
@@ -1704,5 +1971,134 @@ public class InstallerTests : IDisposable
         Assert.False(Directory.Exists(link));
         Assert.Equal("KEEP", File.ReadAllText(Path.Combine(outside, "keep.txt")));
         Assert.True(new FileInfo(Path.Combine(outside, "keep.txt")).IsReadOnly);
+    }
+
+    // ---------- mainline OptiScaler (next to F5) ----------
+
+    private const string MainTag = "v0.9.5-main";
+    private const string MainIni = "[Menu]\nShortcutKey=auto\n[Plugins]\nLoadReshade=auto\n[Hotfix]\nManualInputPolling=auto\n";
+
+    /// <summary>A mainline package as optiscaler/OptiScaler 0.9.5 ships it: loose files, D3D12_Optiscaler, Licenses and the setup scripts.</summary>
+    private void SeedMainline(string tag = MainTag, string content = "OPTI-MAIN", bool extraLoose = false)
+    {
+        var pkg = Path.Combine(ComponentStore.TagDir(Component.OptiScaler, tag), "pkg");
+        Write(Path.Combine(pkg, "OptiScaler.dll"), content);
+        Write(Path.Combine(pkg, "OptiScaler.ini"), MainIni);
+        Write(Path.Combine(pkg, "fakenvapi.dll"), "FAKENVAPI");
+        Write(Path.Combine(pkg, "fakenvapi.ini"), "FAKEINI");
+        Write(Path.Combine(pkg, "libxess.dll"), "MAIN-XESS");
+        Write(Path.Combine(pkg, "amd_fidelityfx_upscaler_dx12.dll"), "FFX");
+        if (extraLoose) Write(Path.Combine(pkg, "newlib.dll"), "NEWLIB");
+        Write(Path.Combine(pkg, @"D3D12_Optiscaler\D3D12Core.dll"), "D3D12CORE");
+        Write(Path.Combine(pkg, @"Licenses\FidelityFX_v1_LICENSE.md"), "lic");
+        Write(Path.Combine(pkg, "setup_windows.bat"), "bat");
+        Write(Path.Combine(pkg, "setup_linux.sh"), "sh");
+        Write(Path.Combine(pkg, "!! README_EXTRACT ALL FILES TO GAME FOLDER !!.txt"), "readme");
+        var r = new ReleaseInfo { Tag = tag };
+        ComponentStore.MarkComplete(Component.OptiScaler, r);
+        _store.OptiMain = r;
+    }
+
+    [Fact]
+    public async Task Mainline_InstallsLooseFilesNextToTheExe_WithoutNeuralRenderingKeys_AndUninstallLeavesTheGameAsItWas()
+    {
+        Write(Path.Combine(_target, "libxess.dll"), "GAME-XESS");
+        SeedMainline();
+        var before = Snapshot();
+        var installer = new Installer(_store);
+
+        await installer.InstallAsync(Game(), _target, Full with { OptiTag = MainTag, Mfg = false, Dlss = false, AddMissingDlss = false }, null, default);
+
+        Assert.Equal("OPTI-MAIN", T("dxgi.dll"));
+        Assert.Equal("FAKENVAPI", T("fakenvapi.dll"));
+        Assert.Equal("MAIN-XESS", T("libxess.dll"));
+        Assert.Equal("D3D12CORE", T(@"D3D12_Optiscaler\D3D12Core.dll"));
+        Assert.Equal("lic", T(@"Licenses\FidelityFX_v1_LICENSE.md"));
+        Assert.False(File.Exists(Path.Combine(_target, "setup_windows.bat")));
+        Assert.False(File.Exists(Path.Combine(_target, "setup_linux.sh")));
+        Assert.False(File.Exists(Path.Combine(_target, "!! README_EXTRACT ALL FILES TO GAME FOLDER !!.txt")));
+        Assert.False(Directory.Exists(Path.Combine(_target, "OptiScaler")));
+        Assert.False(File.Exists(Path.Combine(_target, "nvngx.dll_dlssnr.dll")));
+
+        var ini = IniFile.Load(Path.Combine(_target, "OptiScaler.ini"));
+        Assert.Equal("true", ini.Get("Plugins", "LoadReshade"));
+        Assert.Null(ini.Get("DlssNr", "Enabled"));
+        var m = InstallManifest.Load(_target)!;
+        Assert.Equal(MainTag, m.OptiTag);
+        Assert.Contains(m.OptiLoose, f => f.EndsWith("fakenvapi.dll", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(m.OptiLoose, f => f.EndsWith("OptiScaler.ini", StringComparison.OrdinalIgnoreCase) || f.EndsWith("setup_windows.bat", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(m.OptiIni.Keys, k => k.StartsWith("DlssNr/", StringComparison.OrdinalIgnoreCase));
+
+        await Installer.UninstallAsync(Game(), _target, default);
+        Assert.Equal(before.OrderBy(k => k.Key), Snapshot().OrderBy(k => k.Key));
+        Assert.Equal("GAME-XESS", T("libxess.dll"));
+    }
+
+    [Fact]
+    public async Task SwitchingBetweenF5AndMainline_TakesTheOtherBuildsFilesOut_BothWays()
+    {
+        SeedF5("v0.1.39-f5", F5Ini039, bundledStreamline: false);
+        SeedMainline();
+        var before = Snapshot();
+        var installer = new Installer(_store);
+        var o = new InstallOptions { Opti = true, Proxy = "dxgi.dll", DlssNr = true, Overrides = TestProfiles.Recommended() };
+
+        await installer.InstallAsync(Game(), _target, o with { OptiTag = "v0.1.39-f5" }, null, default);
+        Assert.True(Directory.Exists(Path.Combine(_target, "OptiScaler")));
+        Assert.Equal("FORWARDER", T("nvngx.dll_dlssnr.dll"));
+        Assert.Equal("true", IniFile.Load(Path.Combine(_target, "OptiScaler.ini")).Get("DlssNr", "Enabled"));
+
+        await installer.InstallAsync(Game(), _target, o with { OptiTag = MainTag }, null, default);
+        Assert.False(Directory.Exists(Path.Combine(_target, "OptiScaler")));
+        Assert.False(File.Exists(Path.Combine(_target, "nvngx.dll_dlssnr.dll")));
+        Assert.Equal("OPTI-MAIN", T("dxgi.dll"));
+        Assert.Equal("FAKENVAPI", T("fakenvapi.dll"));
+        var mainIni = IniFile.Load(Path.Combine(_target, "OptiScaler.ini"));
+        Assert.Null(mainIni.Get("DlssNr", "Enabled"));
+        Assert.Equal(MainTag, InstallManifest.Load(_target)!.OptiTag);
+
+        await installer.InstallAsync(Game(), _target, o with { OptiTag = "v0.1.39-f5" }, null, default);
+        Assert.True(Directory.Exists(Path.Combine(_target, "OptiScaler")));
+        Assert.Equal("FORWARDER", T("nvngx.dll_dlssnr.dll"));
+        foreach (var gone in new[] { "fakenvapi.dll", "fakenvapi.ini", "libxess.dll", "amd_fidelityfx_upscaler_dx12.dll", @"D3D12_Optiscaler\D3D12Core.dll" })
+            Assert.False(File.Exists(Path.Combine(_target, gone)), gone + " is still there after switching back to F5");
+        Assert.Empty(InstallManifest.Load(_target)!.OptiLoose);
+
+        await Installer.UninstallAsync(Game(), _target, default);
+        Assert.Equal(before.OrderBy(k => k.Key), Snapshot().OrderBy(k => k.Key));
+    }
+
+    [Fact]
+    public async Task UpdatingMainline_RemovesALooseFileTheNewBuildNoLongerHas_AndAddsNewOnes()
+    {
+        SeedMainline(MainTag);
+        var installer = new Installer(_store);
+        var o = new InstallOptions { Opti = true, Proxy = "dxgi.dll", OptiTag = MainTag };
+        await installer.InstallAsync(Game(), _target, o, null, default);
+        Assert.Equal("MAIN-XESS", T("libxess.dll"));
+
+        var pkg = Path.Combine(ComponentStore.TagDir(Component.OptiScaler, "v0.9.6-main"), "pkg");
+        Write(Path.Combine(pkg, "OptiScaler.dll"), "OPTI-MAIN-2");
+        Write(Path.Combine(pkg, "OptiScaler.ini"), MainIni);
+        Write(Path.Combine(pkg, "newlib.dll"), "NEWLIB");
+        Write(Path.Combine(pkg, "fakenvapi.dll"), "FAKENVAPI-2");
+        ComponentStore.MarkComplete(Component.OptiScaler, new ReleaseInfo { Tag = "v0.9.6-main" });
+        _store.OptiMain = new ReleaseInfo { Tag = "v0.9.6-main" };
+
+        await installer.InstallAsync(Game(), _target, o with { OptiTag = "v0.9.6-main" }, null, default);
+
+        Assert.Equal("OPTI-MAIN-2", T("dxgi.dll"));
+        Assert.Equal("NEWLIB", T("newlib.dll"));
+        Assert.Equal("FAKENVAPI-2", T("fakenvapi.dll"));
+        Assert.False(File.Exists(Path.Combine(_target, "libxess.dll")));
+        Assert.False(File.Exists(Path.Combine(_target, "fakenvapi.ini")));
+    }
+
+    [Fact]
+    public void Mainline_NextToAnNrAddon_IsWarnedAboutLikeF5_BecauseOptiScalerTakesOverTheNgxCalls()
+    {
+        var withAddon = new InstallOptions { Opti = true, ReShade = true, DlssNr = true, Uplift = true, OptiTag = MainTag };
+        Assert.Contains(NrAddon.OptiScaler, Installer.RoutesOf(withAddon, _target));
+        Assert.NotEmpty(Installer.Conflicts(_target, withAddon));
     }
 }

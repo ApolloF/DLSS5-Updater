@@ -25,7 +25,7 @@ public sealed class MethodMatchTests
         var table = Table(ComponentRegistry.ReShade, ComponentRegistry.MfgUnlock, ComponentRegistry.DlssNr, ComponentRegistry.Lecram,
             ComponentRegistry.Dlss, ComponentRegistry.Streamline);
 
-        var picked = MethodMatch.Picked(Choices, table, InstallMode.ReShadeOnly, clicked: Method.DlssUpdate);
+        var picked = MethodMatch.Picked(Choices, table, InstallMode.ReShadeOnly, clicked: Dlss);
 
         Assert.Same(Neural, picked);
         Assert.Equal([ComponentRegistry.Dlss, ComponentRegistry.Streamline], MethodMatch.Outside(picked, [Mfg], table));
@@ -43,9 +43,8 @@ public sealed class MethodMatchTests
     [InlineData("opti", InstallMode.OptiScaler, true, true, true)]
     [InlineData("opti", InstallMode.ReShadeOnly, true, true, false)]
     [InlineData("reshade", InstallMode.OptiScaler, true, true, null)]
-    [InlineData("reshade", InstallMode.ReShadeOnly, true, false, true)]
+    [InlineData("reshade", InstallMode.ReShadeOnly, true, true, null)]
     [InlineData("lecram", InstallMode.OptiScaler, false, true, false)]
-    [InlineData("feeder", InstallMode.OptiScaler, false, true, false)]
     [InlineData("lecram", InstallMode.ReShadeOnly, true, true, null)]
     [InlineData("mfg", InstallMode.OptiScaler, true, true, null)]
     public void RowRules_FollowTheMode(string key, InstallMode mode, bool visible, bool editable, bool? on) =>
@@ -78,7 +77,7 @@ public sealed class MethodMatchTests
         var table = Table(ComponentRegistry.OptiScaler, ComponentRegistry.Dlss);
 
         Assert.Same(Dlss, MethodMatch.Picked(Choices, table, InstallMode.OptiScaler));
-        Assert.Same(Opti, MethodMatch.Picked(Choices, table, InstallMode.OptiScaler, Method.OptiScaler));
+        Assert.Same(Opti, MethodMatch.Picked(Choices, table, InstallMode.OptiScaler, Opti));
         Assert.Equal([ComponentRegistry.Dlss], MethodMatch.Outside(Opti, [], table));
     }
 
@@ -106,8 +105,64 @@ public sealed class MethodMatchTests
     public void EveryComponentAMethodCanTurnOn_HasATableRow()
     {
         foreach (var id in new[] { ComponentRegistry.OptiScaler, ComponentRegistry.ReShade, ComponentRegistry.MfgUnlock, ComponentRegistry.DlssNr, ComponentRegistry.RenoDx,
-                     ComponentRegistry.Lecram, ComponentRegistry.Uplift, ComponentRegistry.Dfc, ComponentRegistry.Feeder, ComponentRegistry.Dlss, ComponentRegistry.Streamline })
+                     ComponentRegistry.Lecram, ComponentRegistry.Uplift, ComponentRegistry.Dlss, ComponentRegistry.Streamline })
             Assert.NotNull(ComponentTable.KeyOf(id));
         Assert.Equal(ComponentTable.Rows.Count, ComponentTable.Rows.Select(r => r.Key).Distinct().Count());
+    }
+
+    private static readonly MethodOption ShortFuse = Opt(Method.NeuralAddon, InstallMode.ReShadeOnly, ComponentRegistry.ReShade, ComponentRegistry.DlssNr, ComponentRegistry.RenoDx) with { Title = "ShortFuse card" };
+    private static readonly MethodOption Uplift = Opt(Method.NeuralAddon, InstallMode.ReShadeOnly, ComponentRegistry.ReShade, ComponentRegistry.DlssNr, ComponentRegistry.Uplift) with { Title = "Uplift card" };
+
+    [Fact]
+    public void MfgUnlockNextToOptiScaler_BringsReShade_AndUntickingReShadeTakesItOff()
+    {
+        Assert.Equal([(ComponentRegistry.ReShade, true)], ComponentTable.Follow(ComponentRegistry.MfgUnlock, true, InstallMode.OptiScaler));
+        Assert.Equal([(ComponentRegistry.MfgUnlock, false)], ComponentTable.Follow(ComponentRegistry.ReShade, false, InstallMode.OptiScaler));
+        Assert.Empty(ComponentTable.Follow(ComponentRegistry.MfgUnlock, false, InstallMode.OptiScaler));
+        Assert.Equal([(ComponentRegistry.ReShade, true)], ComponentTable.Follow(ComponentRegistry.MfgUnlock, true, InstallMode.ReShadeOnly));
+        Assert.Equal([(ComponentRegistry.DlssNr, true), (ComponentRegistry.ReShade, true)], ComponentTable.Follow(ComponentRegistry.Lecram, true, InstallMode.ReShadeOnly));
+    }
+
+    [Fact]
+    public void UntickingReShadeWithoutOptiScaler_TakesOffWhatNeedsIt()
+    {
+        Assert.Equal([(ComponentRegistry.MfgUnlock, false), (ComponentRegistry.RenoDx, false), (ComponentRegistry.Lecram, false), (ComponentRegistry.Uplift, false)],
+            ComponentTable.Follow(ComponentRegistry.ReShade, false, InstallMode.ReShadeOnly));
+        Assert.Empty(ComponentTable.Follow(ComponentRegistry.ReShade, true, InstallMode.ReShadeOnly));
+    }
+
+    [Fact]
+    public void TheMfgCardsTurnsOnLine_NamesReShade()
+    {
+        Assert.Equal("Turns on: MFG Unlock · ReShade", MethodMatch.TurnsOnText(Mfg, InstallMode.OptiScaler));
+        Assert.Equal("Turns on: MFG Unlock · ReShade", MethodMatch.TurnsOnText(Mfg, InstallMode.ReShadeOnly));
+        Assert.Equal("Turns on: ReShade · NR runtime · Lecram DLSS5 add-on. Turns off: OptiScaler F5", MethodMatch.TurnsOnText(Neural, InstallMode.OptiScaler));
+        Assert.Equal("", MethodMatch.TurnsOnText(Dlss with { Availability = Availability.NotPossible }, InstallMode.OptiScaler));
+    }
+
+    [Fact]
+    public void PickingOptiScalerAfterAReShadeCard_TurnsTheCardsReShadeOff_UnlessMfgUnlockNeedsIt()
+    {
+        Assert.Equal([ComponentRegistry.ReShade, ComponentRegistry.Lecram], MethodMatch.TurnsOff(OptiNr, Neural, [], InstallMode.ReShadeOnly));
+        Assert.Equal([ComponentRegistry.Lecram], MethodMatch.TurnsOff(OptiNr, Neural, [Mfg], InstallMode.ReShadeOnly));
+    }
+
+    [Fact]
+    public void PickingAnNrAddonCard_TurnsTheOtherNrAddonsOff_AndNeverMfgUnlock()
+    {
+        Assert.Equal([ComponentRegistry.RenoDx, ComponentRegistry.Uplift], MethodMatch.TurnsOff(Neural, null, [Mfg], InstallMode.OptiScaler));
+        Assert.Equal([ComponentRegistry.Lecram, ComponentRegistry.RenoDx], MethodMatch.TurnsOff(Uplift, Neural, [Mfg], InstallMode.ReShadeOnly));
+        Assert.Empty(MethodMatch.TurnsOff(Dlss, null, [Mfg], InstallMode.OptiScaler));
+    }
+
+    [Fact]
+    public void TwoCardsOfOneMethod_ATieGoesToTheClickedCard_AlsoAfterTheAdviceIsBuiltAgain()
+    {
+        var table = Table(ComponentRegistry.ReShade, ComponentRegistry.DlssNr, ComponentRegistry.RenoDx, ComponentRegistry.Lecram);
+        var choices = new[] { ShortFuse, Neural };
+
+        Assert.Same(ShortFuse, MethodMatch.Picked(choices, table, InstallMode.ReShadeOnly));
+        Assert.Same(Neural, MethodMatch.Picked(choices, table, InstallMode.ReShadeOnly, Neural with { Reason = "advised again" }));
+        Assert.False(MethodMatch.SameCard(ShortFuse, Neural));
     }
 }

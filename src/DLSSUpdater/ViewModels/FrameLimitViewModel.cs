@@ -77,7 +77,7 @@ public sealed partial class FrameLimitViewModel(GameViewModel game, Services ser
     }
 
     [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
-    public string FpsHint => $"{FrameLimitRules.MinFps} to {FrameLimitRules.MaxFps}";
+    public string FpsHint => Loc.F("to_2", FrameLimitRules.MinFps, FrameLimitRules.MaxFps);
 
     // ---------- ReLimiter options and the user's own ini lines ----------
 
@@ -109,9 +109,9 @@ public sealed partial class FrameLimitViewModel(GameViewModel game, Services ser
 
     public string IniHint => Method switch
     {
-        LimitMethod.ReLimiter => "Lines for relimiter.ini, one key=value per line (the [FrameLimiter] section is the default; add a [Section] line above for another). They win over what this app writes and go back with the add-on.",
-        LimitMethod.DisplayCommander => "Lines for DisplayCommander.ini, one key=value per line (the [DisplayCommander] section is the default). They win over what this app writes and go back with the add-on.",
-        _ => "Lines for Engine.ini, one key=value per line (the [SystemSettings] section is the default). They win over what this app writes and go back with the cap.",
+        LimitMethod.ReLimiter => Loc.T("Lines_for_relimiter_ini_one_key"),
+        LimitMethod.DisplayCommander => Loc.T("Lines_for_DisplayCommander_ini_one_key"),
+        _ => Loc.T("Lines_for_Engine_ini_one_key"),
     };
 
     // ---------- build (add-on methods) ----------
@@ -147,27 +147,27 @@ public sealed partial class FrameLimitViewModel(GameViewModel game, Services ser
             var cap = record?.Extras.GetValueOrDefault(FrameLimitPlanner.FpsKey) ?? FrameLimitSettings.DriverCap(Over?.PickOf(ComponentRegistry.FrameLimit))?.ToString();
             return _active switch
             {
-                LimitMethod.None => "This app has not set a frame limit for this game.",
-                LimitMethod.Driver => $"Active: NVIDIA driver limiter at {cap} FPS.",
-                LimitMethod.Unreal => $"Active: t.MaxFPS = {cap} in Engine.ini.",
-                _ => $"Active: {LimitMethods.Label(_active)} {record?.Version} at {cap} FPS" + (_needsUpdate && _resolution is { Found: true } r ? $" · update to {r.Version}" : "") + ".",
+                LimitMethod.None => Loc.T("This_app_has_not_set_a"),
+                LimitMethod.Driver => Loc.F("Active_NVIDIA_driver_limiter_at_FPS", cap),
+                LimitMethod.Unreal => Loc.F("Active_t_MaxFPS_in_Engine_ini", cap),
+                _ => Loc.F("Active_at_FPS", LimitMethods.Label(_active), record?.Version, cap) + (_needsUpdate && _resolution is { Found: true } r ? Loc.F("update_to_2", r.Version) : "") + ".",
             };
         }
     }
 
     public string MethodDescription => Method switch
     {
-        LimitMethod.Driver => "Set in the game's NVIDIA driver profile. Nothing is placed in the game, it works for every graphics API and in games with anti-cheat.",
-        LimitMethod.ReLimiter => "A ReShade add-on that paces frames (made for G-Sync / VRR displays). ReShade is installed first when the game has none.",
-        LimitMethod.DisplayCommander => "A ReShade add-on with an FPS limiter, window and display controls. ReShade is installed first when the game has none.",
-        LimitMethod.Unreal => "Sets t.MaxFPS in the game's Engine.ini. The game may ignore it or override it in its own settings.",
-        _ => "No limiter is set; an existing one is removed.",
+        LimitMethod.Driver => Loc.T("Set_in_the_game_s_NVIDIA"),
+        LimitMethod.ReLimiter => Loc.T("A_ReShade_add_on_that_paces"),
+        LimitMethod.DisplayCommander => Loc.T("A_ReShade_add_on_with_an"),
+        LimitMethod.Unreal => Loc.T("Sets_t_MaxFPS_in_the_game"),
+        _ => Loc.T("No_limiter_is_set_an_existing"),
     };
 
     public bool CanApply => Visible && _effective is { Method: not LimitMethod.None } e && game.SelectedTarget is not null && Available(e.Method);
     public bool CanRemove => Visible && _active != LimitMethod.None && game.SelectedTarget is not null;
 
-    public string ApplyText => _active == Method && _needsUpdate ? "Update" : "Apply";
+    public string ApplyText => _active == Method && _needsUpdate ? Loc.T("Update") : Loc.T("Apply");
 
     /// <summary>The chosen add-on needs the user's OK first (anti-cheat); the warning stays in <see cref="Note"/>.</summary>
     public bool NeedsAntiCheatConfirm => _effective is { } e && _env is not null && FrameLimitRules.Availability(e.Method, game.Info, _env).Warning.Length > 0 && _active != e.Method;
@@ -230,11 +230,11 @@ public sealed partial class FrameLimitViewModel(GameViewModel game, Services ser
     {
         _filling = true;
         MethodChoices.Clear();
-        MethodChoices.Add(new DlssChoice(null, $"Auto ({LimitMethods.Label(_effective!.AutoMethod)})"));
+        MethodChoices.Add(new DlssChoice(null, Loc.F("Auto_3", LimitMethods.Label(_effective!.AutoMethod))));
         foreach (var m in LimitMethods.All)
         {
             var a = FrameLimitRules.Availability(m, game.Info, _env!);
-            MethodChoices.Add(new DlssChoice(LimitMethods.Id(m), a.Available ? LimitMethods.Label(m) : $"{LimitMethods.Label(m)} (not available)"));
+            MethodChoices.Add(new DlssChoice(LimitMethods.Id(m), a.Available ? LimitMethods.Label(m) : Loc.F("not_available", LimitMethods.Label(m))));
         }
         var own = FrameLimitSettings.Method(Over?.PickOf(ComponentRegistry.FrameLimit));
         MethodChoice = MethodChoices.FirstOrDefault(c => own is not null && c.Tag == LimitMethods.Id(own.Value)) ?? MethodChoices[0];
@@ -249,11 +249,11 @@ public sealed partial class FrameLimitViewModel(GameViewModel game, Services ser
         {
             var arch = LimiterFiles.ArchOf(game.Info.Effective.Is32Bit);
             var auto = LimiterResolution.Resolve(services.Store, id, arch, CatalogLimiter(id), null);
-            BuildChoices.Add(new DlssChoice(null, auto.Found ? $"Auto ({auto.Version})" : "Auto (nothing available yet)"));
+            BuildChoices.Add(new DlssChoice(null, auto.Found ? Loc.F("Auto_3", auto.Version) : Loc.T("Auto_nothing_available_yet")));
             foreach (var b in LimiterResolution.Candidates(services.Store, id, arch))
-                BuildChoices.Add(new DlssChoice(b.Id, b.Imported ? $"{b.Version} (imported)" : b.Version));
+                BuildChoices.Add(new DlssChoice(b.Id, b.Imported ? Loc.F("imported_2", b.Version) : b.Version));
             var pin = Over?.BuildPick(id);
-            if (pin is not null && BuildChoices.All(c => c.Tag != pin)) BuildChoices.Add(new DlssChoice(pin, "Pinned build not in the library"));
+            if (pin is not null && BuildChoices.All(c => c.Tag != pin)) BuildChoices.Add(new DlssChoice(pin, Loc.T("Pinned_build_not_in_the_library")));
             BuildChoice = BuildChoices.FirstOrDefault(c => c.Tag == pin) ?? BuildChoices[0];
         }
         else BuildChoice = null;
@@ -272,7 +272,7 @@ public sealed partial class FrameLimitViewModel(GameViewModel game, Services ser
     internal async Task ApplyAsync(IProgress<TransferProgress>? progress, CancellationToken ct, bool update = false, bool antiCheatConfirmed = false)
     {
         if (_effective is not { } e || services.FrameLimit is not { } service || game.SelectedTarget is not { } target)
-            throw new InvalidOperationException("Nothing to apply for this game.");
+            throw new InvalidOperationException(Loc.T("Nothing_to_apply_for_this_game"));
         var method = update ? _active : e.Method;
         var fps = update && ActiveRecord?.Extras.GetValueOrDefault(FrameLimitPlanner.FpsKey) is { } kept && int.TryParse(kept, out var k) ? k : e.Fps;
         var request = Request(target, method, fps, force: !update, antiCheatConfirmed || update);
@@ -292,7 +292,7 @@ public sealed partial class FrameLimitViewModel(GameViewModel game, Services ser
     {
         var settings = services.Settings;
         var over = settings.For(game.Id);
-        var exe = game.DriverExe ?? throw new InvalidOperationException("No game executable was found, so there is no driver profile to write.");
+        var exe = game.DriverExe ?? throw new InvalidOperationException(Loc.T("No_game_executable_was_found_so"));
         var id = LimitMethods.ComponentOf(method);
         var pick = FrameLimitSettings.Osd(over.PickOf(ComponentRegistry.FrameLimit));
         var hint = EngineIniLocator.HintFor(over, services.Catalog?.Document?.Sections.Renodx?.Overrides.EngineIniPath(game.Info.SteamAppId, game.Info.Name));

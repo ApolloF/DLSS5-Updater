@@ -100,13 +100,13 @@ public static partial class AppUpdate
     public static string? Verify(GhAsset asset, string sha256, long length, IReadOnlyDictionary<string, string> sums)
     {
         if (!sums.TryGetValue(asset.Name, out var expected))
-            return $"The release has no checksum for {asset.Name}, so it wasn't installed.";
+            return Loc.F("The_release_has_no_checksum_for", asset.Name);
         if (!expected.Equals(sha256, StringComparison.OrdinalIgnoreCase))
-            return $"{asset.Name} doesn't match its published checksum, so it wasn't installed.";
+            return Loc.F("doesn_t_match_its_published_checksum", asset.Name);
         if (asset.Sha256 is { } digest && !digest.Equals(sha256, StringComparison.OrdinalIgnoreCase))
-            return $"{asset.Name} doesn't match GitHub's checksum, so it wasn't installed.";
+            return Loc.F("doesn_t_match_GitHub_s_checksum", asset.Name);
         if (asset.Size > 0 && asset.Size != length)
-            return $"{asset.Name} has the wrong size, so it wasn't installed.";
+            return Loc.F("has_the_wrong_size_so_it", asset.Name);
         return null;
     }
 
@@ -208,7 +208,7 @@ public static partial class AppUpdate
     /// <summary>Release notes as plain text for a dialog: headings, bullets, emphasis and links reduced, length capped.</summary>
     public static string PlainNotes(string? markdown, int max = 4000)
     {
-        if (string.IsNullOrWhiteSpace(markdown)) return "This release has no notes.";
+        if (string.IsNullOrWhiteSpace(markdown)) return Loc.T("This_release_has_no_notes");
         var sb = new StringBuilder();
         foreach (var raw in markdown.Replace("\r", "").Split('\n'))
         {
@@ -259,13 +259,13 @@ public sealed class AppUpdater(GitHubClient gh)
             var stale = releases.Any(r => r.Stale);
             var update = AppUpdate.Newest(releases, current);
             var when = DateTime.Now.ToString("d MMM HH:mm", System.Globalization.CultureInfo.CurrentCulture);
-            var found = update is null ? $"Up to date (v{current.ToString(3)})." : $"{update.Label} is available.";
-            return new AppUpdateCheck(update, found + (stale ? " GitHub couldn't be reached; this is from the last check." : $" Checked {when}."), false);
+            var found = update is null ? Loc.F("Up_to_date_v", current.ToString(3)) : Loc.F("is_available", update.Label);
+            return new AppUpdateCheck(update, found + (stale ? Loc.T("GitHub_couldn_t_be_reached_this") : Loc.F("Checked", when)), false);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException)
         {
             Log.Info($"DLSS5 Updater update check skipped ({ex.Message})");
-            return new AppUpdateCheck(null, "Couldn't reach GitHub. Trying again later.", true);
+            return new AppUpdateCheck(null, Loc.T("Couldn_t_reach_GitHub_Trying_again"), true);
         }
     }
 
@@ -277,15 +277,15 @@ public sealed class AppUpdater(GitHubClient gh)
         IProgress<TransferProgress>? progress, CancellationToken ct)
     {
         var asset = AppUpdate.PackageAsset(r, kind)
-                    ?? throw new AppUpdateException($"{r.Label} has no {(kind == AppInstallKind.Installed ? "installer" : "portable exe")} to download.");
-        var sumsAsset = AppUpdate.SumsFile(r) ?? throw new AppUpdateException($"{r.Label} has no {AppUpdate.SumsAsset} file, so it wasn't installed.");
+                    ?? throw new AppUpdateException(Loc.F("has_no_to_download", r.Label, (kind == AppInstallKind.Installed ? "installer" : "portable exe")));
+        var sumsAsset = AppUpdate.SumsFile(r) ?? throw new AppUpdateException(Loc.F("has_no_file_so_it_wasn", r.Label, AppUpdate.SumsAsset));
         var sums = AppUpdate.ParseSums(await gh.GetStringAsync(sumsAsset.Url, ct));
-        if (!sums.ContainsKey(asset.Name)) throw new AppUpdateException($"The release has no checksum for {asset.Name}, so it wasn't installed.");
+        if (!sums.ContainsKey(asset.Name)) throw new AppUpdateException(Loc.F("The_release_has_no_checksum_for", asset.Name));
 
         var dest = AppUpdate.StagedPath(kind, exePath, r.Version);
         try
         {
-            await gh.DownloadAsync(asset.Url, dest, $"DLSS5 Updater {r.Label}", progress, ct);
+            await gh.DownloadAsync(asset.Url, dest, Loc.F("DLSS5_Updater_3", r.Label), progress, ct);
             var sha = await Task.Run(() => FileUtil.Sha256(dest), ct);
             if (AppUpdate.Verify(asset, sha, new FileInfo(dest).Length, sums) is { } error) throw new AppUpdateException(error);
             return (dest, sha);
@@ -295,7 +295,7 @@ public sealed class AppUpdater(GitHubClient gh)
             FileUtil.TryDeleteFile(dest);
             FileUtil.TryDeleteFile(dest + ".part");
             if (ex is UnauthorizedAccessException)
-                throw new AppUpdateException($"DLSS5 Updater can't write to {Path.GetDirectoryName(dest)}. Move it to a folder you own, or download {r.Label} from GitHub.");
+                throw new AppUpdateException(Loc.F("DLSS5_Updater_can_t_write_to", Path.GetDirectoryName(dest), r.Label));
             throw;
         }
     }

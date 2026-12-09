@@ -5,12 +5,12 @@ using System.Text.Json.Serialization;
 namespace DLSSUpdater.Core;
 
 /// <summary>The add-ons (downloaded from the catalog or imported) that keep a library of builds, like the NR library does for nvngx_dlssnr.dll.</summary>
-public enum AddonKind { RenoDx, Lecram, Dfc }
+public enum AddonKind { RenoDx, Lecram }
 
 /// <summary>
-/// One imported build of ShortFuse's or Lecram's add-on or of Deep Fried Chicken, stored under
+/// One imported build of ShortFuse's or Lecram's add-on, stored under
 /// components\&lt;add-on dir&gt;\&lt;sha256&gt;\&lt;FileName&gt; with this record next to it as version.json. <see cref="FileName"/> is the
-/// name the add-on is installed under. A Deep Fried Chicken build's folder holds its whole 64-bit set beside the add-on.
+/// name the add-on is installed under.
 /// <see cref="Downloaded"/>: the app fetched it from Lecram's channel or the catalog; false for every import and for builds from before the flag.
 /// <see cref="CatalogSha"/>: the SHA-256 of the catalog download (a zip) this build came out of, so the next check knows it is already here.
 /// </summary>
@@ -105,7 +105,6 @@ public sealed partial class ComponentStore
     /// <summary>Build id the settings choose as the default; null follows the newest import.</summary>
     public Func<string?> SelectedRenoDx { get; set; } = () => null;
     public Func<string?> SelectedLecram { get; set; } = () => null;
-    public Func<string?> SelectedDfc { get; set; } = () => null;
 
     public Func<IReadOnlyList<AddonPairTest>> PairTests { get; set; } = () => [];
     public event Action? PairStatusChanged;
@@ -124,8 +123,8 @@ public sealed partial class ComponentStore
     public void MarkAddonPair(AppSettings settings, string? renoDxId, string? lecramId, AddonPairStatus status)
     {
         if (!Enum.IsDefined(status)) throw new ArgumentOutOfRangeException(nameof(status));
-        var sf = RenoDxBuildFor(renoDxId) ?? throw new FileNotFoundException("The ShortFuse build is no longer in the library.");
-        var lecram = LecramBuildFor(lecramId) ?? throw new FileNotFoundException("The Lecram build is no longer in the library.");
+        var sf = RenoDxBuildFor(renoDxId) ?? throw new FileNotFoundException(Loc.T("The_ShortFuse_build_is_no_longer"));
+        var lecram = LecramBuildFor(lecramId) ?? throw new FileNotFoundException(Loc.T("The_Lecram_build_is_no_longer"));
         var result = new AddonPairTest(sf.Id, lecram.Id, status, DateTime.UtcNow);
         var tests = settings.AddonPairTests.Where(t => !t.Matches(sf.Id, lecram.Id)).ToList();
         tests.Add(result);
@@ -144,18 +143,16 @@ public sealed partial class ComponentStore
     public string KnownWorkingPairs => string.Join("; ", PairTests().Where(t => t.Status == AddonPairStatus.Works)
         .Select(t => (Sf: RenoDxBuildFor(t.RenoDxId), Lecram: LecramBuildFor(t.LecramId)))
         .Where(p => p.Sf is not null && p.Lecram is not null)
-        .Select(p => $"ShortFuse {p.Sf!.Label} + Lecram {p.Lecram!.Label}"));
+        .Select(p => Loc.F("ShortFuse_Lecram", p.Sf!.Label, p.Lecram!.Label)));
 
     private static string AddonRoot(AddonKind kind) => kind switch
     {
         AddonKind.RenoDx => Path.Combine(AppPaths.Components, RenoDxDir),
-        AddonKind.Lecram => Path.Combine(AppPaths.Components, LecramDir),
-        _ => DfcDir,
+        _ => Path.Combine(AppPaths.Components, LecramDir),
     };
 
     public IReadOnlyList<AddonBuild> RenoDxBuilds => AddonBuilds(AddonKind.RenoDx);
     public IReadOnlyList<AddonBuild> LecramBuilds => AddonBuilds(AddonKind.Lecram);
-    public IReadOnlyList<AddonBuild> DfcBuilds => AddonBuilds(AddonKind.Dfc);
     public bool RenoDxImported => RenoDxBuilds.Count > 0;
     public bool LecramImported => LecramBuilds.Count > 0;
 
@@ -189,8 +186,7 @@ public sealed partial class ComponentStore
             {
                 var b = JsonSerializer.Deserialize(File.ReadAllText(file), JsonCtx.Default.AddonBuild);
                 if (b is not null && ValidId(b.Id) && Path.GetFileName(Path.GetDirectoryName(file)) == b.Id
-                    && ValidAddonFile(kind, b.FileName) && File.Exists(Path.Combine(root, b.Id, b.FileName))
-                    && (kind != AddonKind.Dfc || File.Exists(Path.Combine(root, b.Id, DfcBridgeFile))))
+                    && ValidAddonFile(kind, b.FileName) && File.Exists(Path.Combine(root, b.Id, b.FileName)))
                     builds.Add(kind == AddonKind.Lecram && IsSdkLabel(b.DetectedLabel) ? RelabelFromFile(root, b)
                         : kind == AddonKind.RenoDx && b.DetectedLabel == b.FileVersion ? RelabelRenoDxFromFile(root, b) : b);
             }
@@ -240,15 +236,13 @@ public sealed partial class ComponentStore
     private static bool ValidAddonFile(AddonKind kind, string name) => kind switch
     {
         AddonKind.RenoDx => name == RenoDxFile,
-        AddonKind.Lecram => LecramFiles.Contains(name),
-        _ => name == DfcFile,
+        _ => LecramFiles.Contains(name),
     };
 
     public string? DefaultAddonId(AddonKind kind) => kind switch
     {
         AddonKind.RenoDx => SelectedRenoDx(),
-        AddonKind.Lecram => SelectedLecram(),
-        _ => SelectedDfc(),
+        _ => SelectedLecram(),
     };
 
     /// <summary>
@@ -265,7 +259,6 @@ public sealed partial class ComponentStore
 
     public AddonBuild? RenoDxBuildFor(string? id) => AddonBuildFor(AddonKind.RenoDx, id);
     public AddonBuild? LecramBuildFor(string? id) => AddonBuildFor(AddonKind.Lecram, id);
-    public AddonBuild? DfcBuildFor(string? id) => AddonBuildFor(AddonKind.Dfc, id);
 
     public static string AddonPathOf(AddonKind kind, AddonBuild build) => Path.Combine(AddonRoot(kind), build.Id, build.FileName);
 
@@ -275,17 +268,16 @@ public sealed partial class ComponentStore
         var what = kind switch
         {
             AddonKind.RenoDx => RenoDxFile,
-            AddonKind.Lecram => $"Lecram's {Lecram10File} / {Lecram11File}",
-            _ => DfcFile,
+            _ => Loc.F("Lecram_s", Lecram10File, Lecram11File),
         };
         var build = AddonBuildFor(kind, id)
                     ?? throw new FileNotFoundException(id is null
-                        ? $"Import {what} in Settings → Local components first."
-                        : $"The chosen {what} build is no longer in the library. Import it again or pick another version.");
+                        ? Loc.F("Import_in_Settings_Local_components_first", what)
+                        : Loc.F("The_chosen_build_is_no_longer_2", what));
         var path = AddonPathOf(kind, build);
-        if (!File.Exists(path)) throw new FileNotFoundException($"Import {what} in Settings → Local components first.", path);
+        if (!File.Exists(path)) throw new FileNotFoundException(Loc.F("Import_in_Settings_Local_components_first", what), path);
         if (!HashCache.Get(path).Equals(build.Id, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("The stored add-on file changed. Import it again.");
+            throw new InvalidDataException(Loc.T("The_stored_add_on_file_changed"));
         return new AddonFile(build, path);
     }
 
@@ -319,7 +311,7 @@ public sealed partial class ComponentStore
     /// <summary>Sets the user's own name for a build; empty text goes back to the detected label.</summary>
     public AddonBuild RenameAddon(AddonKind kind, string id, string? label)
     {
-        var build = AddonBuildFor(kind, id) ?? throw new FileNotFoundException("That add-on build is no longer in the library.");
+        var build = AddonBuildFor(kind, id) ?? throw new FileNotFoundException(Loc.T("That_add_on_build_is_no"));
         var renamed = build with { UserLabel = string.IsNullOrWhiteSpace(label) ? null : label.Trim() };
         FileUtil.AtomicWriteText(Path.Combine(AddonRoot(kind), id, BuildRecordFile), JsonSerializer.Serialize(renamed, JsonCtx.Default.AddonBuild));
         ForgetAddons(kind);
@@ -329,7 +321,7 @@ public sealed partial class ComponentStore
     /// <summary>Deletes one build from the library. Games keep the copy they already have.</summary>
     public void RemoveAddon(AddonKind kind, string id)
     {
-        if (!ValidId(id)) throw new InvalidDataException("Invalid add-on build id.");
+        if (!ValidId(id)) throw new InvalidDataException(Loc.T("Invalid_add_on_build_id"));
         var dir = Path.Combine(AddonRoot(kind), id);
         if (Directory.Exists(dir)) Directory.Delete(dir, true);
         ForgetAddons(kind);
@@ -361,7 +353,7 @@ public sealed partial class ComponentStore
 
     /// <summary>
     /// A default that is unset or points at a removed build follows the newest build (after a migration that is the migrated file).
-    /// ShortFuse's default is written down as an id; Lecram's and Deep Fried Chicken's stay unset ("Newest"), a removed pin
+    /// ShortFuse's default is written down as an id; Lecram's stays unset ("Newest"), a removed pin
     /// goes back to unset. Returns true when the settings changed.
     /// </summary>
     public bool EnsureAddonDefaults(AppSettings s)
@@ -387,7 +379,7 @@ public sealed partial class ComponentStore
 
     /// <summary>
     /// An imported build becomes the default only when it is newer than the current default, so importing an older build
-    /// to keep it around doesn't silently downgrade every game. Lecram and Deep Fried Chicken on "Newest" (no pinned id) follow
+    /// to keep it around doesn't silently downgrade every game. Lecram on "Newest" (no pinned id) follow
     /// the library by themselves, and a build pinned there was picked over "Newest", so it stays. Returns true when the default
     /// changed.
     /// </summary>

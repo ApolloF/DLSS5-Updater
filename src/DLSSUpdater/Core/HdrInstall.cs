@@ -23,7 +23,7 @@ public static class HdrPlanner
         var addonDir = ReShadeAddonPath.Resolve(targetDir, game.Root);
         var addonFile = Path.Combine(addonDir, build.FileName);
         foreach (var other in OtherRenoDxAddons(addonDir, build.FileName))
-            warnings.Add($"{other} is also in the add-on folder; two RenoDX add-ons in one game usually fight over the same hooks.");
+            warnings.Add(Loc.F("is_also_in_the_add_on_2", other));
 
         var edits = new List<(string File, string Section, string Key, string Value)>();
         var reshadeIni = Path.Combine(targetDir, ReShadeAddonPath.IniName);
@@ -46,7 +46,7 @@ public static class HdrPlanner
             var docs = InstallManifest.KnownFolder("|documents|") ?? Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
             engine = EngineIniLocator.Resolve(game, engineIniHint, local, docs);
             if (engine is null)
-                warnings.Add("Engine.ini couldn't be placed (the game's Unreal project wasn't found), so HDR is not switched on there.");
+                warnings.Add(Loc.T("Engine_ini_couldn_t_be_placed_2"));
             else
             {
                 var entry = EntryOf(engine.Path, targetDir, game.Root);
@@ -122,20 +122,20 @@ public sealed record HdrStatus(HdrState State, string? Installed, string? Latest
     {
         if (installed is null)
             return choice.IsOffered
-                ? new HdrStatus(HdrState.NotInstalled, null, choice.File!.Version, $"Not installed · {choice.File.Version} available")
+                ? new HdrStatus(HdrState.NotInstalled, null, choice.File!.Version, Loc.F("Not_installed_available", choice.File.Version))
                 : new HdrStatus(HdrState.Unavailable, null, null, choice.Reason);
         var have = installed.Version ?? installed.BuildId?[..Math.Min(12, installed.BuildId.Length)];
         if (!choice.IsOffered)
-            return new HdrStatus(HdrState.Orphaned, have, null, $"Installed {have}, but nothing is offered for this game now: {choice.Reason}");
+            return new HdrStatus(HdrState.Orphaned, have, null, Loc.F("Installed_but_nothing_is_offered_for", have, choice.Reason));
         var latest = choice.File!.Version;
         var signature = choice.Signature(HdrIni.ClampPeak(peakNits), HdrUserEdits.Signature(userEdits));
         if (installed.Extras.GetValueOrDefault(HdrPlanner.SignatureKey) == signature && installed.BuildId == choice.File.Sha256)
-            return new HdrStatus(HdrState.Current, have, latest, $"Installed {have} · up to date");
+            return new HdrStatus(HdrState.Current, have, latest, Loc.F("Installed_up_to_date", have));
         if (installed.BuildId != choice.File.Sha256)
             return new HdrStatus(HdrState.Update, have, latest, installed.Extras.GetValueOrDefault(HdrPlanner.ModKey) == (choice.ModId ?? "")
-                ? $"Installed {have} · update to {latest}"
-                : $"Installed {have} (another mod) · switch to {choice.Title} {latest}");
-        return new HdrStatus(HdrState.Update, have, latest, $"Installed {have} · settings changed, update to apply them");
+                ? Loc.F("Installed_update_to", have, latest)
+                : Loc.F("Installed_another_mod_switch_to", have, choice.Title, latest));
+        return new HdrStatus(HdrState.Update, have, latest, Loc.F("Installed_settings_changed_update_to_apply", have));
     }
 }
 
@@ -160,7 +160,7 @@ public sealed class HdrService(ComponentStore store, Installer installer, Catalo
     public async Task<HdrInstallResult> InstallAsync(GameInfo game, string targetDir, HdrChoice choice, int? peakNits, string? engineIniHint,
         HdrReShade? reshade, IProgress<TransferProgress>? progress, CancellationToken ct, IReadOnlyList<HdrIniEdit>? userEdits = null, bool lumaClashConfirmed = false)
     {
-        if (game.AntiCheat is { } ac) throw new InvalidOperationException($"{game.Name} has {ac} anti-cheat: no add-on is installed in games with anti-cheat.");
+        if (game.AntiCheat is { } ac) throw new InvalidOperationException(Loc.F("has_anti_cheat_no_add_on", game.Name, ac));
         if (!choice.IsOffered) throw new InvalidOperationException(choice.Reason);
 
         var build = choice.Pinned is { } pinned
@@ -171,7 +171,7 @@ public sealed class HdrService(ComponentStore store, Installer installer, Catalo
         var existing = InstallManifest.Read(targetDir)?.Component(ComponentRegistry.RenoDxHdr);
         var plan = HdrPlanner.Build(game, targetDir, choice, build, ComponentStore.HdrPathOf(build), peakNits, engineIniHint, existing, userEdits);
         foreach (var w in plan.Warnings) Log.Warn($"{game.Name}: {w}");
-        progress?.Report(new TransferProgress($"Installing {choice.Title} to {game.Name}", null));
+        progress?.Report(new TransferProgress(Loc.F("Installing_to_2", choice.Title, game.Name), null));
         var component = plan.Plan with { Extras = LumaConflict.WithMark(plan.Plan.Extras, lumaClashConfirmed) };
         var undo = await Installer.InstallComponentAsync(game, targetDir, component, ct);
         return new HdrInstallResult(build, plan, undo);
@@ -181,5 +181,5 @@ public sealed class HdrService(ComponentStore store, Installer installer, Catalo
         Installer.RemoveComponentAsync(game, targetDir, ComponentRegistry.RenoDxHdr, ct);
 
     private Task EnsureReShadeAsync(GameInfo game, string targetDir, HdrReShade setup, IProgress<TransferProgress>? progress, CancellationToken ct) =>
-        host.EnsureAsync(game, targetDir, setup, new("the HDR mod", "The RenoDX HDR mod needs ReShade 6 or newer with add-on support."), progress, ct);
+        host.EnsureAsync(game, targetDir, setup, new(Loc.T("the_HDR_mod"), Loc.T("The_RenoDX_HDR_mod_needs_ReShade")), progress, ct);
 }

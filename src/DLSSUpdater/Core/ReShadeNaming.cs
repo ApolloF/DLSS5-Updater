@@ -9,7 +9,7 @@ public sealed record ReShadeTarget(string? File, bool VulkanLayer, int Bits, str
     public string? DllName => VulkanLayer ? null : File;
 
     /// <summary>"dxgi.dll", "Vulkan layer" ...: what the game page shows.</summary>
-    public string Display => VulkanLayer ? "Vulkan layer (no dll in the game)" : File ?? "?";
+    public string Display => VulkanLayer ? Loc.T("Vulkan_layer_no_dll_in_the") : File ?? "?";
 }
 
 /// <summary>
@@ -44,19 +44,19 @@ public static class ReShadeNaming
     public static ReShadeTarget Resolve(GameTech tech, bool optiScalerLoads, string? manualName, IReadOnlyCollection<string>? dxvkDlls = null)
     {
         if (optiScalerLoads)
-            return new(WithOptiScaler, false, 64, "OptiScaler owns the proxy name and loads ReShade64.dll (LoadReshade)");
+            return new(WithOptiScaler, false, 64, Loc.T("OptiScaler_owns_the_proxy_name_and"));
         var bits = tech.Bits == 32 ? 32 : 64;
         var manual = AppSettings.ReShadeProxyNames.Contains(manualName ?? "", StringComparer.OrdinalIgnoreCase);
         if (dxvkDlls is { Count: > 0 } && !(manual && !dxvkDlls.Contains(manualName!, StringComparer.OrdinalIgnoreCase)))
-            return new(null, true, bits, "DXVK uses the game's graphics dll names, so ReShade loads through its Vulkan layer on top of it");
+            return new(null, true, bits, Loc.T("DXVK_uses_the_game_s_graphics"));
         if (manual)
-            return new(manualName!.ToLowerInvariant(), false, bits, "chosen by you for this game");
+            return new(manualName!.ToLowerInvariant(), false, bits, Loc.T("chosen_by_you_for_this_game"));
         var primary = tech.PrimaryApi;
         var name = ForApi(primary);
-        if (name is null) return new(null, true, bits, "Vulkan games load ReShade through its implicit layer");
+        if (name is null) return new(null, true, bits, Loc.T("Vulkan_games_load_ReShade_through_its"));
         var reason = primary == GraphicsApis.None
-            ? "graphics API not detected, so the usual dxgi.dll"
-            : $"{GraphicsApiInfo.Label(primary)} games load ReShade as {name}";
+            ? Loc.T("graphics_API_not_detected_so_the")
+            : Loc.F("games_load_ReShade_as", GraphicsApiInfo.Label(primary), name);
         return new(name, false, bits, reason);
     }
 }

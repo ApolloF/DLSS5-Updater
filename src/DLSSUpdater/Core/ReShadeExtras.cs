@@ -91,9 +91,9 @@ public sealed class ReShadeExtras
     public static string? Guard(GameInfo game, string target, InstallManifest? manifest)
     {
         if (game.AntiCheat is { } ac)
-            return $"{ac} detected. ReShade add-ons and shaders can get you banned in online modes, so none are installed here.";
+            return Loc.F("detected_ReShade_add_ons_and_shaders", ac);
         if (manifest?.ReShade != true && !File.Exists(ReShadeLayout.IniPath(FileUtil.Normalize(target))))
-            return "ReShade isn't installed in this game yet. Install it from the Install tab first.";
+            return Loc.T("ReShade_isn_t_installed_in_this");
         return null;
     }
 
@@ -193,7 +193,7 @@ public sealed class ReShadeExtras
         try
         {
             var dl = await _fetch.DownloadAsync(file, part, progress, ct);
-            if (!dl.Ok) return (null, dl.Refusal ?? $"{file.Name}: could not be downloaded");
+            if (!dl.Ok) return (null, dl.Refusal ?? Loc.F("could_not_be_downloaded", file.Name));
             FileUtil.DeleteDirectory(stage);
             if (file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) ZipStage.Extract(part, stage, include);
             else
@@ -204,7 +204,7 @@ public sealed class ReShadeExtras
             Directory.Move(stage, dir);
             return (dir, null);
         }
-        catch (InvalidDataException ex) { return (null, $"{file.Name}: refused, {ex.Message}"); }
+        catch (InvalidDataException ex) { return (null, Loc.F("refused", file.Name, ex.Message)); }
         finally
         {
             FileUtil.TryDeleteFile(part);
@@ -224,8 +224,8 @@ public sealed class ReShadeExtras
         var over = _settings.Games.GetValueOrDefault(game.Id);
         var wanted = ExtrasPicks.AddonIds(_settings, over);
         var installed = m?.Component(ComponentRegistry.ReShadeAddons) is not null;
-        if (wanted.Count == 0) return installed ? await RemoveAsync(game, target, ComponentRegistry.ReShadeAddons, ct) : new ExtrasResult(true, "No add-ons are selected.", []);
-        if (Catalog.IsEmpty) return Fail("The add-on catalog isn't available (offline, and no earlier copy), so add-ons can't be changed now.");
+        if (wanted.Count == 0) return installed ? await RemoveAsync(game, target, ComponentRegistry.ReShadeAddons, ct) : new ExtrasResult(true, Loc.T("No_add_ons_are_selected"), []);
+        if (Catalog.IsEmpty) return Fail(Loc.T("The_add_on_catalog_isn_t"));
         var (addonDir, refusal) = ReShadeLayout.AddonDir(target, game.Root);
         if (addonDir is null) return Fail(refusal!);
 
@@ -234,7 +234,7 @@ public sealed class ReShadeExtras
         var sources = new List<AddonSource>();
         foreach (var id in wanted.Order(StringComparer.OrdinalIgnoreCase))
         {
-            if (Catalog.Addon(id) is not { } addon) { notes.Add($"{id}: not in the catalog any more, so it is left out"); continue; }
+            if (Catalog.Addon(id) is not { } addon) { notes.Add(Loc.F("not_in_the_catalog_any_more", id)); continue; }
             if (ReShadeAddonPlanner.WhyNot(addon, bits) is { } no) { notes.Add($"{addon.Name}: {no}"); continue; }
             foreach (var file in ReShadeAddonPlanner.FilesFor(addon, bits))
             {
@@ -248,21 +248,21 @@ public sealed class ReShadeExtras
         var plan = ReShadeAddonPlanner.Plan(sources, addonDir, folder.ShadersDir, bits, OtherOwner(m, game.Root, target, ComponentRegistry.ReShadeAddons));
         notes.AddRange(plan.Skips.Select(s => s.Reason));
         if (plan.Files.Count == 0)
-            return installed ? await RemoveAsync(game, target, ComponentRegistry.ReShadeAddons, ct) : Fail("None of the selected add-ons can be installed in this game.", notes);
+            return installed ? await RemoveAsync(game, target, ComponentRegistry.ReShadeAddons, ct) : Fail(Loc.T("None_of_the_selected_add_ons"), notes);
 
         var edits = new List<(string File, string Section, string Key, string Value)>();
         if (plan.HasEffects)
         {
-            if (UserSets(game.Id, "EffectSearchPaths")) notes.Add("Your ReShade.ini override of EffectSearchPaths is kept; add the add-on's effects folder there yourself if it needs one.");
+            if (UserSets(game.Id, "EffectSearchPaths")) notes.Add(Loc.T("Your_ReShade_ini_override_of_EffectSearchPat"));
             else edits.AddRange(ReShadeLayout.SearchPathEdits(target, folder, effects: true, textures: false));
         }
         var extras = WantedAddons(game);
         if (plan.HasEffects && !UserSets(game.Id, "EffectSearchPaths")) extras[ReShadeLayout.OwnedEntryKey("EffectSearchPaths")] = ReShadeLayout.SearchEntry(folder, "Shaders");
         foreach (var id in plan.Placed.Keys) extras["placed:" + id] = plan.Placed[id];
         var undo = await Installer.InstallComponentAsync(game, target,
-            new ComponentPlan(ComponentRegistry.ReShadeAddons) { Version = Count(plan.Placed.Count, "add-on"), Files = plan.Files, ConfigEdits = edits, Extras = extras }, ct);
+            new ComponentPlan(ComponentRegistry.ReShadeAddons) { Version = Count(plan.Placed.Count, "Count_add_on"), Files = plan.Files, ConfigEdits = edits, Extras = extras }, ct);
         notes.AddRange(UndoNotes(undo));
-        return new ExtrasResult(true, $"{Count(plan.Placed.Count, "add-on")} installed in {game.Name} ({bits}-bit)" + (addonDir == target ? "" : $", in {Path.GetRelativePath(game.Root, addonDir)}"), notes);
+        return new ExtrasResult(true, Loc.F("installed_in_bit", Count(plan.Placed.Count, "Count_add_on"), game.Name, bits) + (addonDir == target ? "" : Loc.F("in", Path.GetRelativePath(game.Root, addonDir))), notes);
     }
 
     // ---- shader packs ----
@@ -275,15 +275,15 @@ public sealed class ReShadeExtras
         var over = _settings.Games.GetValueOrDefault(game.Id);
         var wanted = ExtrasPicks.PackIds(_settings, over, Catalog.PackList);
         var installed = m?.Component(ComponentRegistry.ReShadeShaders) is not null;
-        if (wanted.Count == 0) return installed ? await RemoveAsync(game, target, ComponentRegistry.ReShadeShaders, ct) : new ExtrasResult(true, "No shader packs are selected.", []);
-        if (Catalog.IsEmpty) return Fail("The shader pack catalog isn't available (offline, and no earlier copy), so shaders can't be changed now.");
+        if (wanted.Count == 0) return installed ? await RemoveAsync(game, target, ComponentRegistry.ReShadeShaders, ct) : new ExtrasResult(true, Loc.T("No_shader_packs_are_selected"), []);
+        if (Catalog.IsEmpty) return Fail(Loc.T("The_shader_pack_catalog_isn_t"));
 
         var notes = new List<string>();
         var sources = new List<PackSource>();
-        foreach (var id in wanted.Where(id => Catalog.Pack(id) is null).Order(StringComparer.OrdinalIgnoreCase)) notes.Add($"{id}: not in the catalog any more, so it is left out");
+        foreach (var id in wanted.Where(id => Catalog.Pack(id) is null).Order(StringComparer.OrdinalIgnoreCase)) notes.Add(Loc.F("not_in_the_catalog_any_more", id));
         foreach (var pack in Catalog.Packs.Where(p => wanted.Contains(p.Id)))
         {
-            if (!pack.IsInstallable) { notes.Add($"{pack.Name}: the catalog has no verified download for it"); continue; }
+            if (!pack.IsInstallable) { notes.Add(Loc.F("the_catalog_has_no_verified_download_2", pack.Name)); continue; }
             var layout = pack.Layout!;
             bool Wanted(string name) => name.StartsWith(layout.ShadersDir, StringComparison.OrdinalIgnoreCase)
                                         || (layout.TexturesDir is { Length: > 0 } t && name.StartsWith(t, StringComparison.OrdinalIgnoreCase));
@@ -296,8 +296,8 @@ public sealed class ReShadeExtras
         var plan = ShaderPackPlanner.Plan(sources, folder, OtherOwner(m, game.Root, target, ComponentRegistry.ReShadeShaders));
         notes.AddRange(plan.Skips.Select(s => s.Reason));
         if (plan.Files.Count == 0)
-            return installed ? await RemoveAsync(game, target, ComponentRegistry.ReShadeShaders, ct) : Fail("None of the selected shader packs can be installed.", notes);
-        if (folder.UserFolderKept) notes.Add($"Your own {ReShadeLayout.ShadersFolder} folder is left exactly as it is. The packs went to {ReShadeLayout.ManagedFolder} instead, and both are on the search paths.");
+            return installed ? await RemoveAsync(game, target, ComponentRegistry.ReShadeShaders, ct) : Fail(Loc.T("None_of_the_selected_shader_packs"), notes);
+        if (folder.UserFolderKept) notes.Add(Loc.F("Your_own_folder_is_left_exactly", ReShadeLayout.ShadersFolder, ReShadeLayout.ManagedFolder));
 
         var marker = Path.Combine(AppPaths.Cache, "reshade-extras-marker-" + Guid.NewGuid().ToString("N")[..8] + ".json");
         try
@@ -309,7 +309,7 @@ public sealed class ReShadeExtras
             foreach (var (key, effects) in new[] { ("EffectSearchPaths", true), ("TextureSearchPaths", false) })
             {
                 if (!effects && !hasTextures) continue;
-                if (UserSets(game.Id, key)) { notes.Add($"Your ReShade.ini override of {key} is kept; the packs are in {folder.Name} if you want to point it there."); continue; }
+                if (UserSets(game.Id, key)) { notes.Add(Loc.F("Your_ReShade_ini_override_of_is", key, folder.Name)); continue; }
                 edits.AddRange(ReShadeLayout.SearchPathEdits(target, folder, effects, !effects).Where(e => e.Key == key));
             }
             var extras = WantedPacks(game);
@@ -318,9 +318,9 @@ public sealed class ReShadeExtras
             if (hasTextures && !UserSets(game.Id, "TextureSearchPaths")) extras[ReShadeLayout.OwnedEntryKey("TextureSearchPaths")] = ReShadeLayout.SearchEntry(folder, "Textures");
             foreach (var id in plan.Placed.Keys) extras["placed:" + id] = plan.Placed[id];
             var undo = await Installer.InstallComponentAsync(game, target,
-                new ComponentPlan(ComponentRegistry.ReShadeShaders) { Version = Count(plan.Placed.Count, "pack"), Files = files, ConfigEdits = edits, Extras = extras }, ct);
+                new ComponentPlan(ComponentRegistry.ReShadeShaders) { Version = Count(plan.Placed.Count, "Count_pack"), Files = files, ConfigEdits = edits, Extras = extras }, ct);
             notes.AddRange(UndoNotes(undo));
-            return new ExtrasResult(true, $"{Count(plan.Placed.Count, "shader pack")} installed in {game.Name} ({plan.Files.Count} files in {folder.Name})", notes);
+            return new ExtrasResult(true, Loc.F("installed_in_files_in", Count(plan.Placed.Count, "Count_shader_pack"), game.Name, plan.Files.Count, folder.Name), notes);
         }
         finally { FileUtil.TryDeleteFile(marker); }
     }
@@ -342,19 +342,19 @@ public sealed class ReShadeExtras
         target = FileUtil.Normalize(target);
         var m = InstallManifest.Load(target);
         if (Guard(game, target, m) is { } why) return Fail(why);
-        if (name is null) return m?.Component(ComponentRegistry.ReShadePreset) is not null ? await RemoveAsync(game, target, ComponentRegistry.ReShadePreset, ct) : new ExtrasResult(true, "No preset is chosen.", []);
+        if (name is null) return m?.Component(ComponentRegistry.ReShadePreset) is not null ? await RemoveAsync(game, target, ComponentRegistry.ReShadePreset, ct) : new ExtrasResult(true, Loc.T("No_preset_is_chosen"), []);
         var preset = ReShadePresets.Find(name);
-        if (preset is null) return Fail($"The preset \"{name}\" is not in the presets library. Import it again.");
-        if (!preset.Check.Valid) return Fail($"\"{name}\" is not a ReShade preset: {preset.Check.Problem}.");
+        if (preset is null) return Fail(Loc.F("The_preset_is_not_in_the", name));
+        if (!preset.Check.Valid) return Fail(Loc.F("is_not_a_ReShade_preset", name, preset.Check.Problem));
 
         var notes = new List<string>();
         var rel = $@".\{ReShadeLayout.PresetsFolder}\{preset.Name}.ini";
         var edits = new List<(string File, string Section, string Key, string Value)>();
-        if (UserSets(game.Id, "PresetPath")) notes.Add("Your ReShade.ini override of PresetPath is kept, so ReShade will not load this preset by itself.");
+        if (UserSets(game.Id, "PresetPath")) notes.Add(Loc.T("Your_ReShade_ini_override_of_PresetPath"));
         else edits.Add((ReShadeLayout.IniPath(target), "GENERAL", "PresetPath", rel));
         var needs = NeedsOf(game, target, preset);
         if (needs.Missing.Count > 0)
-            notes.Add($"The preset needs {Count(needs.Missing.Count, "effect file")} this game doesn't have: {string.Join(", ", needs.Missing.Take(8))}{(needs.Missing.Count > 8 ? ", …" : "")}.");
+            notes.Add(Loc.F("The_preset_needs_this_game_doesn", Count(needs.Missing.Count, "Count_effect_file"), string.Join(", ", needs.Missing.Take(8)), (needs.Missing.Count > 8 ? ", …" : "")));
         var undo = await Installer.InstallComponentAsync(game, target, new ComponentPlan(ComponentRegistry.ReShadePreset)
         {
             Version = preset.Name,
@@ -363,7 +363,7 @@ public sealed class ReShadeExtras
             Extras = new Dictionary<string, string> { ["preset"] = preset.Name, ["sha"] = FileUtil.Sha256(preset.Path) },
         }, ct);
         notes.AddRange(UndoNotes(undo));
-        return new ExtrasResult(true, $"Preset {preset.Name} applied to {game.Name}", notes);
+        return new ExtrasResult(true, Loc.F("Preset_applied_to", preset.Name, game.Name), notes);
     }
 
     // ---- removal ----
@@ -372,15 +372,15 @@ public sealed class ReShadeExtras
     {
         target = FileUtil.Normalize(target);
         var name = ComponentRegistry.Find(componentId)?.Name ?? componentId;
-        if (InstallManifest.Load(target)?.Component(componentId) is null) return new ExtrasResult(true, $"{name} is not installed in {game.Name}.", []);
+        if (InstallManifest.Load(target)?.Component(componentId) is null) return new ExtrasResult(true, Loc.F("is_not_installed_in", name, game.Name), []);
         var undo = await Installer.RemoveComponentAsync(game, target, componentId, ct);
-        return new ExtrasResult(true, $"{name} removed from {game.Name}", UndoNotes(undo));
+        return new ExtrasResult(true, Loc.F("removed_from", name, game.Name), UndoNotes(undo));
     }
 
     private static List<string> UndoNotes(ComponentUndo undo) =>
-        undo.ChangedFiles.Select(f => $"{f} changed since it was installed and was left in place")
-            .Concat(undo.ChangedKeys.Select(k => $"{k} changed since it was set and was left as it is"))
-            .Concat(undo.ChangedAttributes.Select(a => $"{a}: attributes changed since they were set and were left as they are")).ToList();
+        undo.ChangedFiles.Select(f => Loc.F("changed_since_it_was_installed_and", f))
+            .Concat(undo.ChangedKeys.Select(k => Loc.F("changed_since_it_was_set_and", k)))
+            .Concat(undo.ChangedAttributes.Select(a => Loc.F("attributes_changed_since_they_were_set", a))).ToList();
 
-    private static string Count(int n, string what) => $"{n} {what}{(n == 1 ? "" : "s")}";
+    private static string Count(int n, string forms) => $"{n} {Loc.Plural(forms, n)}";
 }

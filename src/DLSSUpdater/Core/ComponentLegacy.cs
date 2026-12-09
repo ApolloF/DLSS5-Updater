@@ -94,9 +94,10 @@ public static class LegacyComponents
         if (m.Opti)
         {
             var proxy = m.Mode == InstallMode.OptiScaler ? m.Proxy : null;
-            var extras = OptiSources.All.SelectMany(s => s.ExtraFiles).ToArray();
+            var extras = OptiSources.All.SelectMany(x => x.ExtraFiles).ToArray();
+            var loose = m.OptiLoose.Select(r => Path.GetFileName(r)).ToArray();
             var opti = Add(ComponentRegistry.OptiScaler, m.OptiTag, m.OptiTag,
-                f => Local(f) is { } l && (l.Equals(proxy, StringComparison.OrdinalIgnoreCase) || extras.Contains(l, StringComparer.OrdinalIgnoreCase)
+                f => Local(f) is { } l && (l.Equals(proxy, StringComparison.OrdinalIgnoreCase) || extras.Contains(l, StringComparer.OrdinalIgnoreCase) || loose.Contains(l, StringComparer.OrdinalIgnoreCase)
                                            || ComponentRegistry.Find(ComponentRegistry.OptiScaler)!.OwnsFile(l)));
             Edits(opti, m.OptiIni, "OptiScaler.ini");
             if (proxy is not null) opti.Extras["Proxy"] = proxy;
@@ -118,7 +119,7 @@ public static class LegacyComponents
         }
         if (m.Lecram)
         {
-            var lecram = Add(ComponentRegistry.Lecram, m.LecramId ?? m.LecramTag, m.LecramTag, f => Beside(f, ComponentStore.LecramFiles));
+            var lecram = Add(ComponentRegistry.Lecram, m.LecramId ?? m.LecramTag, m.LecramTag, f => Beside(f, [.. ComponentStore.LecramFiles, .. ComponentStore.LecramHostFiles]));
             Edits(lecram, m.ReShadeIni, "ReShade.ini", s => s.Equals(LecramIni.Section, StringComparison.OrdinalIgnoreCase));
             if (m.LecramFile is not null) lecram.Extras["File"] = m.LecramFile;
         }

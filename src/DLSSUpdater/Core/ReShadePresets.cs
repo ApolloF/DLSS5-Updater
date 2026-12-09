@@ -28,14 +28,14 @@ public static class ReShadePresets
 
     public static PresetCheck Check(string text)
     {
-        if (text.Contains('\0')) return Invalid("not a text file");
+        if (text.Contains('\0')) return Invalid(Loc.T("not_a_text_file"));
         var techniques = IniFile.Parse(text).Entries()
             .Where(e => e.Section.Length == 0 && e.Key.Equals("Techniques", StringComparison.OrdinalIgnoreCase))
             .SelectMany(e => e.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .ToList();
         var good = techniques.Where(t => EffectOf(t) is not null).ToList();
-        if (techniques.Count == 0) return Invalid("no Techniques= line, so it is not a ReShade preset");
-        if (good.Count == 0) return Invalid("its Techniques= line has no Name@File.fx entry");
+        if (techniques.Count == 0) return Invalid(Loc.T("no_Techniques_line_so_it_is"));
+        if (good.Count == 0) return Invalid(Loc.T("its_Techniques_line_has_no_Name"));
         return new PresetCheck(true, null, good, good.Select(t => EffectOf(t)!).Distinct().Order(StringComparer.Ordinal).ToList());
     }
 
@@ -55,11 +55,11 @@ public static class ReShadePresets
     public static string Import(string source)
     {
         var info = new FileInfo(source);
-        if (!info.Exists) throw new FileNotFoundException("The preset file is not there.", source);
-        if (info.Length > MaxBytes) throw new InvalidDataException($"{info.Name} is {info.Length / 1024} KB; presets are small text files.");
+        if (!info.Exists) throw new FileNotFoundException(Loc.T("The_preset_file_is_not_there"), source);
+        if (info.Length > MaxBytes) throw new InvalidDataException(Loc.F("is_KB_presets_are_small_text", info.Name, info.Length / 1024));
         var text = File.ReadAllText(source);
         var check = Check(text);
-        if (!check.Valid) throw new InvalidDataException($"{info.Name} is not a ReShade preset: {check.Problem}.");
+        if (!check.Valid) throw new InvalidDataException(Loc.F("is_not_a_ReShade_preset_2", info.Name, check.Problem));
         var name = SafeName(System.IO.Path.GetFileNameWithoutExtension(source));
         Directory.CreateDirectory(LibraryDir);
         File.Copy(source, PathOf(name), true);

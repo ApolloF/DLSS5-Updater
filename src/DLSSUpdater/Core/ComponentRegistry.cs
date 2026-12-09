@@ -52,8 +52,10 @@ public static class ComponentRegistry
     public const string ReShadePreset = "reshade-preset";
     /// <summary>RenoDX HDR mods per game (named, Unreal Extended, generic Unreal and Unity). Not the ShortFuse DLSS add-on, <see cref="RenoDx"/>.</summary>
     public const string RenoDxHdr = "renodx-hdr";
-    /// <summary>DLSS5-Feeder (MIT, downloaded): makes the DLSS calls for games without DLSS; recorded the generic way (<see cref="FeederLibrary"/>).</summary>
+    /// <summary>DLSS5-Feeder, removed from the app: older versions recorded it the generic way, so those records still undo.</summary>
     public const string Feeder = "dlss5-feeder";
+    /// <summary>HSF (Capt-Hunter, private licence, import only): a ReShade add-on that feeds DLSS frame generation into games without it (<see cref="HsfLibrary"/>).</summary>
+    public const string Hsf = "hsf";
     /// <summary>DXVK (Direct3D 8-11 over Vulkan): stable, development and the Lilium HDR fork; recorded the generic way (<see cref="DxvkLibrary"/>).</summary>
     public const string Dxvk = "dxvk";
     /// <summary>Luma Framework mods (Filoppi/Luma-Framework): a ReShade add-on plus its Luma\ folder, per game or the generic Unreal one (<see cref="LumaLibrary"/>).</summary>
@@ -72,17 +74,12 @@ public static class ComponentRegistry
     static ComponentRegistry()
     {
         // The components that keep their own fields in the install record.
-        Register(new(OptiScaler, "OptiScaler") { Library = LibraryKind.OptiScaler, Legacy = true, OwnedFiles = ["OptiScaler.ini", @"OptiScaler\*", @"Licenses\*"] });
+        Register(new(OptiScaler, "OptiScaler") { Library = LibraryKind.OptiScaler, Legacy = true, OwnedFiles = ["OptiScaler.ini", @"OptiScaler\*", @"D3D12_Optiscaler\*", @"Licenses\*"] });
         Register(new(ReShade, "ReShade") { Library = LibraryKind.ReShade, Legacy = true, OwnedFiles = [ComponentStore.ReShadeFile, "ReShade.ini"] });
         Register(new(RenoDx, "ShortFuse RenoDX DLSS") { Library = LibraryKind.RenoDx, Legacy = true, OwnedFiles = [ComponentStore.RenoDxFile, .. ComponentStore.LegacyRenoDxFiles] });
-        Register(new(Lecram, "Lecram DLSS5") { Library = LibraryKind.Lecram, Legacy = true, OwnedFiles = ComponentStore.LecramFiles });
-        Register(new(Dfc, "Deep Fried Chicken")
-        {
-            Library = LibraryKind.Dfc,
-            Legacy = true,
-            OwnedFiles = [.. ComponentStore.DfcPackageFiles, ComponentStore.DfcConfigFile, ComponentStore.DfcNeuralDir + @"\*",
-                Path.Combine(ComponentStore.DfcShaderDir, ComponentStore.DfcShaderPrefix + "*")],
-        });
+        Register(new(Lecram, "Lecram DLSS5") { Library = LibraryKind.Lecram, Legacy = true, OwnedFiles = [.. ComponentStore.LecramFiles, ComponentStore.Lecram32File, ComponentStore.LecramHostDir + @"\*"] });
+        // Removed from the app; registered so the records of older versions still undo by id (no library: nothing new installs it).
+        Register(new(Dfc, "Deep Fried Chicken") { Legacy = true, OwnedFiles = ComponentStore.DfcOwnedFiles });
         Register(new(Uplift, "GITC Uplift") { Library = LibraryKind.Uplift, Legacy = true, OwnedFiles = ComponentStore.UpliftFiles });
         Register(new(ReShadeAddons, "ReShade add-ons") { OwnedFiles = ["*.addon", "*.addon32", "*.addon64"] });
         Register(new(ReShadeShaders, "ReShade shaders") { OwnedFiles = [ReShadeLayout.ShadersFolder + @"\*", ReShadeLayout.ManagedFolder + @"\*"] });
@@ -104,7 +101,13 @@ public static class ComponentRegistry
         Register(new(UnrealFrameCap, "Unreal frame cap") { Label = "UE frame cap" });
         Register(new(Dxvk, "DXVK") { Library = LibraryKind.Dxvk, Label = "DXVK", OwnedFiles = [.. DxvkDlls.All, DxvkConf.FileName] });
         Register(new(Luma, "Luma") { Library = LibraryKind.Luma, Label = "Luma", OwnedFiles = [LumaFiles.TreeDir + @"\*", "Luma-*.addon", "Luma-*.addon64", "Luma-*.addon32"] });
-        Register(new(Feeder, "DLSS5-Feeder") { Library = LibraryKind.Feeder, Label = "Feeder", OwnedFiles = FeederLibrary.OwnedFiles });
+        Register(new(Hsf, "HSF") { Library = LibraryKind.Hsf, Label = "HSF", OwnedFiles = HsfLibrary.OwnedFiles });
+        // Removed from the app, like Deep Fried Chicken: its generic records still undo, and the label shows a game that still has it.
+        Register(new(Feeder, "DLSS5-Feeder")
+        {
+            Label = "Feeder",
+            OwnedFiles = ["dlss5-feed.addon64", "dlss5-feed.addon32", @"host64\dlss5-feed-host64.exe", Path.Combine(ComponentStore.ShaderDir, "DLSS5_Feed.fx")],
+        });
     }
 
     /// <summary>
@@ -114,10 +117,10 @@ public static class ComponentRegistry
     public static ComponentDefinition Register(ComponentDefinition def)
     {
         if (string.IsNullOrWhiteSpace(def.Id) || def.Id.Any(c => !(char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_')))
-            throw new ArgumentException($"\"{def.Id}\" is not a component id (letters, digits, '-', '.', '_').", nameof(def));
+            throw new ArgumentException(Loc.F("is_not_a_component_id_letters", def.Id), nameof(def));
         var added = Defs.GetOrAdd(def.Id, def);
         if (!ReferenceEquals(added, def) && !SameDefinition(added, def))
-            throw new InvalidOperationException($"Component id \"{def.Id}\" is already registered for {added.Name}.");
+            throw new InvalidOperationException(Loc.F("Component_id_is_already_registered_for", def.Id, added.Name));
         return added;
     }
 

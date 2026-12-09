@@ -51,7 +51,7 @@ public static class LumaManual
     public static LumaChoice CustomChoice(LumaBuild build, int gameBits = 0) => new()
     {
         Notes = (gameBits == 64 && build.Arch == "x86") || (gameBits == 32 && build.Arch == "x64")
-            ? [$"This is a {(build.Arch == "x86" ? "32" : "64")}-bit Luma add-on and the game is {gameBits}-bit; ReShade will not load it."]
+            ? [Loc.F("This_is_a_bit_Luma_add", (build.Arch == "x86" ? "32" : "64"), gameBits)]
             : [],
         Kind = LumaKind.Custom,
         ModId = CustomMod,
@@ -60,13 +60,13 @@ public static class LumaManual
         Version = build.Version,
         File = new CatalogBinary { Name = build.FileName, Arch = build.Arch, Url = build.Url ?? "", Sha256 = build.Id, Version = build.Version, FirstSeen = build.FirstSeen },
         Pinned = build,
-        Reason = $"{build.FileName} is a Luma zip you imported; it is installed as it is.",
+        Reason = Loc.F("is_a_Luma_zip_you_imported", build.FileName),
     };
 
     public static LumaChoice MissingCustom() => new()
     {
         Kind = LumaKind.None,
-        Reason = "The Luma zip you imported for this game is no longer in the library. Import it again or reset to auto.",
+        Reason = Loc.T("The_Luma_zip_you_imported_for"),
     };
 }
 
@@ -96,17 +96,17 @@ public sealed class LumaPicker
     public LumaChoice Pick(GameInfo game, string? manualMod = null)
     {
         if (game.AntiCheat is { } ac)
-            return None($"{ac} anti-cheat: no add-on is installed in games with anti-cheat.");
+            return None(Loc.F("anti_cheat_no_add_on_is", ac));
         var bits = game.Effective.Bits == 32 ? 32 : 64;
         if (manualMod is not null) return ByHand(game, manualMod, bits);
 
         var key = GameMatcher.Normalize(game.Name);
         if (key.Length > 0 && _mods.FirstOrDefault(m => m.Key == key).Mod is { } mod)
-            return Named(mod, "its name", bits);
+            return Named(mod, Loc.T("its_name"), bits);
 
         if (key.Length > 0 && _unreal.FirstOrDefault(g => g.Key == key).Game is { } row)
-            return Unreal(game, bits, row, "The Luma wiki lists this game for the generic Unreal mod. ", hand: false);
-        return None("No Luma mod is known for this game.");
+            return Unreal(game, bits, row, Loc.T("The_Luma_wiki_lists_this_game"), hand: false);
+        return None(Loc.T("No_Luma_mod_is_known_for"));
     }
 
     /// <summary>The wiki's own mod for the game (offered or not), for the method advice and the notes.</summary>
@@ -126,33 +126,33 @@ public sealed class LumaPicker
         {
             var key = GameMatcher.Normalize(game.Name);
             var row = key.Length > 0 ? _unreal.FirstOrDefault(g => g.Key == key).Game : null;
-            return Unreal(game, bits, row, "You picked it by hand. ", hand: true);
+            return Unreal(game, bits, row, Loc.T("You_picked_it_by_hand"), hand: true);
         }
         if (_catalog.Mods.FirstOrDefault(m => m.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } mod)
-            return Named(mod, "your pick", bits);
-        return None($"The Luma mod you picked ({id}) isn't in the catalog now. Reset to auto or pick another.");
+            return Named(mod, Loc.T("your_pick"), bits);
+        return None(Loc.F("The_Luma_mod_you_picked_isn", id));
     }
 
     /// <summary>The mods the user may pick by hand: every mod with a download, and the generic Unreal one.</summary>
     public IReadOnlyList<(string Id, string Name)> ManualChoices()
     {
         var list = _catalog.Mods.Where(m => _catalog.PackageOf(m.Package)?.Files.Any(f => f.IsInstallable) == true).Select(m => (m.Id, m.Name)).ToList();
-        if (_catalog.PackageOf(_catalog.UnrealPackage)?.Files.Any(f => f.IsInstallable) == true) list.Add((UnrealId, "Luma for Unreal Engine (generic)"));
+        if (_catalog.PackageOf(_catalog.UnrealPackage)?.Files.Any(f => f.IsInstallable) == true) list.Add((UnrealId, Loc.T("Luma_for_Unreal_Engine_generic")));
         return list.DistinctBy(c => c.Item1, StringComparer.OrdinalIgnoreCase).OrderBy(c => c.Item2, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     private LumaChoice Named(CatalogLumaMod mod, string how, int bits)
     {
         var notes = new List<string>();
-        if (mod.Status == "in-progress") notes.Add("The mod is marked in progress on the Luma wiki.");
+        if (mod.Status == "in-progress") notes.Add(Loc.T("The_mod_is_marked_in_progress_2"));
         if (mod.Notes is { Length: > 0 } n) notes.Add(n.Replace('\n', ' '));
         var link = mod.Links?.Discussion ?? mod.Links?.Nexus ?? mod.Links?.Discord ?? mod.FeaturesUrl;
         var dg = DgVoodoo(mod);
         if (_catalog.PackageOf(mod.Package) is not { } package)
-            return None($"{mod.Name} has a Luma mod, but it isn't a release zip" + (link is null ? "." : "; get it from the author's page."), mod, link);
+            return None(Loc.F("has_a_Luma_mod_but_it", mod.Name) + (link is null ? "." : Loc.T("get_it_from_the_author_s")), mod, link);
         var file = package.FileFor(bits);
         if (file is null)
-            return None($"{mod.Name}: the catalog has no {(bits == 32 ? "32-bit" : "64-bit")} Luma build for this game.", mod, link);
+            return None(Loc.F("the_catalog_has_no_Luma_build", mod.Name, (bits == 32 ? "32-bit" : "64-bit")), mod, link);
         return new LumaChoice
         {
             Kind = LumaKind.Named,
@@ -162,7 +162,7 @@ public sealed class LumaPicker
             File = file,
             PackageId = package.Id,
             Version = _catalog.Release,
-            Reason = $"{mod.Name} has its own Luma mod (matched by {how}).",
+            Reason = Loc.F("has_its_own_Luma_mod_matched", mod.Name, how),
             Link = link,
             Notes = notes,
             NeedsDgVoodoo = mod.RequiresDgVoodoo,
@@ -173,45 +173,45 @@ public sealed class LumaPicker
     private LumaChoice Unreal(GameInfo game, int bits, CatalogLumaUnrealGame? row, string why, bool hand)
     {
         var tech = game.Effective;
-        if (bits == 32) return None(why + "The generic Unreal mod is 64-bit only; this game is 32-bit.");
+        if (bits == 32) return None(why + Loc.T("The_generic_Unreal_mod_is_64"));
         if ((!tech.IsUnreal || tech.Engine == GameEngine.UnrealLegacy) && !hand)
-            return None(why + "This isn't an Unreal Engine 4 or 5 game.");
+            return None(why + Loc.T("This_isn_t_an_Unreal_Engine"));
         var package = _catalog.PackageOf(_catalog.UnrealPackage);
         var file = package?.FileFor(64);
-        if (file is null) return None(why + "The catalog has no generic Unreal Luma build right now.");
+        if (file is null) return None(why + Loc.T("The_catalog_has_no_generic_Unreal_2"));
 
         var notes = new List<string>();
         var dx11 = tech.Apis.HasFlag(GraphicsApis.Dx11);
         if (!dx11)
         {
-            if (!hand) return None(why + "Luma's Unreal mod needs DirectX 11 and this game isn't detected as DirectX 11.");
-            notes.Add("Luma's Unreal mod needs DirectX 11 and this game isn't detected as DirectX 11.");
+            if (!hand) return None(why + Loc.T("Luma_s_Unreal_mod_needs_DirectX"));
+            notes.Add(Loc.T("Luma_s_Unreal_mod_needs_DirectX"));
         }
         if (tech.UeMajor >= 5 && !(game.Manual?.Apis?.HasFlag(GraphicsApis.Dx11) ?? false))
         {
-            if (!hand) return None(why + "This is an Unreal Engine 5 game; the generic mod targets Unreal 4 with DirectX 11 (set the game's API to DirectX 11 by hand to try it).");
-            notes.Add("This is an Unreal Engine 5 game; the generic mod targets Unreal 4 with DirectX 11.");
+            if (!hand) return None(why + Loc.T("This_is_an_Unreal_Engine_5"));
+            notes.Add(Loc.T("This_is_an_Unreal_Engine_5_2"));
         }
         if (row is { Blocked: true })
         {
-            if (!hand) return None(why + "The wiki lists this game as blocked (no DLSS/FSR support and no HDR).");
-            notes.Add("The wiki lists this game as blocked: the generic mod does nothing useful there.");
+            if (!hand) return None(why + Loc.T("The_wiki_lists_this_game_as"));
+            notes.Add(Loc.T("The_wiki_lists_this_game_as_2"));
         }
-        if (row is null) notes.Add("The game isn't on the wiki's generic Unreal table: untested.");
+        if (row is null) notes.Add(Loc.T("The_game_isn_t_on_the"));
         if (row?.Notes is { Length: > 0 } n) notes.Add(n.Replace('\n', ' '));
-        if (row?.UeVersion is { Length: > 0 } ue) notes.Add($"Unreal version on the wiki: {ue}.");
+        if (row?.UeVersion is { Length: > 0 } ue) notes.Add(Loc.F("Unreal_version_on_the_wiki", ue));
         var args = row?.LaunchArgs ?? [];
         if (args.Count == 0) args = ["-dx11"];
         return new LumaChoice
         {
             Kind = LumaKind.Unreal,
             ModId = UnrealId,
-            Title = "Luma for Unreal Engine",
+            Title = Loc.T("Luma_for_Unreal_Engine"),
             File = file,
             PackageId = package!.Id,
             Version = _catalog.Release,
             UnrealGame = row,
-            Reason = why + "Generic Luma for Unreal Engine (DirectX 11).",
+            Reason = why + Loc.T("Generic_Luma_for_Unreal_Engine_DirectX"),
             Link = "https://github.com/Filoppi/Luma-Framework",
             Notes = notes,
             EngineIni = row?.EngineIni ?? [],
@@ -224,8 +224,8 @@ public sealed class LumaPicker
         if (!mod.RequiresDgVoodoo) return [];
         var lines = new List<string>
         {
-            "Needs dgVoodoo2" + (mod.DgVoodooVersions.Count > 0 ? $" ({string.Join(", ", mod.DgVoodooVersions)})" : "") +
-            ". The app doesn't download it: get it from github.com/dege-diosg/dgVoodoo2/releases and set it up as the wiki says.",
+            Loc.T("Needs_dgVoodoo2") + (mod.DgVoodooVersions.Count > 0 ? $" ({string.Join(", ", mod.DgVoodooVersions)})" : "") +
+            Loc.T("The_app_doesn_t_download_it"),
         };
         lines.AddRange(mod.DgVoodooSetup);
         return lines;
@@ -257,6 +257,6 @@ public static class LumaPin
             || !File.Exists(ComponentStore.LumaPathOf(build)))
             return choice;
         var file = new CatalogBinary { Name = build.FileName, Arch = build.Arch, Url = build.Url ?? "", Sha256 = build.Id, Version = build.Version, FirstSeen = build.FirstSeen };
-        return choice with { File = file, Pinned = build, Version = build.Version, Reason = choice.Reason + $" You pinned {build.Version}." };
+        return choice with { File = file, Pinned = build, Version = build.Version, Reason = choice.Reason + Loc.F("You_pinned", build.Version) };
     }
 }

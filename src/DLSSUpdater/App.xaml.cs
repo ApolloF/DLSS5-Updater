@@ -15,6 +15,9 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // First so that the early dialogs speak the Windows language; the saved choice follows once the data folder is settled.
+        var langArg = LanguageArg(e.Args);
+        Loc.Apply(langArg);
         if (e.Args.Contains("--unregister-addon"))
         {
             // Run by the uninstaller so old add-on links from earlier versions get cleaned up; only removes the link when it points at this exe.
@@ -45,12 +48,12 @@ public partial class App : Application
             if (demo)
             {
                 // A screenshot run is unattended: exit with an error code instead of waiting on a dialog.
-                if (Demo.ScreenshotArg(e.Args) is null) Views.Dialog.Show("DLSS5 Updater", "A DLSS5 Updater demo is already running.");
+                if (Demo.ScreenshotArg(e.Args) is null) Views.Dialog.Show("DLSS5 Updater", Loc.T("A_DLSS5_Updater_demo_is_already"));
                 Shutdown(1);
             }
             else
             {
-                if (!SingleInstance.ActivateOther()) Views.Dialog.Show("DLSS5 Updater", "DLSS5 Updater is already running.");
+                if (!SingleInstance.ActivateOther()) Views.Dialog.Show("DLSS5 Updater", Loc.T("DLSS5_Updater_is_already_running"));
                 Shutdown();
             }
             return;
@@ -71,6 +74,9 @@ public partial class App : Application
             else if (Directory.Exists(legacy) && Directory.EnumerateFileSystemEntries(legacy).Any())
                 Log.Warn($"Both {legacy} and {target} exist; using {target}. Settings in the old folder are not read.");
         }
+        Loc.Apply(langArg ?? AppSettings.Load().Language);
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Culture.IetfLanguageTag)));
         DispatcherUnhandledException += OnUnhandled;
         TaskScheduler.UnobservedTaskException += (_, args) =>
         {
@@ -120,10 +126,35 @@ public partial class App : Application
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Log.Error("Unhandled", e.Exception);
-        Views.Dialog.Show("Something went wrong", "DLSS5 Updater kept running. The details are in the log.");
+        Views.Dialog.Show(Loc.T("Something_went_wrong"), Loc.T("DLSS5_Updater_kept_running_The_details"));
         e.Handled = true;
         // Failed before the main window was up: nothing would ever close the process.
         if (MainWindow is not { IsLoaded: true }) Shutdown(1);
+    }
+
+    /// <summary>--lang xx or --lang=xx: runs this session in that language without changing the saved choice (screenshots, testing).</summary>
+    private static string? LanguageArg(string[] args)
+    {
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i].StartsWith("--lang=", StringComparison.Ordinal)) return args[i]["--lang=".Length..];
+            if (args[i] == "--lang" && i + 1 < args.Length) return args[i + 1];
+        }
+        return null;
+    }
+
+    /// <summary>Starts the app again (after a language change) once this process has let go of the instance lock.</summary>
+    public static void Restart()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(Environment.ProcessPath!, RestartedArg) { UseShellExecute = true });
+            Current.Shutdown();
+        }
+        catch (Win32Exception ex)
+        {
+            Log.Error("Restart", ex);
+        }
     }
 
     public static void RestartElevated()

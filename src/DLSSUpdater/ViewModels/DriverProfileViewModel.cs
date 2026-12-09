@@ -19,24 +19,24 @@ public sealed partial class NvOptionViewModel : ObservableObject
     public NvOptionViewModel(NvOptionDef def)
     {
         _def = def;
-        Choices = [new OptionChoice("Use global", null, "No per-game value."), .. def.Choices.Select(c => new OptionChoice(c.Label, Encode(c), c.Description))];
+        Choices = [new OptionChoice(Loc.T("Use_global"), null, Loc.T("No_per_game_value")), .. def.Choices.Select(c => new OptionChoice(c.Label, Encode(c), c.Description))];
         DisplayChoices = new(Choices);
     }
 
     public string Label => _def.Label;
-    public string Hint => _def.MayNeedAdmin ? $"{_def.Hint} Some systems need administrator rights to save this." : _def.Hint;
+    public string Hint => _def.MayNeedAdmin ? Loc.F("Some_systems_need_administrator_rights_to", _def.Hint) : _def.Hint;
     public string Topic => _def.Topic;
     public uint[] Ids => _def.Ids;
     public OptionChoice[] Choices { get; }
     public NvGroup Group => _def.Group;
     public string GroupTitle => Group switch
     {
-        NvGroup.Dlss => "DLSS overrides",
-        NvGroup.FrameGeneration => "Multi frame generation",
-        NvGroup.SmoothMotion => "Smooth Motion",
-        NvGroup.RtxHdr => "RTX HDR",
-        NvGroup.Sync => "Sync and latency",
-        _ => "Other",
+        NvGroup.Dlss => Loc.T("DLSS_overrides"),
+        NvGroup.FrameGeneration => Loc.T("Multi_frame_generation"),
+        NvGroup.SmoothMotion => Loc.T("Smooth_Motion"),
+        NvGroup.RtxHdr => Loc.T("RTX_HDR"),
+        NvGroup.Sync => Loc.T("Sync_and_latency"),
+        _ => Loc.T("Other"),
     };
     /// <summary>First row of its group in the list it is shown in.</summary>
     [ObservableProperty] private bool _showGroupHeader;
@@ -50,16 +50,16 @@ public sealed partial class NvOptionViewModel : ObservableObject
     public void ApplyFeatures(GameFeatures features)
     {
         Relevant = Requires == GameFeatures.None || features.HasFlag(Requires);
-        Note = !Relevant ? $"The game ships no DLSS {Requires switch
+        Note = !Relevant ? Loc.F("The_game_ships_no_DLSS_files", Requires switch
         {
             GameFeatures.SR => "Super Resolution",
             GameFeatures.RR => "Ray Reconstruction",
             GameFeatures.FG => "Frame Generation",
             _ => Requires.ToString(),
-        }} files, so this has no effect."
+        })
             : _def.Key == "smooth-motion"
-                ? features.HasFlag(GameFeatures.FG) ? "The game ships DLSS Frame Generation (nvngx_dlssg / Streamline DLSS-G). If its settings offer Frame Generation, use that instead; if not, Smooth Motion works."
-                    : "Recommended here: the game has no DLSS Frame Generation."
+                ? features.HasFlag(GameFeatures.FG) ? Loc.T("The_game_ships_DLSS_Frame_Generation")
+                    : Loc.T("Recommended_here_the_game_has_no")
             : null;
     }
     public OptionChoice? Loaded { get; private set; }
@@ -102,12 +102,12 @@ public sealed partial class NvOptionViewModel : ObservableObject
     {
         string Describe(Func<uint, uint?> v) =>
             Match(v)?.Label
-            ?? (Ids.All(id => v(id) is null) ? "not set" : string.Join(", ", Ids.Where(id => v(id) is not null).Select(id => $"0x{v(id):X}")));
+            ?? (Ids.All(id => v(id) is null) ? Loc.T("not_set") : string.Join(", ", Ids.Where(id => v(id) is not null).Select(id => $"0x{v(id):X}")));
 
         var inheritLabel = $"{(gameDefault ? "Game default" : "Use global")} ({Describe(id => fallback.GetValueOrDefault(id))})";
         var inherit = new OptionChoice(inheritLabel, null, gameDefault
-            ? "No value of your own: NVIDIA's shipped setting for this game applies."
-            : "No per-game value: the global driver profile applies.");
+            ? Loc.T("No_value_of_your_own_NVIDIA")
+            : Loc.T("No_per_game_value_the_global"));
 
         OptionChoice current;
         if (Ids.All(id => user.GetValueOrDefault(id) is null)) current = inherit;
@@ -115,9 +115,9 @@ public sealed partial class NvOptionViewModel : ObservableObject
         {
             uint? Effective(uint id) => user.GetValueOrDefault(id) ?? fallback.GetValueOrDefault(id);
             current = Match(Effective)
-                      ?? new OptionChoice($"Custom ({Describe(Effective)})",
+                      ?? new OptionChoice(Loc.F("Custom", Describe(Effective)),
                           string.Join(";", Ids.Where(id => user.GetValueOrDefault(id) is not null).Select(id => $"{id:X}={user[id]:X}")),
-                          "Set by the NVIDIA App or Profile Inspector; left as is unless you pick another value.");
+                          Loc.T("Set_by_the_NVIDIA_App_or"));
         }
 
         DisplayChoices.Clear();
@@ -178,7 +178,7 @@ public sealed partial class DriverProfileViewModel : ObservableObject
     /// <summary>Options for DLSS features the game doesn't ship; collapsed by default.</summary>
     public ObservableCollection<NvOptionViewModel> Other { get; } = [];
     public bool HasOther => Other.Count > 0;
-    public string OtherLabel => $"{(ShowOther ? "Hide" : "Show")} {Other.Count} setting{(Other.Count == 1 ? "" : "s")} this game doesn't use";
+    public string OtherLabel => Loc.F("setting_this_game_doesn_t_use", (ShowOther ? Loc.T("Hide") : Loc.T("Show")), Other.Count, (Other.Count == 1 ? "" : "s"));
     public string? FeatureSummary { get; }
 
     [ObservableProperty]
@@ -218,17 +218,17 @@ public sealed partial class DriverProfileViewModel : ObservableObject
     internal static string Summarize(GameFeatures f, Version? fgVersion)
     {
         var parts = new List<string>();
-        if (f.HasFlag(GameFeatures.SR)) parts.Add("Super Resolution");
-        if (f.HasFlag(GameFeatures.RR)) parts.Add("Ray Reconstruction");
-        if (f.HasFlag(GameFeatures.FG)) parts.Add("Frame Generation" + (fgVersion is { Major: >= 310 } ? " (MFG capable)" : ""));
-        if (f.HasFlag(GameFeatures.Reflex)) parts.Add("Reflex");
+        if (f.HasFlag(GameFeatures.SR)) parts.Add(Loc.T("Super_Resolution"));
+        if (f.HasFlag(GameFeatures.RR)) parts.Add(Loc.T("Ray_Reconstruction"));
+        if (f.HasFlag(GameFeatures.FG)) parts.Add(Loc.T("Frame_Generation_2") + (fgVersion is { Major: >= 310 } ? Loc.T("MFG_capable") : ""));
+        if (f.HasFlag(GameFeatures.Reflex)) parts.Add(Loc.T("Reflex"));
         if (parts.Count == 0)
-            return "No DLSS files found in this game: DLSS settings have no effect here. Smooth Motion, RTX HDR, the FPS limiter and VSync still apply.";
-        return "Detected in the game files: DLSS " + string.Join(" · ", parts) + (f.HasFlag(GameFeatures.Streamline) ? " (via Streamline)" : "") + ".";
+            return Loc.T("No_DLSS_files_found_in_this");
+        return Loc.T("Detected_in_the_game_files_DLSS") + string.Join(" · ", parts) + (f.HasFlag(GameFeatures.Streamline) ? Loc.T("via_Streamline") : "") + ".";
     }
     public bool IsDirty => Options.Any(o => o.IsDirty);
 
-    [ObservableProperty] private string _status = "Not loaded";
+    [ObservableProperty] private string _status = Loc.T("Not_loaded");
     [ObservableProperty] private bool _loaded;
     [ObservableProperty] private bool _busy;
 
@@ -237,7 +237,7 @@ public sealed partial class DriverProfileViewModel : ObservableObject
     {
         if (!_profile.Available)
         {
-            Status = "No NVIDIA driver found.";
+            Status = Loc.T("No_NVIDIA_driver_found");
             return;
         }
         Busy = true;
@@ -249,14 +249,14 @@ public sealed partial class DriverProfileViewModel : ObservableObject
             foreach (var o in known) o.SetLoaded(snap.User, snap.Fallback, o.Ids.Any(snap.GameDefaults.Contains));
             ShowOptions(known);
             var hidden = Options.Count - known.Count;
-            HiddenNote = hidden == 0 ? null : $"{hidden} setting{(hidden == 1 ? "" : "s")} not shown: this driver doesn't define {(hidden == 1 ? "it" : "them")}. Updating the NVIDIA driver may add them.";
+            HiddenNote = hidden == 0 ? null : Loc.F("setting_not_shown_this_driver_doesn", hidden, (hidden == 1 ? "" : "s"), (hidden == 1 ? "it" : "them"));
             Status = snap.Status;
             CanReset = !NvidiaRecord.Load(_game.Settings).IsEmpty;
             Loaded = true;
         }
         catch (Exception ex) when (ex is NvApiException or InvalidOperationException or EntryPointNotFoundException)
         {
-            Status = "Could not read the NVIDIA profile. The details are in the log.";
+            Status = Loc.T("Could_not_read_the_NVIDIA_profile");
             Log.Error("Reading NVIDIA profile failed", ex);
         }
         finally
@@ -296,20 +296,20 @@ public sealed partial class DriverProfileViewModel : ObservableObject
     {
         var count = NvidiaRecord.Load(_game.Settings).Previous.Count;
         if (count == 0) return;
-        if (!Views.Dialog.Confirm("Reset NVIDIA profile", $"Put the {count} driver setting{(count == 1 ? "" : "s")} this app changed for {_gameName} back to what {(count == 1 ? "it was" : "they were")} before?", "Reset")) return;
+        if (!Views.Dialog.Confirm(Loc.T("Reset_NVIDIA_profile"), Loc.F("Put_the_driver_setting_this_app", count, (count == 1 ? "" : "s"), _gameName, (count == 1 ? "it was" : "they were")), Loc.T("Reset"))) return;
         var result = await Write(() => _profile.Reset(_game));
         if (result is null) return;
         Log.Info($"NVIDIA profile {_gameName}: reset {count} setting(s) to their previous values");
-        ReportMismatches(result, "the reset settings");
+        ReportMismatches(result, Loc.T("the_reset_settings"));
         await Load();
     }
 
     private void ReportMismatches(NvidiaResult result, string labels)
     {
         if (result.Verified) return;
-        var detail = string.Join(", ", result.Mismatches.Select(w => $"0x{w.Id:X8} expected {(w.Wanted is { } v ? $"0x{v:X}" : "unset")}, got {(w.Got is { } g ? $"0x{g:X}" : "unset")}"));
+        var detail = string.Join(", ", result.Mismatches.Select(w => Loc.F("0x_expected_got", w.Id, (w.Wanted is { } v ? $"0x{v:X}" : "unset"), (w.Got is { } g ? $"0x{g:X}" : "unset"))));
         Log.Error($"NVIDIA profile {_gameName}: verification mismatch: {detail}");
-        Views.Dialog.Show("NVIDIA profile", $"The driver didn't keep these settings: {labels}. Try again or check the profile in the NVIDIA App.");
+        Views.Dialog.Show(Loc.T("NVIDIA_profile"), Loc.F("The_driver_didn_t_keep_these", labels));
     }
 
     /// <summary>Runs a write on a background thread and keeps the record; null when it failed (the user has been told).</summary>
@@ -324,18 +324,18 @@ public sealed partial class DriverProfileViewModel : ObservableObject
         }
         catch (NvApiException ex) when (ex.NeedsAdmin)
         {
-            if (Views.Dialog.Confirm("Administrator rights needed", "The NVIDIA driver only saves profile changes for administrators.", "Restart as admin"))
+            if (Views.Dialog.Confirm(Loc.T("Administrator_rights_needed"), Loc.T("The_NVIDIA_driver_only_saves_profile"), Loc.T("Restart_as_admin")))
                 App.RestartElevated();
         }
         catch (Exception ex) when (ex is NvApiException or InvalidOperationException)
         {
             Log.Error("Writing NVIDIA profile failed", ex);
-            Views.Dialog.Show("NVIDIA profile", (ex is NvApiException ? "The NVIDIA driver didn't accept the change." : UserErrors.Message(ex)) + "\nNothing was saved.");
+            Views.Dialog.Show(Loc.T("NVIDIA_profile"), (ex is NvApiException ? Loc.T("The_NVIDIA_driver_didn_t_accept") : UserErrors.Message(ex)) + Loc.T("Nothing_was_saved"));
         }
         catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
         {
             Log.Error("Writing NVIDIA profile failed", ex);
-            Views.Dialog.Show("NVIDIA profile", "This NVIDIA driver doesn't offer the profile functions this app needs. Updating the driver usually fixes it.\nNothing was saved.");
+            Views.Dialog.Show(Loc.T("NVIDIA_profile"), Loc.T("This_NVIDIA_driver_doesn_t_offer"));
         }
         finally
         {

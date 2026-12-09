@@ -40,13 +40,19 @@ public sealed record DlssChoice(string? Tag, string Label)
     public override string ToString() => Label;
 }
 
+/// <summary>One entry of the language picker: the setting value and how it is shown.</summary>
+public sealed record LanguageChoice(string Code, string Name)
+{
+    public override string ToString() => Name;
+}
+
 public sealed record ModeChoice(InstallMode Mode, string Label, string Description)
 {
-    /// <summary>The install modes with the OptiScaler entry named after <paramref name="source"/>.</summary>
-    public static ModeChoice[] For(OptiSource source) =>
+    /// <summary>The install modes, the OptiScaler entry named after the build the app installs.</summary>
+    public static ModeChoice[] All { get; } =
     [
-        new(InstallMode.OptiScaler, source.Name, $"{source.Name} loads into the game and brings ReShade, MFG Unlock and NR with it."),
-        new(InstallMode.ReShadeOnly, "ReShade + add-ons", "ReShade loads into the game with MFG Unlock, DLSS updates and an optional NR add-on. No OptiScaler."),
+        new(InstallMode.OptiScaler, OptiSources.F5.Name, Loc.F("loads_into_the_game_and_brings", OptiSources.F5.Name)),
+        new(InstallMode.ReShadeOnly, Loc.T("ReShade_add_ons_3"), Loc.T("ReShade_loads_into_the_game_with")),
     ];
 
     public override string ToString() => Label;
@@ -82,6 +88,8 @@ public sealed class Services
     public HdrService? Hdr { get; init; }
     /// <summary>The Luma component's installer; null hides the Luma section.</summary>
     public LumaService? Luma { get; init; }
+    /// <summary>The HSF component's installer (import only); null hides the HSF section.</summary>
+    public HsfService? Hsf { get; init; }
     /// <summary>The frame limiters (driver, add-ons, Unreal cap); null hides the Frame limit section.</summary>
     public FrameLimitService? FrameLimit { get; init; }
     /// <summary>DXVK and its Lilium HDR build; null hides the DXVK section.</summary>
@@ -109,20 +117,19 @@ public sealed partial class GameViewModel : ObservableObject
         FrameLimit = new FrameLimitViewModel(this, services);
         Dxvk = new DxvkViewModel(this, services);
         Luma = new LumaViewModel(this, services);
-        _modChoices = ModPicker.Available(false, SelectedBuild.Name);
+        Hsf = new HsfViewModel(this, services);
+        _modChoices = ModPicker.Available(false);
         Components = [.. ComponentTable.Rows.Select(r => new ComponentRow(r.Key, r.Name))];
         foreach (var c in Components) c.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName != nameof(ComponentRow.Enabled)) return;
             if (c.Key == "opti" && !_loading) Mode = ComponentTable.ModeFor(c.Enabled);
-            // Feeder only feeds Deep Fried Chicken (NrAddons.FeederRefusal): turning it on turns DFC on, and DFC going off takes it along.
-            if (c.Key == "feeder" && c.Enabled && !_loading) Components.First(r => r.Key == "dfc").Enabled = true;
-            if (c.Key == "dfc" && !c.Enabled) Components.First(r => r.Key == "feeder").Enabled = false;
-            if (c.Key is "renodx" or "lecram" or "dfc" or "uplift" && c.Enabled)
-            {
-                Components.First(r => r.Key == "dlssnr").Enabled = true;
-                Components.First(r => r.Key == "reshade").Enabled = true;
-            }
+            // The rows this one needs follow it (ComponentTable.Follow). While loading, only the NR add-ons' rows do, so a loaded
+            // install shows as it is.
+            var id = ComponentTable.Rows.First(r => r.Key == c.Key).Id;
+            if (!_loading || ComponentTable.NrAddonIds.Contains(id))
+                foreach (var (follower, on) in ComponentTable.Follow(id, c.Enabled, Mode))
+                    Components.First(r => r.Key == ComponentTable.KeyOf(follower)).Enabled = on;
             OnPropertyChanged(nameof(AnyEnabled));
             OnPropertyChanged(nameof(RenoDxEnabled));
             OnPropertyChanged(nameof(LecramEnabled));
@@ -130,7 +137,6 @@ public sealed partial class GameViewModel : ObservableObject
             OnPropertyChanged(nameof(NrAddonWarning));
             RefreshConflicts();
             RefreshAddonPairStatus();
-            NotifyDfcHint();
             RefreshModPick();
             if (!_loading) SyncPick();
         };
@@ -144,6 +150,7 @@ public sealed partial class GameViewModel : ObservableObject
     public FrameLimitViewModel FrameLimit { get; }
     public DxvkViewModel Dxvk { get; }
     public LumaViewModel Luma { get; }
+    public HsfViewModel Hsf { get; }
     public string Id => Info.Id;
     public string Name => Info.Name;
     public string Source => Info.Source;
@@ -154,8 +161,6 @@ public sealed partial class GameViewModel : ObservableObject
     public ObservableCollection<ComponentRow> Components { get; }
     public ObservableCollection<DlssRow> DlssRows { get; } = [];
     public IReadOnlyList<string> ProxyNames => IsReShadeOnly ? AppSettings.ReShadeProxyNames : AppSettings.ProxyNames;
-    /// <summary>The OptiScaler source this game installs: that of its chosen build, else the one selected in Settings.</summary>
-    private OptiSource SelectedBuild => EffectiveOptiTag is { } tag ? OptiSources.OfTag(tag) : OptiSources.For(_s.Settings.OptiSource);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsReShadeOnly), nameof(ProxyNames), nameof(ProxyHint), nameof(ShowOptiBuild))]
@@ -163,13 +168,13 @@ public sealed partial class GameViewModel : ObservableObject
 
     public bool IsReShadeOnly => Mode == InstallMode.ReShadeOnly;
     public string ProxyHint => IsReShadeOnly
-        ? "Files go next to the game's .exe. This is the file name the game loads ReShade as: dxgi.dll for DirectX 10–12, d3d9.dll for DirectX 9, opengl32.dll for OpenGL."
-        : "Files go next to the game's .exe. This is the file name the game loads OptiScaler as.";
+        ? Loc.T("Files_go_next_to_the_game")
+        : Loc.T("Files_go_next_to_the_game_2");
 
     partial void OnModeChanged(InstallMode value)
     {
         ApplyModeToRows();
-        if (IsReShadeOnly && !On("renodx") && !On("lecram") && !On("dfc") && !On("uplift")) Components.First(c => c.Key == "dlssnr").Enabled = false;
+        if (IsReShadeOnly && !On("renodx") && !On("lecram") && !On("uplift")) Components.First(c => c.Key == "dlssnr").Enabled = false;
         if (!ProxyNames.Contains(Proxy, StringComparer.OrdinalIgnoreCase)) Proxy = IsReShadeOnly ? AutoReShadeProxy : "dxgi.dll";
         RefreshModPick();
         if (_loading) return;
@@ -198,7 +203,7 @@ public sealed partial class GameViewModel : ObservableObject
 
     /// <summary>The proxy name the app would pick: from the graphics API in ReShade-only mode, else the default of the settings.</summary>
     private string AutoProxy => IsReShadeOnly ? AutoReShadeProxy : _s.Settings.DefaultProxy;
-    public string ProxyAutoText => $"Auto: {AutoProxy}";
+    public string ProxyAutoText => Loc.F("Auto_4", AutoProxy);
     public bool ProxyDiffersFromAuto => !Proxy.Equals(AutoProxy, StringComparison.OrdinalIgnoreCase);
 
     [RelayCommand]
@@ -213,15 +218,11 @@ public sealed partial class GameViewModel : ObservableObject
 
     [ObservableProperty] private DlssChoice? _renoDxChoice;
     [ObservableProperty] private DlssChoice? _lecramChoice;
-    [ObservableProperty] private DlssChoice? _dfcChoice;
     public ObservableCollection<DlssChoice> RenoDxChoices { get; } = [];
     public ObservableCollection<DlssChoice> LecramChoices { get; } = [];
-    public ObservableCollection<DlssChoice> DfcChoices { get; } = [];
     /// <summary>The ShortFuse build this game installs: its own pick, else the default of the settings.</summary>
     public string? EffectiveRenoDxId => RenoDxChoice?.Tag ?? _s.Settings.RenoDxId;
     public string? EffectiveLecramId => LecramChoice?.Tag ?? _s.Settings.LecramId;
-    /// <summary>The Deep Fried Chicken build this game installs: its own pick, else the default (null follows the newest build).</summary>
-    public string? EffectiveDfcId => DfcChoice?.Tag ?? _s.Settings.DfcId;
     /// <summary>Generation of the Lecram build this game uses; it decides which Lecram options apply.</summary>
     public LecramGeneration? EffectiveLecramGeneration => _s.Store.LecramBuildFor(EffectiveLecramId)?.Generation;
 
@@ -245,7 +246,7 @@ public sealed partial class GameViewModel : ObservableObject
         get
         {
             var t = ReShadeTargetNow;
-            return $"{t.Display} · {t.Bits}-bit · {t.Reason}";
+            return Loc.F("bit", t.Display, t.Bits, t.Reason);
         }
     }
 
@@ -262,14 +263,13 @@ public sealed partial class GameViewModel : ObservableObject
     [ObservableProperty] private DlssChoice? _upliftChoice;
     public ObservableCollection<DlssChoice> OptiChoices { get; } = [];
     public ObservableCollection<DlssChoice> UpliftChoices { get; } = [];
-    /// <summary>The OptiScaler build this game installs: its own pick, else the default; null is the newest release of the selected source.</summary>
+    /// <summary>The OptiScaler build this game installs: its own pick, else the default; null is the newest F5 release.</summary>
     public string? EffectiveOptiTag => OptiChoice?.Tag ?? _s.Settings.OptiTag;
     /// <summary>
-    /// The build the next install writes this game's OptiScaler options for: its pick, else the default, else the newest release of
-    /// the source (unknown before the first check, which means the tested build).
+    /// The build the next install writes this game's OptiScaler options for: its pick, else the default, else the newest release
+    /// (unknown before the first check, which means the tested build).
     /// </summary>
-    internal (OptiSource Source, string? Tag) OptiBuildForRows =>
-        (SelectedBuild, EffectiveOptiTag ?? (_s.Store.Opti is { } latest && OptiSources.OfTag(latest.Tag) == SelectedBuild ? latest.Tag : null));
+    internal (OptiSource Source, string? Tag) OptiBuildForRows => (OptiSources.OfTag(EffectiveOptiTag ?? _s.Store.Opti?.Tag), EffectiveOptiTag ?? _s.Store.Opti?.Tag);
     public string? EffectiveUpliftTag => UpliftChoice?.Tag ?? _s.Settings.UpliftTag;
     public bool RenoDxEnabled => On("renodx");
     public bool LecramEnabled => On("lecram");
@@ -291,7 +291,6 @@ public sealed partial class GameViewModel : ObservableObject
         "renodx" => NrAddon.RenoDx,
         "lecram" => NrAddon.Lecram,
         "uplift" => NrAddon.Uplift,
-        "dfc" => NrAddon.Dfc,
         _ => null,
     };
 
@@ -299,9 +298,9 @@ public sealed partial class GameViewModel : ObservableObject
     public bool HasSfLecramMessage => SfLecramMessage is not null;
     public string PairStatusText => PairStatus switch
     {
-        AddonPairStatus.Works => "Works",
-        AddonPairStatus.Crashed => "Crashed",
-        _ => "Not tested together yet",
+        AddonPairStatus.Works => Loc.T("Works"),
+        AddonPairStatus.Crashed => Loc.T("Crashed"),
+        _ => Loc.T("Not_tested_together_yet"),
     };
     public AddonPairStatus PairStatus => _s.Store.PairTestFor(EffectiveRenoDxId, EffectiveLecramId)?.Status ?? AddonPairStatus.Untested;
     public bool IsPairCrashed => PairStatus == AddonPairStatus.Crashed;
@@ -333,40 +332,9 @@ public sealed partial class GameViewModel : ObservableObject
             RefreshAddonPairStatus();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { Log.Error("Could not mark the ShortFuse + Lecram pair", ex); Views.Dialog.Show("Could not mark pair", UserErrors.Message(ex)); }
+        { Log.Error("Could not mark the ShortFuse + Lecram pair", ex); Views.Dialog.Show(Loc.T("Could_not_mark_pair"), UserErrors.Message(ex)); }
     }
 
-    /// <summary>Deep Fried Chicken is ticked for a game that ships no DLSS of its own (copies an install of ours added don't count).</summary>
-    public bool DfcWithoutNativeDlss => IsReShadeOnly && On("dfc") && !Installer.HasNativeDlss(Info, Manifest, SelectedTarget?.Dir ?? Root);
-    /// <summary>The DFC build this game uses is older than 4.x and the installer will refuse this game; null otherwise.</summary>
-    public string? DfcNoDlssWarning => DfcWithoutNativeDlss && _s.Store.DfcBuildFor(EffectiveDfcId) is { } dfc && !ComponentStore.DfcSupportsNonDlssGames(dfc)
-        ? Installer.DfcNeedsNativeDlss(dfc.FileVersion) : null;
-    public bool HasDfcNoDlssWarning => DfcNoDlssWarning is not null;
-    public bool ShowDfcNoDlssHint => DfcWithoutNativeDlss && !HasDfcNoDlssWarning;
-    public const string DfcNoDlssHint =
-        "No DLSS in this game: Deep Fried Chicken 4.x runs NR on its own motion vectors (its motion model is in the deep-fried-chicken-neural folder) or an external ReShade motion provider's, on top of the game's anti-aliasing. " +
-        "There is no DLSS upscaling (4.x removed DFC's own SR). nvngx_dlss.dll from NVIDIA's DLSS release is added beside the exe. " +
-        "Frame generation (DFC overlay, Rendering card) needs borderless or windowed mode; DLSS-G needs an RTX 40/50 GPU.";
-
-    /// <summary>Per game: place NVIDIA's nvngx_dlssg.dll for DFC's DLSS-G frame generation when the game has no DLSS of its own.</summary>
-    public bool DfcFrameGen
-    {
-        get => _s.Settings.Games.GetValueOrDefault(Id)?.DfcFrameGen == true;
-        set
-        {
-            _s.Settings.For(Id).DfcFrameGen = value ? true : null;
-            _s.Settings.Save();
-            OnPropertyChanged();
-        }
-    }
-
-    private void NotifyDfcHint()
-    {
-        OnPropertyChanged(nameof(DfcWithoutNativeDlss));
-        OnPropertyChanged(nameof(DfcNoDlssWarning));
-        OnPropertyChanged(nameof(HasDfcNoDlssWarning));
-        OnPropertyChanged(nameof(ShowDfcNoDlssHint));
-    }
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLocalPresetSelected))]
     private PresetChoice? _presetChoice;
@@ -400,7 +368,7 @@ public sealed partial class GameViewModel : ObservableObject
         if (Driver is { Loaded: false, Busy: false } d) d.LoadCommand.Execute(null);
     }
 
-    public const string GlobalPreset = "Current settings";
+    public static string GlobalPreset => Loc.T("Current_settings");
     public ObservableCollection<PresetChoice> PresetChoices { get; } = [];
     public bool IsLocalPresetSelected => PresetChoice is { GameOnly: true };
 
@@ -411,7 +379,7 @@ public sealed partial class GameViewModel : ObservableObject
         PresetChoices.Clear();
         PresetChoices.Add(new PresetChoice(null, false, GlobalPreset));
         foreach (var p in _s.Settings.AllPresets) PresetChoices.Add(new PresetChoice(p.Name, false, p.Name));
-        foreach (var p in GameConfig.LocalPresets(_s.Settings, Id)) PresetChoices.Add(new PresetChoice(p.Name, true, p.Name + " · this game"));
+        foreach (var p in GameConfig.LocalPresets(_s.Settings, Id)) PresetChoices.Add(new PresetChoice(p.Name, true, p.Name + Loc.T("this_game")));
         var current = _s.Settings.PresetFor(Id);
         var local = current is not null && GameConfig.LocalPresets(_s.Settings, Id).Contains(current);
         PresetChoice = current is null ? PresetChoices[0] : PresetChoices.First(c => c.Name == current.Name && c.GameOnly == local);
@@ -444,7 +412,7 @@ public sealed partial class GameViewModel : ObservableObject
     private void RebuildIniModeChoices()
     {
         var global = SettingsOptions.IniModes.FirstOrDefault(m => m.Value == _s.Settings.IniMode) ?? SettingsOptions.IniModes[0];
-        IniModeChoices = [new OptionChoice($"Default · {global.Label}", null, "Follows Settings: " + global.Description), .. SettingsOptions.IniModes];
+        IniModeChoices = [new OptionChoice(Loc.F("Default_3", global.Label), null, Loc.T("Follows_Settings") + global.Description), .. SettingsOptions.IniModes];
         OnPropertyChanged(nameof(IniModeChoices));
         OnPropertyChanged(nameof(IniModeChoice));
     }
@@ -466,7 +434,7 @@ public sealed partial class GameViewModel : ObservableObject
         }
     }
 
-    private Mod DefaultMod => ModPicker.DefaultFor(IsReShadeOnly, On("uplift"), On("dfc"), On("lecram"), On("renodx"));
+    private Mod DefaultMod => ModPicker.DefaultFor(IsReShadeOnly, On("uplift"), On("lecram"), On("renodx"));
 
     public bool ShowOptiNr => ModPicker.Shows(ModSelection.Mod, Mod.OptiScalerNr);
     /// <summary>The build picker above OptiScaler's options; ReShade-only mode installs no OptiScaler.</summary>
@@ -475,13 +443,12 @@ public sealed partial class GameViewModel : ObservableObject
     public bool ShowMfg => ModPicker.Shows(ModSelection.Mod, Mod.Mfg);
     public bool ShowRenoDx => IsReShadeOnly && ModPicker.Shows(ModSelection.Mod, Mod.RenoDx);
     public bool ShowLecram => IsReShadeOnly && ModPicker.Shows(ModSelection.Mod, Mod.Lecram);
-    public bool ShowDfc => IsReShadeOnly && ModPicker.Shows(ModSelection.Mod, Mod.Dfc);
     public bool ShowUplift => IsReShadeOnly && ModPicker.Shows(ModSelection.Mod, Mod.Uplift);
 
     /// <summary>Mode or ticks changed: keep the user's pick while that mod is still listed; otherwise follow the route.</summary>
     private void RefreshModPick()
     {
-        var available = ModPicker.Available(IsReShadeOnly, SelectedBuild.Name);
+        var available = ModPicker.Available(IsReShadeOnly);
         if (!_modChoices.SequenceEqual(available))
         {
             _modChoices = available;
@@ -491,7 +458,7 @@ public sealed partial class GameViewModel : ObservableObject
         NotifyModShown();
     }
 
-    /// <summary>The selected OptiScaler build changed: rename the mod entry, the component row and the cards that name it.</summary>
+    /// <summary>The OptiScaler build this game installs changed: its row, the cards and the options that build has follow it.</summary>
     public void RefreshBuildName()
     {
         RefreshModPick();
@@ -509,7 +476,6 @@ public sealed partial class GameViewModel : ObservableObject
         OnPropertyChanged(nameof(ShowMfg));
         OnPropertyChanged(nameof(ShowRenoDx));
         OnPropertyChanged(nameof(ShowLecram));
-        OnPropertyChanged(nameof(ShowDfc));
         OnPropertyChanged(nameof(ShowUplift));
     }
 
@@ -518,11 +484,12 @@ public sealed partial class GameViewModel : ObservableObject
     public ObservableCollection<GameOptionViewModel> RenoDxRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> LecramRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> UpliftRows { get; } = [];
-    public ObservableCollection<GameOptionViewModel> DfcRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> NrRows { get; } = [];
+    public ObservableCollection<GameOptionViewModel> PictureRows { get; } = [];
+    public ObservableCollection<GameOptionViewModel> OverlayRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> TonemapRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> HdrRows { get; } = [];
-    private IEnumerable<GameOptionViewModel> ConfigRows => ReShadeRows.Concat(MfgRows).Concat(RenoDxRows).Concat(LecramRows).Concat(UpliftRows).Concat(DfcRows).Concat(NrRows).Concat(TonemapRows).Concat(HdrRows);
+    private IEnumerable<GameOptionViewModel> ConfigRows => ReShadeRows.Concat(MfgRows).Concat(RenoDxRows).Concat(LecramRows).Concat(UpliftRows).Concat(NrRows).Concat(PictureRows).Concat(OverlayRows).Concat(TonemapRows).Concat(HdrRows);
     private bool _rowsBuilt;
 
     /// <summary>Built when the Game config tab first opens: most games never need them.</summary>
@@ -535,15 +502,16 @@ public sealed partial class GameViewModel : ObservableObject
         Fill(RenoDxRows, GameOptionViewModel.Definitions.RenoDx, true);
         Fill(LecramRows, GameOptionViewModel.Definitions.Lecram, true, () => _s.Store.LecramBuildFor(EffectiveLecramId));
         Fill(UpliftRows, GameOptionViewModel.Definitions.Uplift, true);
-        Fill(DfcRows, GameOptionViewModel.Definitions.Dfc, true, available: key => _s.Store.DfcCompat([key], EffectiveDfcId) is not { MissingKeys.Count: > 0 });
         Fill(NrRows, GameOptionViewModel.Definitions.Nr, false, opti: () => OptiBuildForRows);
+        Fill(PictureRows, GameOptionViewModel.Definitions.Picture, false, opti: () => OptiBuildForRows);
+        Fill(OverlayRows, GameOptionViewModel.Definitions.Overlay, false, opti: () => OptiBuildForRows);
         Fill(TonemapRows, GameOptionViewModel.Definitions.Tonemap, false, opti: () => OptiBuildForRows);
         Fill(HdrRows, GameOptionViewModel.Definitions.HdrOutput, false, opti: () => OptiBuildForRows);
 
         void Fill(ObservableCollection<GameOptionViewModel> rows, IEnumerable<IniOptionViewModel> defs, bool reShade, Func<AddonBuild?>? lecram = null,
-            Func<string, bool>? available = null, Func<(OptiSource, string?)>? opti = null)
+            Func<(OptiSource, string?)>? opti = null)
         {
-            foreach (var d in defs) rows.Add(new GameOptionViewModel(d, reShade, _s.Settings, Id, lecram, available, opti));
+            foreach (var d in defs) rows.Add(new GameOptionViewModel(d, reShade, _s.Settings, Id, lecram, opti));
         }
     }
 
@@ -575,16 +543,16 @@ public sealed partial class GameViewModel : ObservableObject
     /// <summary>Short list for the game list / header, e.g. "RR · FG · Reflex" (SR is implied by the DLSS badge).</summary>
     public string FeatureBadge => string.Join(" · ", new[]
     {
-        Info.Features.HasFlag(GameFeatures.RR) ? "RR" : null,
-        Info.Features.HasFlag(GameFeatures.FG) ? Info.FgVersion is { Major: >= 310 } ? "FG/MFG" : "FG" : null,
-        Info.Features.HasFlag(GameFeatures.Reflex) ? "Reflex" : null,
+        Info.Features.HasFlag(GameFeatures.RR) ? Loc.T("RR") : null,
+        Info.Features.HasFlag(GameFeatures.FG) ? Info.FgVersion is { Major: >= 310 } ? Loc.T("FG_MFG") : Loc.T("FG") : null,
+        Info.Features.HasFlag(GameFeatures.Reflex) ? Loc.T("Reflex") : null,
     }.OfType<string>());
     public bool HasFeatureBadge => FeatureBadge.Length > 0;
     /// <summary>The NVIDIA driver profile tab; the demo never opens the driver.</summary>
     [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public bool ShowDriverTab => !Demo.Active;
     /// <summary>"DX12 · 64-bit · Unreal 5.4": what the game's files say about how it renders.</summary>
-    public string TechBadge => Info.Manual is { IsEmpty: false } ? Info.Effective.Label + " · set by you" : Info.Effective.Label;
+    public string TechBadge => Info.Manual is { IsEmpty: false } ? Info.Effective.Label + Loc.T("set_by_you_2") : Info.Effective.Label;
     public bool HasTechBadge => TechBadge.Length > 0;
     public string TechTip => Info.Effective.Details;
     public bool HasAntiCheat => Info.AntiCheat is not null;
@@ -600,16 +568,16 @@ public sealed partial class GameViewModel : ObservableObject
         {
             var v = Info.Dlss.Where(d => d.Kind == "SR").Select(d => d.Version).Max()
                     ?? Info.Dlss.Select(d => d.Version).Max();
-            return v is null ? "DLSS" : $"DLSS {v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}";
+            return v is null ? "DLSS" : Loc.F("DLSS_2", v.Major, v.Minor, Math.Max(v.Build, 0));
         }
     }
 
     /// <summary>The game's DLSS differs from the one this app would install (newer release, or the chosen pin).</summary>
     public bool DlssOutdated => HasDlss && LatestDlss is not null && !DlssCurrent;
-    public string? DlssOutdatedTip => !DlssOutdated ? null : DlssPinned ? "Not the DLSS version chosen for this game" : "Newer DLSS available";
+    public string? DlssOutdatedTip => !DlssOutdated ? null : DlssPinned ? Loc.T("Not_the_DLSS_version_chosen_for") : Loc.T("Newer_DLSS_available");
     public string DlssBadgeText => DlssBadge + (DlssOutdated ? " ↑" : "");
     /// <summary>What the DLSS badge's colour means: yellow outline behind, green outline current.</summary>
-    public string DlssBadgeTip => DlssOutdatedTip ?? (DlssCurrent ? "DLSS up to date" : "DLSS version found in the game");
+    public string DlssBadgeTip => DlssOutdatedTip ?? (DlssCurrent ? Loc.T("DLSS_up_to_date") : Loc.T("DLSS_version_found_in_the_game"));
     public bool DlssCurrent => LatestDlss is { } l && Info.Dlss.All(d => d.Version is { } v && (DlssPinned ? Trim(v) == l : Trim(v) >= l));
 
     [ObservableProperty] private bool _needsUpdate;
@@ -628,7 +596,7 @@ public sealed partial class GameViewModel : ObservableObject
         OnPropertyChanged(nameof(ActionText));
     }
 
-    public string ActionText => Manifest is null ? "Install" : CoreNeedsUpdate ? "Update" : "Reinstall";
+    public string ActionText => Manifest is null ? Loc.T("Install") : CoreNeedsUpdate ? Loc.T("Update") : Loc.T("Reinstall");
 
     /// <summary>The RenoDX HDR mod in this game has a newer catalog build, another pick or changed settings to apply.</summary>
     public bool NeedsHdrUpdate => Hdr.NeedsUpdate;
@@ -636,7 +604,7 @@ public sealed partial class GameViewModel : ObservableObject
     public bool NeedsDxvkUpdate => Dxvk.NeedsUpdate;
     public bool NeedsLumaUpdate => Luma.NeedsUpdate;
 
-    public string Subtitle => Info.MainExe is { } exe ? Path.GetFileName(exe) : "No executable found";
+    public string Subtitle => Info.MainExe is { } exe ? Path.GetFileName(exe) : Loc.T("No_executable_found");
 
     private Version? LatestDlss => (_s.Store.DlssFor(EffectiveDlssTag)?.Version) is { } v ? Trim(v) : null;
     private bool DlssPinned => EffectiveDlssTag is not null;
@@ -673,8 +641,8 @@ public sealed partial class GameViewModel : ObservableObject
         _loading = true;
         var pinned = _s.Settings.Games.GetValueOrDefault(Id)?.DlssTag;
         DlssChoices.Clear();
-        var global = _s.Settings.DlssTag ?? $"latest{(_s.Store.Dlss is { } l ? " · " + l.Tag : "")}";
-        DlssChoices.Add(new DlssChoice(null, $"Default · {global}"));
+        var global = _s.Settings.DlssTag ?? Loc.F("latest_2", (_s.Store.Dlss is { } l ? " · " + l.Tag : ""));
+        DlssChoices.Add(new DlssChoice(null, Loc.F("Default_3", global)));
         foreach (var r in _s.Store.DlssReleases.Concat(ComponentStore.CachedReleases(Component.Dlss)).DistinctBy(r => r.Tag)) DlssChoices.Add(new DlssChoice(r.Tag, r.Tag));
         if (pinned is not null && DlssChoices.All(c => c.Tag != pinned)) DlssChoices.Add(new DlssChoice(pinned, pinned));
         DlssChoice = DlssChoices.FirstOrDefault(c => c.Tag == pinned) ?? DlssChoices[0];
@@ -692,16 +660,16 @@ public sealed partial class GameViewModel : ObservableObject
         var versions = ComponentStore.DlssNrVersions;
         var global = _s.Settings.DlssNrId;
         var follows = versions.FirstOrDefault(v => v.Id == global) ?? (global is null && versions is [var first, ..] ? first : null);
-        var def = new PickerDefault(follows?.Id, follows?.ToPickerEntry().Label ?? "none in library", global is null);
+        var def = new PickerDefault(follows?.Id, follows?.ToPickerEntry().Label ?? Loc.T("none_in_library"), global is null);
         var builds = BuildPickerList.Merge(versions.Select(v => v.ToPickerEntry()), _s.CatalogOffers(CatalogBuildKind.DlssNr).Select(o => o.ToEntry()));
         foreach (var c in GamePickerLabels.Compose(def, builds, pin: pin)) NrChoices.Add(new DlssChoice(c.Tag, c.Label));
-        if (pin is not null && NrChoices.All(c => c.Tag != pin)) NrChoices.Add(new DlssChoice(pin, "Missing NR file · import again"));
+        if (pin is not null && NrChoices.All(c => c.Tag != pin)) NrChoices.Add(new DlssChoice(pin, Loc.T("Missing_NR_file_import_again")));
         NrChoice = NrChoices.FirstOrDefault(c => c.Tag == pin) ?? NrChoices[0];
         _loading = loading;
     }
 
     /// <summary>
-    /// The build dropdowns of the component table (add-ons, ReShade, OptiScaler, GITC Uplift, DLSS5-Feeder): the default first, then
+    /// The build dropdowns of the component table (add-ons, ReShade, OptiScaler, GITC Uplift): the default first, then
     /// the builds newest first, labelled by <see cref="GamePickerLabels"/>.
     /// </summary>
     public void RebuildAddonChoices()
@@ -712,34 +680,34 @@ public sealed partial class GameViewModel : ObservableObject
         var m = Manifest;
         RenoDxChoice = FillAddonChoices(RenoDxChoices, AddonKind.RenoDx, over?.RenoDxId, CatalogBuildKind.RenoDx, m?.RenoDx == true ? (m.RenoDxId, m.RenoDxTag) : null);
         LecramChoice = FillAddonChoices(LecramChoices, AddonKind.Lecram, over?.LecramId, CatalogBuildKind.Lecram, m?.Lecram == true ? (m.LecramId, m.LecramTag) : null);
-        DfcChoice = FillAddonChoices(DfcChoices, AddonKind.Dfc, over?.DfcId, null, m?.Dfc == true ? (m.DfcId, m.DfcTag) : null);
         ReShadeChoice = FillReShadeChoices(over?.ReShadeId, m?.ReShade == true ? m.ReShadeId : null);
-        OptiChoice = FillBuildChoices(OptiChoices, _s.Store.Library(LibraryKind.OptiScaler), _s.Settings.OptiTag, _s.Store.Opti?.Tag, over?.OptiTag, m?.Opti == true ? m.OptiTag : null);
+        OptiChoice = FillBuildChoices(OptiChoices, _s.Store.Library(LibraryKind.OptiScaler), _s.Settings.OptiTag, _s.Store.Opti?.Tag, over?.OptiTag, m?.Opti == true ? m.OptiTag : null, _s.Store.OptiOffers());
         UpliftChoice = FillBuildChoices(UpliftChoices, _s.Store.Library(LibraryKind.Uplift), _s.Settings.UpliftTag, _s.Store.Uplift?.Tag, over?.UpliftTag, m?.Uplift == true ? m.UpliftTag : null);
-        FillFeederChoices(over);
         _loading = loading;
         OnPropertyChanged(nameof(EffectiveLecramGeneration));
         RefreshAddonPairStatus();
         if (_rowsBuilt) RefreshConfigRows();
     }
 
-    /// <summary>"newest: OptiScaler-NR v0.9.51", what a default that follows the releases installs now.</summary>
+    /// <summary>"newest: OptiScaler F5 v0.1.38", what a default that follows the releases installs now.</summary>
     internal static string NewestOptiLabel(ComponentStore store) =>
-        store.Opti is { } r ? $"newest: {OptiSources.OfTag(r.Tag).Name} {OptiSources.RawTag(r.Tag)}" : $"newest {store.OptiSource.Name}";
+        store.Opti is { } r ? Loc.F("newest_3", OptiSources.F5.Name, OptiSources.RawTag(r.Tag)) : Loc.F("newest_4", OptiSources.F5.Name);
 
-    internal static string NewestUpliftLabel(ComponentStore store) => store.Uplift is { } r ? $"newest: {r.Tag}" : "newest";
+    internal static string NewestUpliftLabel(ComponentStore store) => store.Uplift is { } r ? Loc.F("newest_5", r.Tag) : "newest";
 
     /// <summary>
-    /// The default first ("Newest · OptiScaler-NR v0.9.51", "· download" while the release isn't in the library), then the library
+    /// The default first ("Newest · OptiScaler F5 v0.1.38", "· download" while the release isn't in the library), then the library
     /// newest first, then a game pick the library lost (downloaded on install).
     /// </summary>
-    private static DlssChoice FillBuildChoices(ObservableCollection<DlssChoice> list, IReadOnlyList<LibraryBuild> builds, string? global, string? newest, string? pin, string? installed)
+    private static DlssChoice FillBuildChoices(ObservableCollection<DlssChoice> list, IReadOnlyList<LibraryBuild> builds, string? global, string? newest, string? pin, string? installed,
+        IReadOnlyList<PickerChoice>? offers = null)
     {
         var tag = global ?? newest;
         var inLibrary = builds.FirstOrDefault(b => b.Id == tag);
-        var def = new PickerDefault(tag, inLibrary?.Label ?? tag ?? "newest", global is null, Download: tag is not null && inLibrary is null);
+        var offered = offers?.FirstOrDefault(o => o.Tag == tag);
+        var def = new PickerDefault(tag, inLibrary?.Label ?? offered?.Name ?? tag ?? Loc.T("marker_newest"), global is null, Download: tag is not null && inLibrary is null);
         list.Clear();
-        foreach (var c in GamePickerLabels.Compose(def, builds.Select(b => new PickerChoice(b.Id, b.Label)).ToList(), installed, pin, newest))
+        foreach (var c in GamePickerLabels.Compose(def, builds.Select(b => new PickerChoice(b.Id, b.Label)).Concat(offers ?? []).ToList(), installed, pin, newest))
             list.Add(new DlssChoice(c.Tag, c.Label));
         if (pin is not null && list.All(c => c.Tag != pin)) list.Add(new DlssChoice(pin, pin + BuildPickerList.DownloadSuffix));
         return list.FirstOrDefault(c => c.Tag == pin) ?? list[0];
@@ -755,14 +723,14 @@ public sealed partial class GameViewModel : ObservableObject
         var effective = store.EffectiveReShadePick(null);
         var follows = store.ReShadeBuildFor(null);
         var channel = ReShadePick.IsChannel(effective);
-        var def = new PickerDefault(effective, follows?.Label ?? store.ReShade?.Tag ?? "none yet", channel, Download: follows is null && store.ReShade is not null);
+        var def = new PickerDefault(effective, follows?.Label ?? store.ReShade?.Tag ?? Loc.T("none_yet"), channel, Download: follows is null && store.ReShade is not null);
         var builds = new[] { ReShadeChannel.Stable, ReShadeChannel.StableNoAddons, ReShadeChannel.Nightly }
-            .Select(c => new PickerChoice(ReShadePick.ForChannel(c), "Newest " + ReShadeBuild.ChannelLabel(c).ToLowerInvariant()))
+            .Select(c => new PickerChoice(ReShadePick.ForChannel(c), Loc.T("Newest_6") + ReShadeBuild.ChannelLabel(c).ToLowerInvariant()))
             .Concat(store.ReShadeBuilds.Select(b => new PickerChoice(b.Id, b.Label))).ToList();
         ReShadeChoices.Clear();
         foreach (var c in GamePickerLabels.Compose(def, builds, installed, pin, channel ? effective : string.Empty))
             ReShadeChoices.Add(new DlssChoice(c.Tag, c.Label));
-        if (pin is not null && ReShadeChoices.All(c => c.Tag != pin)) ReShadeChoices.Add(new DlssChoice(pin, "Missing ReShade build · import again"));
+        if (pin is not null && ReShadeChoices.All(c => c.Tag != pin)) ReShadeChoices.Add(new DlssChoice(pin, Loc.T("Missing_ReShade_build_import_again")));
         return ReShadeChoices.FirstOrDefault(c => c.Tag == pin) ?? ReShadeChoices[0];
     }
 
@@ -780,13 +748,13 @@ public sealed partial class GameViewModel : ObservableObject
         var global = _s.Settings.AddonId(kind);
         var pinned = builds.FirstOrDefault(b => b.Id == global);
         var follows = pinned ?? (builds is [var first, ..] ? first : null);
-        var def = new PickerDefault(follows?.Id, follows?.PickerLabel ?? "none imported", pinned is null);
+        var def = new PickerDefault(follows?.Id, follows?.PickerLabel ?? Loc.T("none_imported"), pinned is null);
         var offers = catalogKind is { } ck ? _s.CatalogOffers(ck).Select(o => o.ToEntry()) : [];
         var inGame = installed is { } i ? builds.FirstOrDefault(b => b.Matches(i.Id, i.Tag))?.Id : null;
         list.Clear();
         foreach (var c in GamePickerLabels.Compose(def, BuildPickerList.Merge(builds.Select(b => b.ToPickerEntry()), offers), inGame, pin))
             list.Add(new DlssChoice(c.Tag, c.Label));
-        if (pin is not null && list.All(c => c.Tag != pin)) list.Add(new DlssChoice(pin, "Missing add-on file · import again"));
+        if (pin is not null && list.All(c => c.Tag != pin)) list.Add(new DlssChoice(pin, Loc.T("Missing_add_on_file_import_again")));
         return list.FirstOrDefault(c => c.Tag == pin) ?? list[0];
     }
 
@@ -797,6 +765,8 @@ public sealed partial class GameViewModel : ObservableObject
         RefreshAddonPairStatus();
         if (_rowsBuilt) RefreshConfigRows();
         RefreshStatus();
+        // Lecram's card follows the build this game uses (its host, whether it runs without DLSS).
+        RefreshAdvice();
     }
 
     partial void OnRenoDxChoiceChanged(DlssChoice? value)
@@ -827,19 +797,11 @@ public sealed partial class GameViewModel : ObservableObject
         RebuildAddonChoices();
     }
 
-    partial void OnDfcChoiceChanged(DlssChoice? value)
-    {
-        if (_loading) return;
-        _s.Settings.For(Id).DfcId = value?.Tag;
-        AddonPicksChanged();
-    }
-
     partial void OnOptiChoiceChanged(DlssChoice? value)
     {
         if (_loading) return;
         _s.Settings.For(Id).OptiTag = value?.Tag;
         _s.Settings.Save();
-        // The chosen build may be the other OptiScaler source: its name goes on the mode, the mod list and the row.
         RefreshBuildName();
     }
 
@@ -858,6 +820,7 @@ public sealed partial class GameViewModel : ObservableObject
         _s.Settings.For(Id).DlssNrId = value?.Tag;
         _s.Settings.Save();
         RefreshStatus();
+        RefreshAdvice();
     }
 
     partial void OnDlssChoiceChanged(DlssChoice? value)
@@ -886,7 +849,7 @@ public sealed partial class GameViewModel : ObservableObject
     private static TargetOption Option(string root, string dir, string? exe)
     {
         var rel = FileUtil.IsUnder(dir, root) ? Path.GetRelativePath(root, dir) : dir;
-        var label = rel == "." ? "(game folder)" : rel;
+        var label = rel == "." ? Loc.T("game_folder") : rel;
         if (exe is not null) label += "   ·   " + Path.GetFileName(exe);
         return new TargetOption(dir, label, exe);
     }
@@ -928,8 +891,6 @@ public sealed partial class GameViewModel : ObservableObject
         Set("dlssnr", m?.DlssNr ?? (_s.Settings.InstallDlssNr && (!IsReShadeOnly || _s.Settings.InstallRenoDx || _s.Settings.InstallLecram || _s.Settings.InstallUplift)));
         Set("renodx", m?.RenoDx ?? _s.Settings.InstallRenoDx);
         Set("lecram", m?.Lecram ?? _s.Settings.InstallLecram);
-        Set("dfc", m?.Dfc ?? false);
-        Set("feeder", m?.Component(ComponentRegistry.Feeder) is not null);
         Set("uplift", m?.Uplift ?? _s.Settings.InstallUplift);
         Set("dlss", m?.Dlss ?? HasDlss); // nothing to replace in games that don't ship DLSS
         Set("streamline", m?.Streamline ?? (_s.Settings.InstallStreamline && HasStreamline));
@@ -956,10 +917,10 @@ public sealed partial class GameViewModel : ObservableObject
         var m = Manifest;
         var store = _s.Store;
 
-        // The row names the build actually installed (the manifest tag carries it); without an install it names the selected one.
-        Components.First(c => c.Key == "opti").Name = (m?.Opti == true && m.OptiTag is not null ? OptiSources.OfTag(m.OptiTag) : SelectedBuild).Name;
+        // The row names the build actually installed (an OptiScaler-NR install of an older version until its update installs F5).
+        Components.First(c => c.Key == "opti").Name = OptiSources.NameOf(m?.Opti == true ? m.OptiTag : null);
         Row("opti", m?.Opti == true ? m.OptiTag : null, EffectiveOptiTag ?? store.Opti?.Tag, true);
-        Row("reshade", m?.ReShade == true ? (m.ReShadeVulkan ? "Vulkan layer" : InstalledVersion(ReShadeInstalledName(m))) : null, ReShadeLatest(), ReShadeCurrent(m));
+        Row("reshade", m?.ReShade == true ? (m.ReShadeVulkan ? Loc.T("Vulkan_layer_2") : InstalledVersion(ReShadeInstalledName(m))) : null, ReShadeLatest(), ReShadeCurrent(m));
         OnPropertyChanged(nameof(ReShadeTargetNow));
         OnPropertyChanged(nameof(ReShadeTargetText));
         OnPropertyChanged(nameof(ReShadeForeignWarning));
@@ -969,7 +930,7 @@ public sealed partial class GameViewModel : ObservableObject
         {
             // MFG Unlock only unlocks frame generation the game ships through Streamline; the installer skips it here.
             var mfgRow = Components.First(c => c.Key == "mfg");
-            mfgRow.Latest = "game has no Streamline FG";
+            mfgRow.Latest = Loc.T("game_has_no_Streamline_FG");
             mfgRow.State = RowState.Missing;
         }
         var nrPath = ComponentStore.DlssNrFor(EffectiveNrId);
@@ -984,16 +945,9 @@ public sealed partial class GameViewModel : ObservableObject
         Row("renodx", m?.RenoDx == true ? InstalledAddon(AddonKind.RenoDx, m.RenoDxId, m.RenoDxTag) : null, sf?.Name, sf is not null && sf.Matches(m?.RenoDxId, m?.RenoDxTag));
         Row("lecram", m?.Lecram == true ? InstalledAddon(AddonKind.Lecram, m.LecramId, m.LecramTag) : null, lecram?.Name, lecram is not null && lecram.Matches(m?.LecramId, m?.LecramTag));
         Row("uplift", m?.Uplift == true ? m.UpliftTag : null, EffectiveUpliftTag ?? store.Uplift?.Tag, true);
-        var dfc = store.DfcBuildFor(EffectiveDfcId);
-        Row("dfc", m?.Dfc == true ? InstalledAddon(AddonKind.Dfc, m.DfcId, m.DfcTag) : null, dfc?.Name, dfc is not null && dfc.Matches(m?.DfcId, m?.DfcTag));
-        var feeder = m?.Component(ComponentRegistry.Feeder);
-        var feederBuild = FeederLibrary.Choose(EffectiveFeederId);
-        Row("feeder", feeder?.Version, feederBuild?.Label ?? "downloads on install",
-            feeder is null || EffectiveFeederId is null && feederBuild is null || feeder.BuildId?.Equals(feederBuild?.Id, StringComparison.OrdinalIgnoreCase) == true);
         OnPropertyChanged(nameof(CanSwitchNr));
         OnPropertyChanged(nameof(CanUndoNr));
         RefreshAddonPairStatus();
-        NotifyDfcHint();
 
         var latest = LatestDlss;
         DlssRows.Clear();
@@ -1009,10 +963,10 @@ public sealed partial class GameViewModel : ObservableObject
         if (interposer is not null)
         {
             var extra = Info.Streamline.Count - 1;
-            var rel = Path.GetRelativePath(Root, interposer.Path) + (extra > 0 ? $"  +{extra} sl.*.dll" : "");
+            var rel = Path.GetRelativePath(Root, interposer.Path) + (extra > 0 ? Loc.F("sl_dll", extra) : "");
             var cur = interposer.Version is { } v ? Trim(v) : null;
             var state = cur is null || slLatest is null ? RowState.None : cur == Trim(slLatest) ? RowState.Current : RowState.Update;
-            DlssRows.Add(new DlssRow(rel, "SL", FileUtil.Format(cur), slLatest is null ? "—" : FileUtil.Format(slLatest), state));
+            DlssRows.Add(new DlssRow(rel, Loc.T("SL"), FileUtil.Format(cur), slLatest is null ? "—" : FileUtil.Format(slLatest), state));
         }
 
         var dlssRow = Components.First(c => c.Key == "dlss");
@@ -1021,13 +975,15 @@ public sealed partial class GameViewModel : ObservableObject
         dlssRow.State = !HasDlss ? RowState.Missing : DlssCurrent ? RowState.Current : RowState.Update;
 
         var slRow = Components.First(c => c.Key == "streamline");
-        slRow.Installed = interposer?.Version is { } iv ? FileUtil.Format(Trim(iv)) : HasStreamline ? "game" : "not used";
+        slRow.Installed = interposer?.Version is { } iv ? FileUtil.Format(Trim(iv)) : HasStreamline ? "game" : Loc.T("not_used_2");
         slRow.Latest = store.Streamline?.Tag ?? "—";
         slRow.State = !HasStreamline ? RowState.None
             : interposer?.Version is { } sv && slLatest is not null && Trim(sv) == Trim(slLatest) ? RowState.Current
             : m?.Streamline == true ? RowState.Update : RowState.None;
 
-        CoreNeedsUpdate = m is not null && Components.Where(c => c.Key != "dlss" || m.Dlss).Any(c => c.State == RowState.Update && IsTracked(m, c.Key));
+        // Deep Fried Chicken and DLSS5-Feeder left the app: a game an older version put them in needs the update that takes them out.
+        CoreNeedsUpdate = m is not null && (Components.Where(c => c.Key != "dlss" || m.Dlss).Any(c => c.State == RowState.Update && IsTracked(m, c.Key))
+                                            || m.Dfc || m.Component(ComponentRegistry.Feeder) is not null);
         RefreshExtrasUpdate();
         OnPropertyChanged(nameof(ActionText));
         OnPropertyChanged(nameof(IsInstalled));
@@ -1052,6 +1008,7 @@ public sealed partial class GameViewModel : ObservableObject
         OnPropertyChanged(nameof(NeedsDxvkUpdate));
         Luma.Refresh();
         OnPropertyChanged(nameof(NeedsLumaUpdate));
+        Hsf.Refresh();
     }
 
     private static bool IsTracked(InstallManifest m, string key) => key switch
@@ -1063,8 +1020,6 @@ public sealed partial class GameViewModel : ObservableObject
         "renodx" => m.RenoDx,
         "lecram" => m.Lecram,
         "uplift" => m.Uplift,
-        "dfc" => m.Dfc,
-        "feeder" => m.Component(ComponentRegistry.Feeder) is not null,
         "streamline" => m.Streamline,
         _ => m.Dlss,
     };
@@ -1076,7 +1031,7 @@ public sealed partial class GameViewModel : ObservableObject
         row.Latest = latest ?? "—";
         row.State = latest is null ? RowState.Missing
             : installed is null ? RowState.None
-            : key is "reshade" or "dlssnr" or "renodx" or "lecram" or "dfc" or "feeder" ? (hashMatches ? RowState.Current : RowState.Update)
+            : key is "reshade" or "dlssnr" or "renodx" or "lecram" ? (hashMatches ? RowState.Current : RowState.Update)
             : installed == latest ? RowState.Current : RowState.Update;
     }
 
@@ -1122,11 +1077,15 @@ public sealed partial class GameViewModel : ObservableObject
     private string? InstalledVersion(string file) =>
         SelectedTarget is null ? null : FileUtil.Format(FileUtil.ReadVersion(Path.Combine(SelectedTarget.Dir, file)));
 
+    /// <param name="dlssOnly">
+    /// Only the DLSS files: no injector is set up and whatever is installed stays. That run goes in OptiScaler mode with OptiScaler off,
+    /// which leaves an installed ReShade + add-ons alone; ReShade-only mode with ReShade off would take them out.
+    /// </param>
     public InstallOptions BuildOptions(bool dlssOnly, bool acConfirmed, string? confirmedConflict = null) => new()
     {
-        Mode = Mode,
+        Mode = dlssOnly ? InstallMode.OptiScaler : Mode,
         Opti = !dlssOnly && !IsReShadeOnly && On("opti"),
-        ReShade = !dlssOnly && (IsReShadeOnly || On("reshade")),
+        ReShade = !dlssOnly && On("reshade"),
         Mfg = !dlssOnly && On("mfg"),
         DlssNr = !dlssOnly && On("dlssnr"),
         DlssNrId = EffectiveNrId,
@@ -1136,11 +1095,6 @@ public sealed partial class GameViewModel : ObservableObject
         LecramId = EffectiveLecramId,
         Uplift = !dlssOnly && IsReShadeOnly && On("uplift"),
         UpliftTag = EffectiveUpliftTag,
-        Dfc = !dlssOnly && IsReShadeOnly && On("dfc"),
-        DfcId = EffectiveDfcId,
-        DfcFrameGen = DfcFrameGen,
-        Feeder = !dlssOnly && IsReShadeOnly && On("dfc") && On("feeder"),
-        FeederId = EffectiveFeederId,
         Dlss = dlssOnly || On("dlss"),
         AddMissingDlss = _s.Settings.AddMissingDlss && !dlssOnly && !IsReShadeOnly && On("opti"),
         DlssTag = EffectiveDlssTag,
@@ -1148,7 +1102,7 @@ public sealed partial class GameViewModel : ObservableObject
         ReShadeOverrides = GameConfig.EffectiveReShade(_s.Settings, Id),
         ReShadeBuildPick = ReShadeChoice?.Tag,
         ReShadeTemplate = dlssOnly ? [] : ReShadeIniTemplate.Load(),
-        ReShadeVulkan = IsReShadeOnly && ReShadeTargetNow.VulkanLayer,
+        ReShadeVulkan = !dlssOnly && IsReShadeOnly && ReShadeTargetNow.VulkanLayer,
         CarryOverIni = IniMode != "fresh",
         OverwriteIni = IniMode == "apply",
         Proxy = IsReShadeOnly && ReShadeTargetNow.DllName is { } autoName ? autoName : Proxy,
@@ -1173,11 +1127,6 @@ public sealed partial class GameViewModel : ObservableObject
         LecramId = EffectiveLecramId,
         Uplift = m.Uplift,
         UpliftTag = EffectiveUpliftTag,
-        Dfc = m.Dfc,
-        DfcId = EffectiveDfcId,
-        DfcFrameGen = DfcFrameGen,
-        Feeder = m.Component(ComponentRegistry.Feeder) is not null,
-        FeederId = EffectiveFeederId,
         Dlss = m.Dlss,
         AddMissingDlss = m.Opti && m.Files.Any(f => Path.GetFileName(f).Equals("nvngx_dlss.dll", StringComparison.OrdinalIgnoreCase)),
         DlssTag = EffectiveDlssTag,
@@ -1198,8 +1147,6 @@ public sealed partial class GameViewModel : ObservableObject
 
     private bool On(string key) => Components.First(c => c.Key == key).Enabled;
 
-    /// <summary>The Feeder build this game installs: its own pick, else the default; null follows the newest release.</summary>
-    public string? EffectiveFeederId => _s.Settings.Games.GetValueOrDefault(Id)?.BuildPick(ComponentRegistry.Feeder) ?? _s.Settings.DefaultBuild(ComponentRegistry.Feeder);
-
-    public static bool NeedsInjection(InstallOptions o) => o.Opti || o.ReShade || o.Mfg || o.DlssNr || o.RenoDx || o.Lecram || o.Dfc || o.Uplift || o.Feeder;
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
+    public bool NeedsInjection(InstallOptions o) => o.Opti || o.ReShade || o.Mfg || o.DlssNr || o.RenoDx || o.Lecram || o.Uplift;
 }

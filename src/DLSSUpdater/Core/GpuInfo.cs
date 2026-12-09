@@ -28,7 +28,7 @@ public sealed partial record GpuInfo(GpuVendor Vendor, RtxTier Tier, string Name
     /// <summary>A card the NVIDIA-only methods can run on; an unreadable GPU counts, so detection trouble never hides a method.</summary>
     public bool MayRunNvidiaMethods => Vendor == GpuVendor.Unknown || (IsNvidia && IsRtx);
 
-    public string Label => !IsKnown ? "GPU not detected" : Name.Length > 0 ? Name : Vendor.ToString();
+    public string Label => !IsKnown ? Loc.T("GPU_not_detected") : Name.Length > 0 ? Name : Vendor.ToString();
 
     [GeneratedRegex(@"\bRTX\s*(?<n>[2-5])\d{3}\b", RegexOptions.IgnoreCase)]
     private static partial Regex RtxNumber();

@@ -12,6 +12,8 @@ public class ComponentStoreTests
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
+            // A real handler stops on a cancelled token; HttpClient itself no longer does since .NET 10.
+            ct.ThrowIfCancellationRequested();
             lock (Requests) Requests.Add($"{request.Method} {request.RequestUri}");
             return Task.FromResult(respond(request));
         }
@@ -81,16 +83,16 @@ public class ComponentStoreTests
     }
 
     [Fact]
-    public async Task MaintainedSource_UsesApiCache_AndFallsBackToCacheOffline()
+    public async Task F5Source_UsesApiCache_AndFallsBackToCacheOffline()
     {
         var offline = false;
         var handler = new FakeGitHub(r =>
         {
             var url = r.RequestUri!.ToString();
             if (offline) return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
-            if (url.Contains(ComponentStore.OptiRepo + "/releases"))
+            if (url.Contains(OptiSources.F5.Repo + "/releases"))
             {
-                var result = Json("""[{"tag_name":"v0.9.51","assets":[{"name":"OptiScaler-NR-v0.9.51.zip","browser_download_url":"https://example.invalid/package.zip"}]}]""");
+                var result = Json("""[{"tag_name":"v0.1.32","assets":[{"name":"OptiScaler-DLSSNR-F5-0.1.32.zip","browser_download_url":"https://example.invalid/package.zip"}]}]""");
                 result.Headers.ETag = new System.Net.Http.Headers.EntityTagHeaderValue("\"opti\"");
                 return result;
             }
@@ -99,11 +101,10 @@ public class ComponentStoreTests
         });
         var store = new ComponentStore(new GitHubClient(handler), () => true);
         await store.RefreshAsync(default);
-        Assert.Equal("v0.9.51", store.Opti?.Tag);
+        Assert.Equal("v0.1.32-f5", store.Opti?.Tag);
         offline = true;
         await store.RefreshAsync(default);
-        Assert.Equal("v0.9.51", store.Opti?.Tag);
-        Assert.DoesNotContain(handler.Requests, r => r.Contains(ComponentStore.LegacyOptiRepo));
+        Assert.Equal("v0.1.32-f5", store.Opti?.Tag);
         Assert.DoesNotContain(handler.Requests, r => r.Contains("nvngx_dlssnr.dll"));
     }
 
@@ -124,17 +125,109 @@ public class ComponentStoreTests
     [Fact]
     public async Task F5Source_PicksTheF5Zip_AndSuffixesTheTag()
     {
-        var store = new ComponentStore(new GitHubClient(F5Github(() => false)), () => true) { OptiSourceRepo = () => OptiSources.F5.Repo };
+        var store = new ComponentStore(new GitHubClient(F5Github(() => false)), () => true);
         await store.RefreshAsync(default);
         Assert.Equal("v0.1.32-f5", store.Opti?.Tag);
         Assert.Equal("OptiScaler-DLSSNR-F5-0.1.32.zip", store.Opti!.Files[0].Name);
         Assert.Equal(new Version(0, 1, 32), store.Opti.Version);
     }
 
+    private const string MainlineReleases =
+        """[{"tag_name":"v0.9.5","prerelease":false,"assets":[""" +
+        """{"name":"Optiscaler_0.9.5-final.20261116.7z","browser_download_url":"https://example.invalid/main.7z","digest":"sha256:77e3ed76bed04e1fb32bacb5a72799ff172f3da22ed5231c0cf3e84fe6761662"}]},""" +
+        """{"tag_name":"nightly","prerelease":true,"assets":[{"name":"Optiscaler_nightly.7z","browser_download_url":"https://example.invalid/nightly.7z"}]}]""";
+
+    [Fact]
+    public async Task MainlineSource_PicksTheFinal7z_SuffixesTheTag_AndStaysApartFromF5()
+    {
+        var gh = new FakeGitHub(r =>
+        {
+            var url = r.RequestUri!.ToString();
+            if (url.Contains(OptiSources.Mainline.Repo + "/releases")) return Json(MainlineReleases);
+            if (url.Contains(OptiSources.F5.Repo + "/releases")) return Json(F5Release);
+            if (url.StartsWith("https://api.github.com/")) return Json("[]");
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var store = new ComponentStore(new GitHubClient(gh), () => true);
+        await store.RefreshAsync(default);
+
+        Assert.Equal("v0.1.32-f5", store.Opti?.Tag);
+        Assert.Equal("v0.9.5-main", store.OptiMain?.Tag);
+        Assert.Equal("Optiscaler_0.9.5-final.20261116.7z", store.OptiMain!.Files[0].Name);
+        Assert.Equal("77e3ed76bed04e1fb32bacb5a72799ff172f3da22ed5231c0cf3e84fe6761662", store.OptiMain.Files[0].Sha256);
+        var offer = Assert.Single(store.OptiOffers());
+        Assert.Equal("v0.9.5-main", offer.Tag);
+        Assert.Equal("OptiScaler (mainline) v0.9.5 · download", offer.Label);
+    }
+
+    [Fact]
+    public async Task MainlineSource_UnreachableGitHub_NeverFailsTheRefresh_AndOffersNothingUnknown()
+    {
+        var store = new ComponentStore(new GitHubClient(new FakeGitHub(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable))), () => true);
+        await store.RefreshAsync(default);
+        Assert.Null(store.OptiMain);
+        Assert.Empty(store.OptiOffers());
+    }
+
+    [Theory]
+    [InlineData("Optiscaler_0.9.5-final.20261116.7z", true)]
+    [InlineData("Optiscaler_0.9.2a-final.20260517._Reup.7z", true)]
+    [InlineData("Optiscaler_0.9.4-final.20260718._MM.7z", true)]
+    [InlineData("Optiscaler_0.9.5-final.20261116.7z.sha256", false)]
+    [InlineData("Optiscaler_nightly.7z", false)]
+    [InlineData("OptiScaler-DLSSNR-F5-0.1.32.zip", false)]
+    public void MainlineAsset_MatchesTheFinal7z_NotNightliesOrChecksums(string name, bool match) =>
+        Assert.Equal(match, OptiSources.Mainline.Asset.IsMatch(name));
+
+    [Theory]
+    [InlineData("v0.9.5-main", "OptiScaler (mainline)", "v0.9.5", true, false)]
+    [InlineData("v0.1.40-f5", "OptiScaler F5", "v0.1.40", false, true)]
+    [InlineData("v0.9.51", "OptiScaler-NR", "v0.9.51", false, false)]
+    public void OptiTags_TellTheirSource(string tag, string name, string raw, bool main, bool f5)
+    {
+        Assert.Equal(name, OptiSources.NameOf(tag));
+        Assert.Equal(raw, OptiSources.RawTag(tag));
+        Assert.Equal(main, OptiSources.IsMainTag(tag));
+        Assert.Equal(f5, OptiSources.IsF5Tag(tag));
+        Assert.Equal(main || f5, OptiSources.IsInstallable(tag));
+    }
+
+    [Fact]
+    public void Mainline_LacksTheNeuralRenderingKeys_ButKeepsTheMenuAndPluginKeys()
+    {
+        var main = OptiSources.Mainline;
+        foreach (var (section, key) in new[] { ("DlssNr", "Enabled"), ("F5Low", "FrameGenerator"), ("MFGUnlock", "RTX40"), ("DLSSG", "Preset"), ("HDR", "PeakNits"), ("Memory", "ProtectMemory") })
+            Assert.True(main.Lacks(section, key, "v0.9.5-main"), $"[{section}] {key}");
+        foreach (var (section, key) in new[] { ("Menu", "ShortcutKey"), ("Plugins", "LoadReshade"), ("Hotfix", "ManualInputPolling") })
+            Assert.False(main.Lacks(section, key, "v0.9.5-main"), $"[{section}] {key}");
+        Assert.False(OptiSources.F5.Lacks("DlssNr", "Enabled", "v0.1.40-f5"));
+    }
+
+    [Fact]
+    public void Library_ListsF5AndMainlineBuilds_EachNewestFirstInItsOwnGroup()
+    {
+        foreach (var tag in new[] { "v0.1.39-f5", "v0.1.40-f5", "v0.9.4-main", "v0.9.5-main" })
+            ComponentStore.MarkComplete(Component.OptiScaler, new ReleaseInfo { Tag = tag });
+
+        var builds = new ComponentStore(new GitHubClient(), () => true).Library(LibraryKind.OptiScaler);
+
+        Assert.Equal(["v0.1.40-f5", "v0.1.39-f5", "v0.9.5-main", "v0.9.4-main"], builds.Select(b => b.Id));
+        Assert.Equal("OptiScaler (mainline) v0.9.5", builds[2].Label);
+        Assert.Equal(2, BuildCleanup.BeyondKeep(builds, 1).Count);
+        Assert.DoesNotContain(BuildCleanup.BeyondKeep(builds, 1), b => b.Id is "v0.1.40-f5" or "v0.9.5-main");
+    }
+
     [Theory]
     [InlineData("OptiScaler-DLSSNR-F5-0.1.32.zip", true)]
     [InlineData("OptiScaler-DLSSNR-F5-0.1.33-with-dlss-fg.zip", true)]
     [InlineData("OptiScaler-DLSSNR-F5-v0.1.34-with-dlss-fg.zip", true)]
+    [InlineData("OptiScaler-DLSSNR-F5-v0.1.36-with-dlss-fg.zip", true)]
+    [InlineData("v0.1.37-Optiscaler-F5.zip", true)]
+    [InlineData("v0.1.37.2-Optiscaler-F5.zip", true)]
+    [InlineData("v0.1.38-Optiscaler-F5.zip", true)]
+    [InlineData("v0.1.38-optiscaler-f5.zip", true)]
+    [InlineData("Optional-F5Low-Update-1.1.0.184.zip", false)]
+    [InlineData("v0.1.38-Optiscaler-F5.zip.sha256", false)]
     [InlineData("Optional-Vendor-Neutral-DLSS5-Forwarder.zip", false)]
     [InlineData("OptiScaler-DLSSNR-Troubleshooting.md", false)]
     [InlineData("OptiScaler-DLSSNR-F5-v0.1.34-with-dlss-fg.zip.sha256", false)]
@@ -157,7 +250,7 @@ public class ComponentStoreTests
             if (url.StartsWith("https://api.github.com/")) return Json("[]");
             return new HttpResponseMessage(HttpStatusCode.NotFound);
         });
-        var store = new ComponentStore(new GitHubClient(gh), () => true) { OptiSourceRepo = () => OptiSources.F5.Repo };
+        var store = new ComponentStore(new GitHubClient(gh), () => true);
         await store.RefreshAsync(default);
         Assert.Equal("v0.1.34-f5", store.Opti?.Tag);
         Assert.Equal("OptiScaler-DLSSNR-F5-v0.1.34-with-dlss-fg.zip", Assert.Single(store.Opti!.Files).Name);
@@ -182,16 +275,82 @@ public class ComponentStoreTests
     }
 
     [Fact]
-    public void OptiScalerNr_KeepsTheOldHdrAndUnlockKeys_InEveryVersion()
+    public async Task F5Source_PicksTheNewlyNamedZip_AndTheFourPartTag()
     {
-        var nr = OptiSources.Default;
-        foreach (var tag in new[] { "v0.9.51", "v9.9.9", null })
+        const string release =
+            """[{"tag_name":"v0.1.37.2","prerelease":false,"assets":[""" +
+            """{"name":"Optional-Vendor-Neutral-DLSS5-Forwarder.zip","browser_download_url":"https://example.invalid/fwd.zip"},""" +
+            """{"name":"Optional-F5Low-Update-1.1.0.184.zip","browser_download_url":"https://example.invalid/f5low.zip"},""" +
+            """{"name":"OptiScaler-DLSSNR-Troubleshooting.md","browser_download_url":"https://example.invalid/guide.md"},""" +
+            """{"name":"v0.1.37.2-Optiscaler-F5.zip","browser_download_url":"https://example.invalid/f5.zip"}]}]""";
+        var gh = new FakeGitHub(r =>
         {
-            Assert.False(nr.Lacks("HDR", "ForceHDR", tag));
-            Assert.False(nr.Lacks("DLSSG", "AmpereMfgUnlock", tag));
-            Assert.True(nr.Lacks("HDR", "Enabled", tag));
-            Assert.True(nr.Lacks("MFGUnlock", "XeFG", tag));
-        }
+            var url = r.RequestUri!.ToString();
+            if (url.Contains(OptiSources.F5.Repo + "/releases")) return Json(release);
+            if (url.StartsWith("https://api.github.com/")) return Json("[]");
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+        var store = new ComponentStore(new GitHubClient(gh), () => true);
+        await store.RefreshAsync(default);
+        Assert.Equal("v0.1.37.2-f5", store.Opti?.Tag);
+        Assert.Equal(new Version(0, 1, 37, 2), store.Opti!.Version);
+        Assert.Equal("v0.1.37.2-Optiscaler-F5.zip", Assert.Single(store.Opti.Files).Name);
+    }
+
+    [Theory]
+    [InlineData("v0.1.34-f5", false, false, false, false)]
+    [InlineData("v0.1.35.1-f5", true, false, false, false)]
+    [InlineData("v0.1.36-f5", true, true, false, false)]
+    [InlineData("v0.1.37-f5", true, true, true, false)]
+    [InlineData("v0.1.37.2-f5", true, true, true, false)]
+    [InlineData("v0.1.38-f5", true, true, true, false)]
+    [InlineData("v0.1.39-f5", true, true, true, true)]
+    [InlineData(null, true, true, true, true)]
+    public void F5NewKeys_AppearWithTheBuildThatAddedThem(string? tag, bool multiView, bool f5Low, bool depthFade, bool v039)
+    {
+        var f5 = OptiSources.F5;
+        Assert.Equal(!multiView, f5.Lacks("DlssNr", "MultiViewScreens", tag));
+        Assert.Equal(!f5Low, f5.Lacks("F5Low", "FrameGenerator", tag));
+        Assert.Equal(!f5Low, f5.Lacks("f5low", "keepgamedlssg", tag));
+        Assert.Equal(!f5Low, f5.Lacks("DlssNr", "SecondaryFeatures", tag));
+        foreach (var key in new[] { "DepthFade", "DepthFadeFarStart", "DepthFadeFarEnd", "DepthFadeFarStrength", "DepthFadeNearStart", "DepthFadeNearEnd", "DepthFadeNearStrength", "DepthFadeSkyStrength" })
+            Assert.Equal(!depthFade, f5.Lacks("DlssNr", key, tag));
+        foreach (var (section, key) in new[] { ("F5Low", "VulkanLatencyGate"), ("F5Low", "VulkanTearing"), ("F5Low", "VulkanFlipMetering"), ("F5Low", "VulkanPacer"), ("DLSSG", "Preset"), ("Memory", "ProtectMemory"), ("XeSS", "UnrealDepth") })
+            Assert.Equal(!v039, f5.Lacks(section, key, tag));
+    }
+
+    [Fact]
+    public void F5Options_ShowFromTheirBuild_AndNeverWriteFrameGenerationOutputKeys()
+    {
+        var options = DLSSUpdater.ViewModels.SettingsOptions.Nr([]);
+        DLSSUpdater.ViewModels.IniOptionViewModel Opt(string key, string? section = null) => options.Single(o => o.Key == key && (section is null || o.Section == section));
+
+        foreach (var o in options) o.ApplySource(OptiSources.F5, "v0.1.36-f5");
+        Assert.True(Opt("FrameGenerator").IsAvailable);
+        Assert.True(Opt("MultiViewScreens").IsAvailable);
+        Assert.False(Opt("DepthFade").IsAvailable);
+
+        foreach (var o in options) o.ApplySource(OptiSources.F5, "v0.1.38-f5");
+        Assert.True(Opt("DepthFadeSkyStrength").IsAvailable);
+        Assert.False(Opt("ProtectMemory").IsAvailable);
+        Assert.False(Opt("Preset", "DLSSG").IsAvailable);
+        Assert.False(Opt("UnrealDepth").IsAvailable);
+        Assert.False(Opt("VulkanTearing").IsAvailable);
+
+        foreach (var o in options) o.ApplySource(OptiSources.F5, "v0.1.39-f5");
+        Assert.True(Opt("ProtectMemory").IsAvailable);
+        Assert.True(Opt("Preset", "DLSSG").IsAvailable);
+        Assert.True(Opt("UnrealDepth").IsAvailable);
+        Assert.True(Opt("VulkanTearing").IsAvailable);
+        // The Preset key also exists under [DlssNr] (a different option): only the [DLSSG] one is new.
+        Assert.True(Opt("Preset", "DlssNr").IsAvailable);
+        Assert.Equal(["A", "B", "C"], Opt("Preset", "DLSSG").Choices.Select(c => c.Value).Where(v => v is not null));
+        Assert.Equal(["off", "fg", "all"], Opt("ProtectMemory").Choices.Select(c => c.Value).Where(v => v is not null));
+        Assert.Equal(["true", "false"], Opt("VulkanPacer").Choices.Select(c => c.Value).Where(v => v is not null).OrderByDescending(v => v));
+
+        Assert.Equal(["xefg_tensor", "dlssg", "intel"], Opt("FrameGenerator").Choices.Select(c => c.Value).Where(v => v is not null));
+        Assert.Equal(["0", "1", "2"], Opt("SecondaryFeatures").Choices.Select(c => c.Value).Where(v => v is not null));
+        Assert.DoesNotContain(options, o => o.Key.Equals("FGOutput", StringComparison.OrdinalIgnoreCase) || o.Key.StartsWith("NativeBlend") || o.Key.StartsWith("NativeDepth"));
     }
 
     [Fact]
@@ -214,10 +373,6 @@ public class ComponentStoreTests
         Assert.True(Shown("PeakNits"));
         Assert.True(Shown("Decode"));
         Assert.True(Shown("UseHDR10"));
-
-        foreach (var o in options) o.ApplySource(OptiSources.Default, "v0.9.51");
-        Assert.True(Shown("ForceHDR"));
-        Assert.False(Shown("Enabled"));
     }
 
     [Fact]
@@ -255,70 +410,53 @@ public class ComponentStoreTests
     }
 
     [Fact]
-    public void RunBeforeSr_ShowsEachBuildsUpstreamDefault_AndOffIsWritten()
+    public void RunBeforeSr_ShowsF5sUpstreamDefault_AndOffIsWritten()
     {
         var overrides = new System.Collections.ObjectModel.ObservableCollection<IniOverride>();
         var before = DLSSUpdater.ViewModels.SettingsOptions.Nr(overrides).Single(o => o.Key == "RunBeforeSR");
         Assert.False(before.IsToggle);
         Assert.Null(before.Selected.Value);
-        Assert.Contains("(on)", before.Selected.Description);
+        Assert.Contains("(off)", before.Selected.Description);
 
         before.Selected = before.Choices.Single(c => c.Label == "Off");
         Assert.Equal("false", Assert.Single(overrides).Value);
-
-        before.ApplySource(OptiSources.F5);
-        Assert.Equal("false", before.Selected.Value);
         before.Selected = before.Choices[0];
         Assert.Empty(overrides);
-        Assert.Contains("(off)", before.Selected.Description);
     }
 
     [Fact]
-    public void OptionVariants_FollowTheChosenBuild()
+    public void OptionBases_AreF5s_AndTheNrOnlyOptionsAreGone()
     {
         var overrides = new System.Collections.ObjectModel.ObservableCollection<IniOverride> { new("DlssNr", "ReversibleMode", "6") };
         var mode = DLSSUpdater.ViewModels.SettingsOptions.Tonemap(overrides).Single(o => o.Key == "ReversibleMode");
-        var before = DLSSUpdater.ViewModels.SettingsOptions.Nr([]).Single(o => o.Key == "RunBeforeSR");
-        var denoise = DLSSUpdater.ViewModels.SettingsOptions.Nr([]).Single(o => o.Key == "DenoiseFirst");
-        Assert.Contains("custom", mode.Selected.Label);
+        var nr = DLSSUpdater.ViewModels.SettingsOptions.Nr([]);
 
-        mode.ApplySource(OptiSources.F5); before.ApplySource(OptiSources.F5); denoise.ApplySource(OptiSources.F5);
         Assert.Equal("PQ composed", mode.Selected.Label);
-        Assert.Contains("Ray Reconstruction", before.Hint);
-        Assert.False(denoise.IsAvailable);
-
-        mode.ApplySource(OptiSources.Default); before.ApplySource(OptiSources.Default); denoise.ApplySource(OptiSources.Default);
-        Assert.Contains("custom", mode.Selected.Label);
-        Assert.Equal(5, mode.Choices.Length - 1);
-        Assert.DoesNotContain("Ray Reconstruction", before.Hint);
-        Assert.True(denoise.IsAvailable);
-        Assert.Equal("6", overrides.Single().Value);
+        Assert.Contains("Ray Reconstruction", nr.Single(o => o.Key == "RunBeforeSR").Hint);
+        Assert.DoesNotContain(nr, o => o.Key is "DenoiseFirst" or "ResidualAcrossRR" or "PrivateUpscaler");
+        Assert.DoesNotContain(DLSSUpdater.ViewModels.SettingsOptions.Tonemap([]), o => o.Key == "AutoExposureHighlightProtection");
+        Assert.DoesNotContain(DLSSUpdater.ViewModels.SettingsOptions.HdrOutput([]), o => o.Key == "HdrTransfer");
     }
 
     [Fact]
-    public void OptiSources_OfTagAndRawTag_RoundTrip_AndUnknownRepoIsDefault()
+    public void OptiSources_TellF5TagsFromLegacyNrTags_AndRawTagStripsOnlyTheSuffix()
     {
-        Assert.Same(OptiSources.F5, OptiSources.OfTag("v0.1.32-f5"));
-        Assert.Same(OptiSources.Default, OptiSources.OfTag("v0.9.51"));
-        Assert.Same(OptiSources.Default, OptiSources.OfTag(null));
+        Assert.True(OptiSources.IsF5Tag("v0.1.32-f5"));
+        Assert.False(OptiSources.IsF5Tag("v0.9.51"));
+        Assert.False(OptiSources.IsF5Tag(null));
+        Assert.Equal("OptiScaler F5", OptiSources.NameOf("v0.1.32-f5"));
+        Assert.Equal("OptiScaler F5", OptiSources.NameOf(null));
+        Assert.Equal(OptiSources.LegacyNrName, OptiSources.NameOf("v0.9.51"));
         Assert.Equal("v0.1.32", OptiSources.RawTag("v0.1.32-f5"));
         Assert.Equal("v0.9.51", OptiSources.RawTag("v0.9.51"));
-        Assert.Same(OptiSources.F5, OptiSources.For("JanBlade/OptiScaler-F5-DLSSNR-Multipass"));
-        Assert.Same(OptiSources.Default, OptiSources.For("someone/else"));
-        Assert.Same(OptiSources.Default, OptiSources.For(null));
     }
 
     [Fact]
-    public async Task Offline_OnlyReturnsACachedReleaseOfTheCurrentSource()
+    public async Task Offline_OnlyReturnsACachedF5Release_NeverALegacyNrOne()
     {
         ComponentStore.MarkComplete(Component.OptiScaler, new ReleaseInfo { Tag = "v0.9.51" });
         var offline = true;
-        var repo = (string?)null;
-        var store = new ComponentStore(new GitHubClient(F5Github(() => offline)), () => true) { OptiSourceRepo = () => repo };
-        await store.RefreshAsync(default);
-        Assert.Equal("v0.9.51", store.Opti?.Tag);
-
-        repo = OptiSources.F5.Repo;
+        var store = new ComponentStore(new GitHubClient(F5Github(() => offline)), () => true);
         await store.RefreshAsync(default);
         Assert.Null(store.Opti);
 
@@ -328,10 +466,15 @@ public class ComponentStoreTests
     }
 
     [Fact]
-    public void SavedUnknownOptiSource_FallsBackToDefault()
+    public void SavedLegacyNrSourceAndPick_MoveToTheNewestF5()
     {
-        FileUtil.AtomicWriteText(AppPaths.SettingsFile, """{"OptiSource":"someone/else"}""");
-        Assert.Same(OptiSources.Default, OptiSources.For(AppSettings.Load().OptiSource));
+        FileUtil.AtomicWriteText(AppPaths.SettingsFile, """{"OptiSource":"someone/else","OptiTag":"v0.9.51","Games":{"g":{"OptiTag":"v0.9.40"}}}""");
+
+        var s = AppSettings.Load();
+
+        Assert.Null(s.OptiTag);
+        Assert.Null(s.For("g").OptiTag);
+        Assert.DoesNotContain("OptiSource", File.ReadAllText(AppPaths.SettingsFile));
     }
 
     [Fact]

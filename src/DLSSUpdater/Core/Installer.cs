@@ -6,7 +6,7 @@ using DLSSUpdater.Scan;
 
 namespace DLSSUpdater.Core;
 
-/// <summary>OptiScaler-NR loads ReShade (default), or ReShade alone is the proxy and loads the add-ons.</summary>
+/// <summary>OptiScaler loads ReShade (default), or ReShade alone is the proxy and loads the add-ons.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<InstallMode>))]
 public enum InstallMode { OptiScaler, ReShadeOnly }
 
@@ -22,29 +22,16 @@ public sealed record InstallOptions
     public bool RenoDx { get; init; }
     /// <summary>ShortFuse add-on build from the library; null = the default build.</summary>
     public string? RenoDxId { get; init; }
-    /// <summary>Lecram's DLSS5 add-on (imported); excludes <see cref="Dfc"/> and OptiScaler-NR, but may run next to <see cref="RenoDx"/>.</summary>
+    /// <summary>Lecram's DLSS5 add-on (imported); may run next to <see cref="RenoDx"/>.</summary>
     public bool Lecram { get; init; }
     /// <summary>Lecram add-on build from the library (it decides v10 or v11 placement); null = the default build.</summary>
     public string? LecramId { get; init; }
     /// <summary>GITC Uplift, a downloaded ReShade add-on; excludes every other NR route.</summary>
     public bool Uplift { get; init; }
     public string? UpliftTag { get; init; }
-    /// <summary>Deep Fried Chicken, an imported ReShade add-on; excludes <see cref="RenoDx"/> (two NR injectors).</summary>
-    public bool Dfc { get; init; }
-    /// <summary>Deep Fried Chicken build from the library (it decides the set, the default cfg and non-DLSS support); null = the default build.</summary>
-    public string? DfcId { get; init; }
-    /// <summary>DLSS5-Feeder for a game without DLSS (needs <see cref="Dfc"/>, see <see cref="NrAddons.FeederRefusal"/>); recorded as a generic component.</summary>
-    public bool Feeder { get; init; }
-    /// <summary>Feeder build from the library; null = the newest.</summary>
-    public string? FeederId { get; init; }
     public bool Dlss { get; init; }
     /// <summary>Put nvngx_dlss.dll next to OptiScaler when the game has none (independent of <see cref="Dlss"/>).</summary>
     public bool AddMissingDlss { get; init; }
-    /// <summary>
-    /// With <see cref="Dfc"/> in a game without its own DLSS: also put NVIDIA's nvngx_dlssg.dll beside the exe for DFC's
-    /// DLSS-G frame generation (INSTALL.txt 4.0.6). Ignored in games with native DLSS.
-    /// </summary>
-    public bool DfcFrameGen { get; init; }
     /// <summary>DLSS release to install; null = latest (never downgrades a newer game DLL).</summary>
     public string? DlssTag { get; init; }
     public bool Streamline { get; init; }
@@ -64,7 +51,7 @@ public sealed record InstallOptions
     public bool AntiCheatConfirmed { get; init; }
     /// <summary>The clashes the user accepted for this selection (<see cref="Installer.ConflictKey"/>); an install with other clashes needs a new confirmation.</summary>
     public string? ConfirmedConflict { get; init; }
-    /// <summary>OptiScaler-NR release to install from the cache; null = the newest.</summary>
+    /// <summary>OptiScaler F5 release to install from the cache; null = the newest.</summary>
     public string? OptiTag { get; init; }
     /// <summary>MFG Unlock release to install from the cache ("local" = the imported file); null = the newest.</summary>
     public string? MfgTag { get; init; }
@@ -72,14 +59,14 @@ public sealed record InstallOptions
     public bool KeepMfg { get; init; }
 
     /// <summary>
-    /// The same install with OptiScaler-NR and MFG Unlock held at the versions the game already has, for automatic
+    /// The same install with OptiScaler and MFG Unlock held at the versions the game already has, for automatic
     /// reinstalls that must not pull in a release nobody chose. A component whose installed
-    /// version is no longer cached is left as it is.
+    /// version is no longer cached is left as it is. OptiScaler-NR is never put back: it moves to the newest F5.
     /// </summary>
     public InstallOptions KeepingInstalledVersions(InstallManifest m) => this with
     {
-        Opti = Opti && m.OptiTag is { } ot && ComponentStore.IsCached(Component.OptiScaler, ot),
-        OptiTag = m.OptiTag,
+        Opti = Opti && m.OptiTag is { } ot && (!OptiSources.IsInstallable(ot) || ComponentStore.IsCached(Component.OptiScaler, ot)),
+        OptiTag = OptiSources.IsInstallable(m.OptiTag) ? m.OptiTag : null,
         Mfg = Mfg && m.MfgTag is { } mt && ComponentStore.HasMfg(mt),
         KeepMfg = Mfg && !(m.MfgTag is { } kt && ComponentStore.HasMfg(kt)),
         MfgTag = m.MfgTag,
@@ -87,20 +74,17 @@ public sealed record InstallOptions
         DlssNrId = m.DlssNrId,
         RenoDxId = m.RenoDxId ?? RenoDxId,
         LecramId = m.LecramId ?? LecramId,
-        DfcId = m.DfcId ?? DfcId,
-        FeederId = m.Component(ComponentRegistry.Feeder)?.BuildId ?? FeederId,
     };
 }
 
 public sealed class NeedsAdminException(string path)
-    : Exception($"Windows blocked access to {path}. Close the game and any program using its files (overlays, antivirus scans), then try again. " +
-                "If the game is in a protected folder, restart DLSS5 Updater as administrator.");
+    : Exception(Loc.F("Windows_blocked_access_to_Close_the", path));
 
 public sealed class GameFileInUseException(string gameName, Exception inner)
-    : IOException($"A game file is in use. Close {gameName} and retry.", inner);
+    : IOException(Loc.F("A_game_file_is_in_use", gameName), inner);
 
 public sealed class GameRunningException(string exe)
-    : Exception($"{Path.GetFileName(exe)} is running. Close the game first.");
+    : Exception(Loc.F("is_running_Close_the_game_first", Path.GetFileName(exe)));
 
 public sealed partial class Installer(ComponentStore store)
 {
@@ -110,7 +94,8 @@ public sealed partial class Installer(ComponentStore store)
     private static readonly string[] LegacyFiles =
         ["OptiScaler.asi", "nvngx.dll_dlssnr.dll", "Remove OptiScaler.bat", "Remove_OptiScaler.bat", "OptiScaler.dll"];
 
-    private static readonly string[] PackageDirs = ["OptiScaler", "Licenses"];
+    /// <summary>Every folder an OptiScaler package of any source puts in a game; the removal only touches the ones the record owns.</summary>
+    private static readonly string[] PackageDirs = [.. OptiSources.All.SelectMany(s => s.PackageDirs).Distinct(StringComparer.OrdinalIgnoreCase)];
     private static readonly string[] LogFiles = ["OptiScaler.log", "ReShade.log", "ReShade64.log"];
 
     private sealed record Ctx(string Root, string Target, InstallManifest M, IReadOnlySet<string>? Keep = null, GameInfo? Game = null)
@@ -122,7 +107,7 @@ public sealed partial class Installer(ComponentStore store)
             var full = InstallManifest.Resolve(rel, Target, Root);
             return FileUtil.IsUnder(full, Root) || FileUtil.IsUnder(full, Target)
                 ? full
-                : throw new UnsafeManifestException(Target, $"\"{rel}\" is outside {Root} and {Target}");
+                : throw new UnsafeManifestException(Target, Loc.F("is_outside_and", rel, Root, Target));
         }
         public string BackupDir => InstallManifest.BackupDirFor(Target);
     }
@@ -153,91 +138,101 @@ public sealed partial class Installer(ComponentStore store)
     {
         if (o.Uplift)
         {
-            if (!o.DlssNr) throw new InvalidOperationException("GITC Uplift needs the NR runtime (downloaded automatically, or import it in Settings).");
+            if (!o.DlssNr) throw new InvalidOperationException(Loc.T("GITC_Uplift_needs_the_NR_runtime"));
             o = o with { ReShade = true };
             var exe = game.Exes.FirstOrDefault(f => string.Equals(Path.GetDirectoryName(f), targetDir, StringComparison.OrdinalIgnoreCase))
                 ?? game.MainExe
-                ?? throw new InvalidOperationException("GITC Uplift needs a game executable to verify that the game is 64-bit x64.");
+                ?? throw new InvalidOperationException(Loc.T("GITC_Uplift_needs_a_game_executable"));
             {
                 using var stream = File.OpenRead(exe);
                 using var pe = new System.Reflection.PortableExecutable.PEReader(stream);
                 if (pe.PEHeaders.CoffHeader.Machine != System.Reflection.PortableExecutable.Machine.Amd64)
-                    throw new InvalidOperationException("GITC Uplift supports 64-bit x64 games only in this app.");
+                    throw new InvalidOperationException(Loc.T("GITC_Uplift_supports_64_bit_x64"));
             }
         }
-        if (o.ReShadeOnly && !o.ReShade) throw new InvalidOperationException("ReShade + add-ons mode installs ReShade as the proxy; ReShade can't be left out.");
-        if (!AppSettings.IsKnownProxy(o.Proxy)) throw new InvalidOperationException($"\"{o.Proxy}\" is not a proxy name DLSS5 Updater installs under.");
+        // OptiScaler and ReShade both off: no injector. What an earlier run set up comes out, and only the DLSS rows install.
+        var injectorsOff = o.ReShadeOnly && !o.ReShade;
+        if (injectorsOff && (o.RenoDx || o.Lecram || o.Mfg)) throw new InvalidOperationException(Loc.T("ReShade_add_ons_mode_installs_ReShade"));
+        if (injectorsOff && InstallManifest.Read(targetDir) is { ReShade: true, ReShadeVulkan: true })
+            throw new InvalidOperationException(Loc.T("ReShade_runs_through_the_Vulkan_layer"));
+        if (!AppSettings.IsKnownProxy(o.Proxy)) throw new InvalidOperationException(Loc.F("is_not_a_proxy_name_DLSS5", o.Proxy));
         var optiTag = o.OptiTag ?? store.Opti?.Tag;
         o = WithMfgDefaults(targetDir, o, optiTag);
         var conflictKey = EnsureConflictsConfirmed(targetDir, o, store.Opti?.Tag);
         // Fetch everything first so a network failure never leaves a half-installed game.
         var pkg = o.Opti && !o.ReShadeOnly ? await store.EnsureOptiAsync(o.OptiTag, progress, ct) : null;
         var dlssNr = o.DlssNr;
+        if (pkg is not null && dlssNr && !OptiSources.OfTag(optiTag).HasNr)
+            Log.Info($"  {OptiSources.OfTag(optiTag).Name} has no neural rendering of its own: the NR runtime is placed for the ReShade add-ons.");
         var nrPath = dlssNr ? ComponentStore.VerifiedDlssNrPath(o.DlssNrId ?? store.SelectedDlssNr()) : null;
         if (o.RenoDx && (!o.ReShade || !dlssNr))
-            throw new InvalidOperationException("RenoDX needs ReShade with add-on support and the NR runtime (downloaded automatically, or import it in Settings).");
+            throw new InvalidOperationException(Loc.T("RenoDX_needs_ReShade_with_add_on"));
         // DLSS files an earlier install of ours added (for DFC or OptiScaler) don't make the game a DLSS game.
-        var nativeDlss = (o.RenoDx || o.Lecram || o.Dfc) && HasNativeDlss(game, InstallManifest.Read(targetDir), targetDir);
+        var nativeDlss = (o.RenoDx || o.Lecram) && HasNativeDlss(game, InstallManifest.Read(targetDir), targetDir);
         if (o.RenoDx && !nativeDlss)
-            throw new InvalidOperationException("RenoDX needs a game with native DLSS.");
+            throw new InvalidOperationException(Loc.T("RenoDX_needs_a_game_with_native"));
         if (o.Lecram && (!o.ReShade || !dlssNr))
-            throw new InvalidOperationException("Lecram's DLSS5 add-on needs ReShade with add-on support and the NR runtime (downloaded automatically, or import it in Settings).");
-        if (o.Lecram && !nativeDlss)
-            throw new InvalidOperationException("Lecram's DLSS5 add-on needs a game with native DLSS.");
-        if (o.Dfc && (!o.ReShade || !dlssNr))
-            throw new InvalidOperationException("Deep Fried Chicken needs ReShade with add-on support and the NR runtime (downloaded automatically, or import it in Settings).");
+            throw new InvalidOperationException(Loc.T("Lecram_s_DLSS5_add_on_needs"));
         var renoDx = o.RenoDx ? store.RequireAddon(AddonKind.RenoDx, o.RenoDxId) : null;
         var lecram = o.Lecram ? store.RequireAddon(AddonKind.Lecram, o.LecramId) : null;
-        var dfc = o.Dfc ? store.RequireAddon(AddonKind.Dfc, o.DfcId).Build : null;
-        if (dfc is not null && !nativeDlss && !ComponentStore.DfcSupportsNonDlssGames(dfc))
-            throw new InvalidOperationException(DfcNeedsNativeDlss(dfc.FileVersion));
-        // INSTALL.txt: add your own nvngx_dlss.dll beside the game exe; DFC does not ship it. The game has none of its own here.
-        var dfcRuntimes = dfc is not null && !nativeDlss;
-        var feeder = o.Feeder ? await store.EnsureFeederAsync(o.FeederId, progress, ct) : null;
-        if (feeder is not null && nativeDlss) Log.Warn($"{game.Name}: the game has its own DLSS, so Deep Fried Chicken works on it directly and DLSS5-Feeder isn't needed");
+        var lecramHost = lecram is not null ? ComponentStore.LecramHostOf(lecram.Build) : null;
+        if (lecram is not null && LecramRoute.Refusal(game.Effective, lecram.Build, lecramHost is not null, nativeDlss) is { } lecramRefusal)
+            throw new InvalidOperationException(lecramRefusal);
         var uplift = o.Uplift ? await store.EnsureUpliftAsync(o.UpliftTag, progress, ct) : null;
         if (o.Uplift && UpliftConfig.Warning(o.UpliftTag ?? store.Uplift?.Tag) is { } upliftWarning) Log.Warn($"{game.Name}: {upliftWarning}");
         var addMissing = o.AddMissingDlss && o.Opti;
-        var dlss = o.Dlss || addMissing || dfcRuntimes ? await store.EnsureDlssAsync(o.DlssTag, progress, ct) : null;
+        var dlss = o.Dlss || addMissing ? await store.EnsureDlssAsync(o.DlssTag, progress, ct) : null;
         var mfgPlan = o.Mfg ? PlanMfg(game, o, dlss, FileUtil.ParseTag(store.Streamline?.Tag)) : null;
         if (mfgPlan?.Skip is { } skip) Log.Info($"{game.Name}: MFG Unlock skipped. {skip}");
         foreach (var w in mfgPlan?.Warnings ?? []) Log.Warn($"{game.Name}: {w}");
+        if (mfgPlan?.Install == true && MfgConfig.Warning(o.MfgTag ?? store.Mfg?.Tag) is { } mfgWarning) Log.Warn($"{game.Name}: {mfgWarning}");
         if (mfgPlan?.SwapStreamline == true) Log.Info($"{game.Name}: Dynamic MFG needs the matching Streamline set, so the game's sl.*.dll files are replaced too");
         var mfg = mfgPlan?.Install == true ? await store.EnsureMfgAsync(o.MfgTag, progress, ct) : null;
         var swapSl = o.Streamline || mfgPlan?.SwapStreamline == true;
         var sl = swapSl && game.Streamline.Count > 0 ? await store.EnsureStreamlineAsync(progress, ct) : null;
         if (o.Streamline && game.Streamline.Count == 0) Log.Info($"{game.Name}: no Streamline files in this game, skipped");
+        // MFG Unlock is a ReShade add-on: next to OptiScaler only the ReShade64.dll it loads (LoadReshade) brings the add-on in.
+        if (o.Opti && !o.ReShadeOnly && !o.ReShade && (mfgPlan?.Install == true || (o.KeepMfg && InstallManifest.Read(targetDir)?.Mfg == true)))
+        {
+            o = o with { ReShade = true };
+            Log.Info($"{game.Name}: MFG Unlock is a ReShade add-on, so ReShade is installed with it (OptiScaler loads it)");
+        }
         // ReShade32.dll for a 32-bit game when ReShade is the proxy; beside OptiScaler it is always the 64-bit ReShade64.dll it loads.
         var reshadeFile = o.ReShade ? await store.EnsureReShadeAsync(o.ReShadeBuildPick, o.ReShadeOnly && game.Effective.Bits == 32 ? 32 : 64, progress, ct) : null;
         var reshade = reshadeFile?.Path;
         if (o.ReShade && o.ReShadeVulkan)
         {
-            if (!o.ReShadeOnly) throw new InvalidOperationException("The Vulkan layer route needs ReShade + add-ons mode: OptiScaler loads ReShade64.dll itself.");
+            if (!o.ReShadeOnly) throw new InvalidOperationException(Loc.T("The_Vulkan_layer_route_needs_ReShade"));
             if (!VulkanLayer.Status(VulkanHost).IsInstalled)
-                throw new InvalidOperationException("This game uses Vulkan, so ReShade loads through its Vulkan layer. Install the layer first (Settings → ReShade → Vulkan layer; one administrator prompt).");
+                throw new InvalidOperationException(Loc.T("This_game_uses_Vulkan_so_ReShade"));
         }
         if (o.RenoDx && (reshade is null || FileUtil.ReadVersion(reshade) is not { Major: >= 6 }))
-            throw new InvalidOperationException("RenoDX needs ReShade 6 or newer with full add-on support.");
+            throw new InvalidOperationException(Loc.T("RenoDX_needs_ReShade_6_or_newer"));
         if (o.Lecram && (reshade is null || FileUtil.ReadVersion(reshade) is not { Major: >= 6 }))
-            throw new InvalidOperationException("Lecram's DLSS5 add-on needs ReShade 6 or newer with full add-on support.");
-        if (o.Dfc && (reshade is null || FileUtil.ReadVersion(reshade) is not { Major: >= 6 }))
-            throw new InvalidOperationException("Deep Fried Chicken needs ReShade 6 or newer with full add-on support.");
+            throw new InvalidOperationException(Loc.T("Lecram_s_DLSS5_add_on_needs_2"));
+        if (lecramHost is not null && FileUtil.ReadVersion(reshade!) < LecramRoute.HostReShade)
+            throw new InvalidOperationException(Loc.F("Lecram_s_DLSS5_add_on_needs_3", lecram!.Build.Name, LecramRoute.HostReShade));
         if (o.Uplift && (reshade is null || FileUtil.ReadVersion(reshade) is not { Major: >= 6 }))
-            throw new InvalidOperationException("GITC Uplift needs ReShade 6 or newer with full add-on support (6.8+ for Vulkan/OpenGL).");
+            throw new InvalidOperationException(Loc.T("GITC_Uplift_needs_ReShade_6_or"));
         if (o.Uplift && o.Proxy is "opengl32.dll" && FileUtil.ReadVersion(reshade!) < new Version(6, 8))
-            throw new InvalidOperationException("GITC Uplift on OpenGL needs ReShade 6.8 or newer.");
+            throw new InvalidOperationException(Loc.T("GITC_Uplift_on_OpenGL_needs_ReShade"));
         if (store.SfLecramMessage(o.RenoDx, o.Lecram, renoDx?.Build.Id, lecram?.Build.Id) is { } compat)
             Log.Warn($"{game.Name}: {compat}");
 
-        progress?.Report(new TransferProgress($"Installing to {game.Name}", null));
+        progress?.Report(new TransferProgress(Loc.F("Installing_to", game.Name), null));
         // An unreadable or unsafe record stops the install instead of starting over and burying the originals.
         var m = InstallManifest.Read(targetDir) ?? new InstallManifest();
         m.Contain(targetDir, game.Root);
         var ctx = new Ctx(FileUtil.Normalize(game.Root), targetDir, m, KeptAddonFiles(o), game);
+        MigrateBackups(ctx);
+        if (lecramHost is not null)
+            foreach (var full in ComponentStore.LecramHostFiles.Select(f => Path.Combine(targetDir, f)))
+                if (FileUtil.LinkBelow(targetDir, full) is { } link)
+                    throw new UnsafeManifestException(targetDir, Loc.F("is_a_link", link));
         if (o.Uplift)
             foreach (var full in ComponentStore.UpliftFiles.Select(f => Path.Combine(targetDir, f)).Append(UpliftConfig.NrPath(targetDir)))
                 if (FileUtil.LinkBelow(FileUtil.IsUnder(full, ctx.Root) ? ctx.Root : ctx.Target, full) is { } link)
-                    throw new UnsafeManifestException(targetDir, $"{link} is a link");
+                    throw new UnsafeManifestException(targetDir, Loc.F("is_a_link", link));
         if (m.Uplift && !o.Uplift && (o.ReShade || pkg is not null) && nrPath is null && m.DlssNr)
             nrPath = ComponentStore.VerifiedDlssNrPath(m.DlssNrId);
 
@@ -251,7 +246,20 @@ public sealed partial class Installer(ComponentStore store)
                     && !m.Owns(ctx.Rel(reShadeIni)) && m.BackupOf(ctx.Rel(reShadeIni)) is null)
                     Backup(ctx, reShadeIni, "file", copy: true);
 
-                if (o.ReShadeOnly) RemoveOpti(ctx, o.Proxy, keepNr: dlssNr);
+                // With no injector nothing takes over the proxy name, so OptiScaler's goes whatever its name.
+                if (o.ReShadeOnly) RemoveOpti(ctx, injectorsOff ? "" : o.Proxy, keepNr: dlssNr);
+                if (injectorsOff)
+                {
+                    if (m.Mode == InstallMode.ReShadeOnly && m.ReShade)
+                    {
+                        RemoveReShadeProxy(ctx, null);
+                        m.ReShade = false;
+                        m.ReShadeSha = null;
+                        m.ReShadeId = null;
+                        Log.Info($"  ReShade removed ({m.Proxy})");
+                    }
+                    m.Proxy = null;
+                }
                 else if (m.Mode == InstallMode.ReShadeOnly && (pkg is not null || reshade is not null))
                 {
                     // Without OptiScaler taking over the proxy name, ReShade's proxy goes whatever its name: ReShade64.dll waits for a loader.
@@ -264,14 +272,16 @@ public sealed partial class Installer(ComponentStore store)
                     RemoveOwned(ctx, Path.Combine(targetDir, oldProxy));
                 if (o.ReShadeOnly || pkg is not null || reshade is not null) m.Mode = o.Mode;
 
-                // Only a run that sets up the injectors drops the add-on; a DLSS-only update keeps it.
-                if (!o.RenoDx && m.RenoDx && (o.ReShade || pkg is not null)) RemoveRenoDx(ctx);
-                if (!o.Lecram && m.Lecram && (o.ReShade || pkg is not null)) RemoveLecram(ctx);
-                // Feeder goes before the consumer it feeds; a run that doesn't ask for it takes it out.
-                if (!o.Feeder && m.Component(ComponentRegistry.Feeder) is { } oldFeeder && (o.ReShade || pkg is not null)) UndoComponent(ctx, oldFeeder);
-                if (!o.Dfc && m.Dfc && (o.ReShade || pkg is not null)) RemoveDfc(ctx);
-                if (!o.Uplift && m.Uplift && (o.ReShade || pkg is not null)) RemoveUplift(ctx);
-                if (!o.Mfg && !o.KeepMfg && m.Mfg && (o.ReShade || pkg is not null)) RemoveMfg(ctx);
+                // Only a run that sets up the injectors, or turns both off, drops the add-on; a DLSS-only update keeps it.
+                var injectors = o.ReShade || pkg is not null || injectorsOff;
+                if (!o.RenoDx && m.RenoDx && injectors) RemoveRenoDx(ctx);
+                if (!o.Lecram && m.Lecram && injectors) RemoveLecram(ctx);
+                // DLSS5-Feeder and Deep Fried Chicken left the app: a run that sets up the injectors takes out what an older version
+                // installed, Feeder before the consumer it fed.
+                if (m.Component(ComponentRegistry.Feeder) is { } oldFeeder && injectors) UndoComponent(ctx, oldFeeder);
+                if ((m.Dfc || m.DfcFiles.Count > 0 || m.DfcRuntimes.Count > 0) && injectors) RemoveDfc(ctx);
+                if (!o.Uplift && m.Uplift && injectors) RemoveUplift(ctx);
+                if (!o.Mfg && !o.KeepMfg && m.Mfg && injectors) RemoveMfg(ctx);
                 if (!o.ReShade && m.ReShade && !o.ReShadeOnly && pkg is not null) RemoveReShade(ctx);
 
                 if (pkg is not null)
@@ -284,8 +294,7 @@ public sealed partial class Installer(ComponentStore store)
                 }
                 if (reshade is not null)
                 {
-                    WriteReShadeIni(ctx, o, addonEffects: uplift is not null || (dfc is not null && ComponentStore.DfcInstallFiles(dfc).Any(f => f.StartsWith(ComponentStore.DfcShaderDir + "\\", StringComparison.OrdinalIgnoreCase))),
-                        lecram: lecram?.Build);
+                    WriteReShadeIni(ctx, o, addonEffects: uplift is not null, lecram: lecram?.Build);
                     if (o.ReShadeVulkan)
                     {
                         // The layer in ProgramData carries ReShade; the game only gets the ReShade.ini that switches it on.
@@ -343,22 +352,13 @@ public sealed partial class Installer(ComponentStore store)
                     }
                     DisplaceForeignNrAddons(ctx, [.. ComponentStore.ForeignNrAddons.Where(n => !ComponentStore.LecramFiles.Contains(n, StringComparer.OrdinalIgnoreCase))]);
                     Place(ctx, lecram.Path, Path.Combine(targetDir, file));
+                    if (lecramHost is not null) PlaceLecramHost(ctx, lecramHost);
+                    else RemoveLecramHost(ctx);
                     m.Lecram = true;
                     m.LecramFile = file;
                     m.LecramTag = lecram.Build.Tag;
                     m.LecramId = lecram.Build.Id;
                 }
-                if (dfc is not null)
-                {
-                    DisplaceForeignNrAddons(ctx, [.. ComponentStore.RenoDxFamily, .. ComponentStore.DfcForeignFiles, .. ComponentStore.UpliftFiles, .. ComponentStore.LegacyUpliftFiles]);
-                    PlaceDfc(ctx, dfc);
-                    PlaceDfcRuntimes(ctx, dfcRuntimes ? dlss : null, o.DfcFrameGen);
-                    WriteDfcConfig(ctx, o, dfc);
-                    m.Dfc = true;
-                    m.DfcTag = dfc.Tag;
-                    m.DfcId = dfc.Id;
-                }
-                if (feeder is not null) ApplyPlan(ctx, FeederLibrary.Plan(feeder, game, targetDir));
                 if (uplift is not null)
                 {
                     DisplaceForeignNrAddons(ctx, [ComponentStore.RenoDxFile, .. ComponentStore.ForeignNrAddons.Where(f => !ComponentStore.UpliftFiles.Contains(f))]);
@@ -392,7 +392,9 @@ public sealed partial class Installer(ComponentStore store)
             catch (IOException ex) when (IsSharingViolation(ex)) { throw new GameFileInUseException(game.Name, ex); }
             finally
             {
-                if (!m.IsEmpty) m.Save(targetDir);
+                // A run that took everything of ours out (OptiScaler and ReShade both unticked) leaves no record behind.
+                if (m.IsEmpty) FileUtil.DeleteFile(InstallManifest.PathFor(targetDir));
+                else m.Save(targetDir);
             }
         }, ct);
     }
@@ -403,10 +405,10 @@ public sealed partial class Installer(ComponentStore store)
     internal static List<NrAddon> RoutesOf(InstallOptions o, string targetDir)
     {
         var routes = new List<NrAddon>();
+        // Any OptiScaler counts, mainline too: it takes over the NGX calls an add-on needs, so the two are warned about together.
         if (o.Opti && !o.ReShadeOnly) routes.Add(NrAddon.OptiScaler);
         if (o.RenoDx) routes.Add(NrAddon.RenoDx);
         if (o.Lecram) routes.Add(NrAddon.Lecram);
-        if (o.Dfc) routes.Add(NrAddon.Dfc);
         if (o.Uplift) routes.Add(NrAddon.Uplift);
         if (NrAddons.PresentIn(targetDir, null).Contains(NrAddon.Bridge)) routes.Add(NrAddon.Bridge);
         return routes;
@@ -415,22 +417,22 @@ public sealed partial class Installer(ComponentStore store)
     /// <summary>
     /// Why this selection is a poor mix, one line each; empty when it is fine. Never blocks by itself: the user confirms the
     /// lines (<see cref="InstallOptions.ConfirmedConflict"/>), the install goes ahead and the warning stays on the game.
-    /// Covers the one-neural-consumer rule (docs/advisor.md, decision table row 18), DLSS5-Feeder's partner and
-    /// OptiScaler's built-in MFG unlock next to the MFG Unlock add-on.
+    /// Covers the one-neural-consumer rule (docs/advisor.md, decision table row 18) and OptiScaler's built-in MFG unlock next to
+    /// the MFG Unlock add-on, and OptiScaler in a folder the game's exe doesn't run from (<see cref="GameProcess"/>).
     /// </summary>
     /// <param name="latestOptiTag">The newest OptiScaler release, which a run without a pinned build installs.</param>
     public static IReadOnlyList<string> Conflicts(string targetDir, InstallOptions o, string? latestOptiTag = null)
     {
         var routes = RoutesOf(o, targetDir);
         var found = new List<string>(NrAddons.Conflicts(routes));
-        if (o.Feeder && NrAddons.FeederConflict(routes) is { } feeder) found.Add(feeder);
         var optiTag = o.OptiTag ?? latestOptiTag;
         if (MfgUnlockConflict(targetDir, WithMfgDefaults(targetDir, o, optiTag), optiTag) is { } mfg) found.Add(mfg);
+        if (o.Opti && !o.ReShadeOnly && GameProcess.OptiScalerFolderWarning(targetDir) is { } folder) found.Add(folder);
         if (InjectsFiles(o) && IsStorePath(targetDir)) found.Add(MethodAdvisor.StoreCaution);
         return found;
     }
 
-    private static bool InjectsFiles(InstallOptions o) => o.Opti || o.ReShade || o.Mfg || o.DlssNr || o.RenoDx || o.Lecram || o.Dfc || o.Uplift || o.Feeder;
+    private static bool InjectsFiles(InstallOptions o) => o.Opti || o.ReShade || o.Mfg || o.DlssNr || o.RenoDx || o.Lecram || o.Uplift;
 
     private static bool IsStorePath(string dir) => dir.Contains(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase);
 
@@ -439,11 +441,10 @@ public sealed partial class Installer(ComponentStore store)
 
     private static string? EnsureConflictsConfirmed(string targetDir, InstallOptions o, string? latestOptiTag)
     {
-        if (o.Feeder && !o.ReShadeOnly) throw new InvalidOperationException("DLSS5-Feeder is a ReShade add-on: it needs ReShade + add-ons mode.");
         var conflicts = Conflicts(targetDir, o, latestOptiTag);
         if (conflicts.Count == 0) return null;
         var key = ConflictKey(conflicts);
-        if (o.ConfirmedConflict != key) throw new InvalidOperationException("This selection needs your confirmation first: " + string.Join(" ", conflicts));
+        if (o.ConfirmedConflict != key) throw new InvalidOperationException(Loc.T("This_selection_needs_your_confirmation_first") + string.Join(" ", conflicts));
         return key;
     }
 
@@ -453,7 +454,6 @@ public sealed partial class Installer(ComponentStore store)
         var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (o.RenoDx) keep.Add(ComponentStore.RenoDxFile);
         if (o.Lecram) keep.UnionWith(ComponentStore.LecramFiles);
-        if (o.Dfc) keep.UnionWith(ComponentStore.DfcPackageFiles);
         if (o.Uplift) keep.UnionWith(ComponentStore.UpliftFiles);
         return keep;
     }
@@ -462,6 +462,13 @@ public sealed partial class Installer(ComponentStore store)
     {
         var m = ctx.M;
         var source = OptiSources.OfTag(tag);
+
+        // The other source's package goes (its folder and files, not the ini and proxy this run replaces anyway); a build of the same source is updated in place.
+        if (m.Opti && m.OptiTag is { } was && OptiSources.OfTag(was) != source)
+        {
+            RemoveOptiPackage(ctx, OptiSources.OfTag(was));
+            Log.Info($"  {OptiSources.NameOf(was)} replaced by {source.Name}");
+        }
 
         // Other proxies that are OptiScaler, plus files the fork no longer uses.
         foreach (var name in AppSettings.ProxyNames.Where(n => !n.Equals(o.Proxy, StringComparison.OrdinalIgnoreCase)))
@@ -481,8 +488,9 @@ public sealed partial class Installer(ComponentStore store)
             var extra = Path.Combine(pkg, name);
             if (File.Exists(extra)) Place(ctx, extra, Path.Combine(ctx.Target, name));
         }
+        if (source.Flat) PlaceLooseFiles(ctx, pkg);
 
-        foreach (var dir in PackageDirs)
+        foreach (var dir in source.PackageDirs)
         {
             var src = Path.Combine(pkg, dir);
             if (!Directory.Exists(src)) continue;
@@ -533,7 +541,7 @@ public sealed partial class Installer(ComponentStore store)
             // Not mapped to the new HDR output keys on purpose: ForceHDR only set the colour space, HDR output does much more.
             if (dropped.Count > 0)
                 Log.Info($"  OptiScaler {tag} doesn't read {string.Join(", ", dropped)} any more, removed from OptiScaler.ini"
-                         + (dropped.Any(d => d.StartsWith("[HDR] ForceHDR", StringComparison.OrdinalIgnoreCase)) ? ". HDR output is off until you turn it on in the game's options" : ""));
+                         + (dropped.Any(d => d.StartsWith("[HDR] ForceHDR", StringComparison.OrdinalIgnoreCase)) ? Loc.T("HDR_output_is_off_until_you") : ""));
         }
         var profile = ConfigProfile.WithRequired(o.Overrides, o);
         profile.RemoveAll(x => Lacks(x.Id));
@@ -560,6 +568,57 @@ public sealed partial class Installer(ComponentStore store)
     }
 
     /// <summary>
+    /// Mainline OptiScaler goes next to the game's exe file by file, as its setup_windows.bat does it: every file at the top of the package
+    /// except the proxy dll, the ini (merged separately), the setup scripts and the text files. Each is recorded, a game file of the same name is
+    /// backed up first, and a file an older mainline build had that this one doesn't is removed again.
+    /// </summary>
+    private static void PlaceLooseFiles(Ctx ctx, string pkg)
+    {
+        var m = ctx.M;
+        var names = Directory.EnumerateFiles(pkg).Select(f => Path.GetFileName(f)!).Where(IsLooseOptiFile).ToList();
+        foreach (var gone in m.OptiLoose.Where(r => !names.Contains(r, StringComparer.OrdinalIgnoreCase)).ToList())
+            RemoveOwned(ctx, ctx.Full(gone));
+        m.OptiLoose.RemoveAll(r => !names.Contains(r, StringComparer.OrdinalIgnoreCase));
+        foreach (var name in names)
+        {
+            var dest = Path.Combine(ctx.Target, name);
+            Place(ctx, Path.Combine(pkg, name), dest);
+            if (!m.OptiLoose.Contains(ctx.Rel(dest), StringComparer.OrdinalIgnoreCase)) m.OptiLoose.Add(ctx.Rel(dest));
+        }
+        Persist(ctx);
+    }
+
+    internal static bool IsLooseOptiFile(string name) =>
+        !name.Equals("OptiScaler.dll", StringComparison.OrdinalIgnoreCase) && !name.Equals("OptiScaler.ini", StringComparison.OrdinalIgnoreCase)
+        && !name.StartsWith("setup_", StringComparison.OrdinalIgnoreCase) && !name.StartsWith('!')
+        && !name.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && !name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Takes one source's own package out (its folders and loose or extra files), restoring what they replaced. Proxy and ini stay for the new build to replace.</summary>
+    private static void RemoveOptiPackage(Ctx ctx, OptiSource source)
+    {
+        var m = ctx.M;
+        foreach (var rel in m.OptiLoose.ToList()) RemoveOwned(ctx, ctx.Full(rel));
+        m.OptiLoose.Clear();
+        foreach (var name in source.ExtraFiles) RemoveOwned(ctx, Path.Combine(ctx.Target, name));
+        foreach (var dir in source.PackageDirs.Where(d => !d.Equals("Licenses", StringComparison.OrdinalIgnoreCase)))
+            RemoveOwnedDir(ctx, dir);
+    }
+
+    /// <summary>A folder of ours goes whole when the record owns it, file by file when it only owns some of its files.</summary>
+    private static void RemoveOwnedDir(Ctx ctx, string dir)
+    {
+        var m = ctx.M;
+        var rel = ctx.Rel(Path.Combine(ctx.Target, dir));
+        if (m.Dirs.Remove(m.Dirs.FirstOrDefault(d => d.Equals(rel, StringComparison.OrdinalIgnoreCase)) ?? ""))
+        {
+            if (Directory.Exists(ctx.Full(rel))) Directory.Delete(ctx.Full(rel), true);
+            return;
+        }
+        foreach (var f in m.Files.Where(f => f.StartsWith(rel + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToList())
+            RemoveOwned(ctx, ctx.Full(f));
+    }
+
+    /// <summary>
     /// ReShade.ini sits next to ReShade64.dll. ReShade's own settings stay; fresh mode clears the installed
     /// add-ons' sections before applying our profile. Otherwise user edits are kept unless overwrite is selected.
     /// <paramref name="addonEffects"/>: Add-on effects go to reshade-shaders\Shaders, which EffectSearchPaths must cover.
@@ -575,8 +634,7 @@ public sealed partial class Installer(ComponentStore store)
         var profile = ConfigProfile.Layer(o.ReShadeVulkan ? [.. o.ReShadeTemplate, .. ReShadeIniTemplate.VulkanExtras] : o.ReShadeTemplate, o.ReShadeOverrides)
             .Where(x => o.RenoDx || !RenoDxIni.IsRenoDx(x))
             .Where(x => !LecramIni.IsLecram(x) || o.Lecram && LecramIni.IsAvailable(x.Key.Trim(), lecramGen, lecram?.DetectedLabel))
-            .Where(x => o.Uplift || !UpliftConfig.IsUplift(x))
-            .Where(x => !DfcConfig.IsDfc(x)).ToList();
+            .Where(x => o.Uplift || !UpliftConfig.IsUplift(x)).ToList();
         // Without a version marker, NeuralUplift makes v11 treat even a fresh profile as v10 and reset its hook point.
         if (!o.CarryOverIni && o.Lecram && lecramGen == LecramGeneration.V11 &&
             profile.Any(x => LecramIni.IsLecram(x) && x.Key.Trim().Equals("NRHookPoint", StringComparison.OrdinalIgnoreCase)) &&
@@ -635,7 +693,7 @@ public sealed partial class Installer(ComponentStore store)
         if (o.CarryOverIni && o.Lecram && lecramGen == LecramGeneration.V11 &&
             profile.Any(x => LecramIni.IsLecram(x) && x.Key.Trim().Equals("NRHookPoint", StringComparison.OrdinalIgnoreCase)))
             hadStale |= LecramIni.MigrateToV11(cleaned);
-        var needsEffectPath = addonEffects && DfcConfig.EffectSearchPathsFor(cleaned.Get("GENERAL", "EffectSearchPaths"), ctx.Target) is not null;
+        var needsEffectPath = addonEffects && UpliftConfig.EffectSearchPathsFor(cleaned.Get("GENERAL", "EffectSearchPaths"), ctx.Target) is not null;
         if (profile.Count == 0 && ctx.M.ReShadeIni.Count == 0 && !hadStale && !needsEffectPath) return;
 
         var current = hadStale ? cleaned.ToString() : original;
@@ -649,9 +707,9 @@ public sealed partial class Installer(ComponentStore store)
             merged.Applied[early.Id] = early.Value;
             merged = merged with { Text = ini.ToString() };
         }
-        // Not recorded as a profile value: the folder is ReShade's standard one and stays covered when DFC goes.
+        // Not recorded as a profile value: the folder is ReShade's standard one and stays covered when Uplift goes.
         if (addonEffects && IniFile.Parse(merged.Text) is var withPaths
-            && DfcConfig.EffectSearchPathsFor(withPaths.Get("GENERAL", "EffectSearchPaths"), ctx.Target) is { } paths)
+            && UpliftConfig.EffectSearchPathsFor(withPaths.Get("GENERAL", "EffectSearchPaths"), ctx.Target) is { } paths)
         {
             withPaths.Set("GENERAL", "EffectSearchPaths", paths);
             merged = merged with { Text = withPaths.ToString() };
@@ -726,6 +784,7 @@ public sealed partial class Installer(ComponentStore store)
         var m = ctx.M;
         foreach (var name in ComponentStore.LecramFiles)
             RemoveOwned(ctx, Path.Combine(ctx.Target, name));
+        RemoveLecramHost(ctx);
         var path = Path.Combine(ctx.Target, "ReShade.ini");
         if (File.Exists(path))
         {
@@ -737,6 +796,41 @@ public sealed partial class Installer(ComponentStore store)
         m.LecramId = null;
         m.LecramFile = null;
         Log.Info("  Lecram's DLSS5 add-on removed");
+    }
+
+    /// <summary>
+    /// Places the 32-bit add-on and NR's host folder from the build's folder <paramref name="buildDir"/> beside the game's ReShade, as the
+    /// author's INSTALL.txt asks: the whole set, whatever the game. ReShade loads only the add-on that matches the game's bitness and NR
+    /// starts its host only for the games it relays, so a 64-bit Direct3D 11 game with in-game MSAA (which the app can't see) is covered
+    /// too. A host folder that wasn't there is ours as a whole, so the ReShade.ini and log NR's host writes in it leave with it; one that
+    /// was there (a hand install) is changed file by file and its originals come back on removal.
+    /// </summary>
+    private static void PlaceLecramHost(Ctx ctx, string buildDir)
+    {
+        var dir = Path.Combine(ctx.Target, ComponentStore.LecramHostDir);
+        var rel = ctx.Rel(dir);
+        if (!Directory.Exists(dir) && !ctx.M.Dirs.Contains(rel, StringComparer.OrdinalIgnoreCase))
+        {
+            ctx.M.AddDir(rel);
+            Persist(ctx);
+        }
+        foreach (var file in ComponentStore.LecramHostFiles) Place(ctx, Path.Combine(buildDir, file), Path.Combine(ctx.Target, file));
+        Log.Info($"  {ComponentStore.Lecram32File} and NR's host ({ComponentStore.LecramHostDir}) placed");
+    }
+
+    /// <summary>Takes out the 32-bit add-on and NR's host we placed (restoring what they replaced), and the host folder when it is ours.</summary>
+    private static void RemoveLecramHost(Ctx ctx)
+    {
+        var placed = ComponentStore.LecramHostFiles.Any(f => ctx.M.Owns(ctx.Rel(Path.Combine(ctx.Target, f))));
+        foreach (var file in ComponentStore.LecramHostFiles) RemoveOwned(ctx, Path.Combine(ctx.Target, file));
+        var dir = Path.Combine(ctx.Target, ComponentStore.LecramHostDir);
+        if (ctx.M.Dirs.FirstOrDefault(d => d.Equals(ctx.Rel(dir), StringComparison.OrdinalIgnoreCase)) is { } owned)
+        {
+            FileUtil.DeleteDirectory(dir);
+            ctx.M.Dirs.Remove(owned);
+            Persist(ctx);
+        }
+        if (placed) Log.Info($"  {ComponentStore.Lecram32File} and NR's host ({ComponentStore.LecramHostDir}) removed");
     }
 
     /// <summary>The install no longer has MFG Unlock: take the add-on out (restoring what it replaced).</summary>
@@ -770,38 +864,6 @@ public sealed partial class Installer(ComponentStore store)
         ctx.M.UpliftTag = null;
     }
 
-    /// <summary>
-    /// deep-fried-chicken.cfg: fresh mode starts from the default cfg of <paramref name="build"/>, otherwise the game's cfg is kept.
-    /// The app's DFC options are merged in, preserving overlay edits unless overwrite is selected.
-    /// A cfg that was already there is backed up once, before the first change.
-    /// </summary>
-    private static void WriteDfcConfig(Ctx ctx, InstallOptions o, AddonBuild build)
-    {
-        var m = ctx.M;
-        var path = Path.Combine(ctx.Target, ComponentStore.DfcConfigFile);
-        var rel = ctx.Rel(path);
-        var exists = File.Exists(path);
-        var profile = o.ReShadeOverrides.Where(DfcConfig.IsDfc).ToList();
-        var defaultsPath = ComponentStore.DfcConfigOf(build);
-        var defaults = File.Exists(defaultsPath) ? File.ReadAllText(defaultsPath) : null;
-        if (!exists && profile.Count == 0 && m.DfcCfg.Count == 0)
-        {
-            if (defaults is not null) Place(ctx, defaultsPath, path);
-            return;
-        }
-        if (o.CarryOverIni && exists && profile.Count == 0 && m.DfcCfg.Count == 0) return;
-
-        var original = exists ? File.ReadAllText(path) : null;
-        var current = o.CarryOverIni ? original : null;
-        var merged = DfcConfig.Merge(current ?? defaults ?? "", current, defaults, profile, m.DfcCfg, o.OverwriteIni || !o.CarryOverIni);
-        m.DfcCfg = merged.Applied;
-        if (original == merged.Text) return;
-        if (exists && !m.Owns(rel) && m.BackupOf(rel) is null) Backup(ctx, path, "file", copy: true);
-        else if (exists && !o.CarryOverIni) KeepPrevious(ctx, path);
-        if (!exists) RecordNew(ctx, rel);
-        FileUtil.AtomicWriteText(path, merged.Text);
-    }
-
     /// <summary>A file we are about to create is recorded (and saved) first, so a run stopped part-way never leaves it unrecorded.</summary>
     private static void RecordNew(Ctx ctx, string rel)
     {
@@ -816,7 +878,7 @@ public sealed partial class Installer(ComponentStore store)
     private static void KeepPrevious(Ctx ctx, string path)
     {
         var dest = Path.Combine(InstallManifest.DirFor(ctx.Target), PreviousDir, Path.GetFileName(path));
-        if (FileUtil.LinkBelow(ctx.Target, dest) is { } link) throw new InvalidOperationException($"Couldn't keep a copy of the previous {Path.GetFileName(path)}: {link} is a link. Remove the link in {InstallManifest.DirName} and try again.");
+        if (FileUtil.LinkBelow(ctx.Target, dest) is { } link) throw new InvalidOperationException(Loc.F("Couldn_t_keep_a_copy_of", Path.GetFileName(path), link, InstallManifest.DirName));
         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
         FileUtil.ClearReadOnly(dest);
         FileUtil.AtomicCopy(path, dest);
@@ -825,28 +887,6 @@ public sealed partial class Installer(ComponentStore store)
     }
 
     private const string PreviousDir = "previous";
-
-    /// <summary>
-    /// Copies the 64-bit set of <paramref name="build"/> into the game with the package's layout (the whole 64-bit folder but
-    /// the cfg, file by file), then takes out files an earlier set of ours had and this one lacks (another build, or the same
-    /// build imported again). Each file is recorded as DFC's before it is placed, so a run that stops part-way still knows it.
-    /// </summary>
-    private static void PlaceDfc(Ctx ctx, AddonBuild build)
-    {
-        var files = ComponentStore.DfcInstallFiles(build);
-        foreach (var rel in files)
-        {
-            var dest = Path.Combine(ctx.Target, rel);
-            if (!ctx.M.DfcFiles.Contains(ctx.Rel(dest), StringComparer.OrdinalIgnoreCase)) ctx.M.DfcFiles.Add(ctx.Rel(dest));
-            Place(ctx, Path.Combine(ComponentStore.DfcBuildDir(build), rel), dest);
-        }
-        foreach (var full in OwnedDfcFiles(ctx).Where(f => !files.Contains(Path.GetRelativePath(ctx.Target, f), StringComparer.OrdinalIgnoreCase)))
-        {
-            RemoveOwned(ctx, full);
-            Log.Info($"  removed {ctx.Rel(full)} (not in the Deep Fried Chicken {build.Name} set)");
-        }
-        ctx.M.DfcFiles.RemoveAll(e => !ctx.M.Owns(e));
-    }
 
     /// <summary>Files of the DFC set (not the cfg) this install placed, as full paths; records older than DfcFiles by name.</summary>
     private static List<string> OwnedDfcFiles(Ctx ctx) =>
@@ -875,46 +915,6 @@ public sealed partial class Installer(ComponentStore store)
         Log.Info($"  {ComponentStore.DfcFile} removed");
     }
 
-    /// <summary>
-    /// DFC in a game without its own DLSS: INSTALL.txt (4.0.6) asks for nvngx_dlss.dll beside the game exe, and for
-    /// nvngx_dlssg.dll there too when its DLSS-G frame generation is used; DFC ships neither. Both come from NVIDIA's DLSS
-    /// release (<paramref name="dlss"/>) and are kept current with it. Null <paramref name="dlss"/> (a game with native
-    /// DLSS) wants none. Runtimes placed earlier that are no longer wanted go; a copy we don't own is never touched.
-    /// </summary>
-    private static void PlaceDfcRuntimes(Ctx ctx, IReadOnlyDictionary<string, string>? dlss, bool frameGen)
-    {
-        string[] wanted = dlss is null ? [] : frameGen ? DfcRuntimeFiles : DfcRuntimeFiles[..1];
-        var placed = new List<string>();
-        foreach (var name in wanted)
-        {
-            var dest = Path.Combine(ctx.Target, name);
-            var rel = ctx.Rel(dest);
-            if (!dlss!.TryGetValue(name, out var src))
-            {
-                Log.Warn($"  {name}: not in the DLSS release, so Deep Fried Chicken can't get it here");
-                continue;
-            }
-            if (File.Exists(dest) && !ctx.M.Owns(rel))
-            {
-                Log.Info($"  {rel}: already there and not ours, left as is for Deep Fried Chicken");
-                continue;
-            }
-            if (!File.Exists(dest) || !FileUtil.SameFile(src, dest))
-            {
-                var had = File.Exists(dest);
-                Place(ctx, src, dest);
-                Log.Info($"  {(had ? "updated" : "added")} {rel} for Deep Fried Chicken ({FileUtil.Format(FileUtil.ReadVersion(src))})");
-            }
-            placed.Add(rel);
-        }
-        RemoveDfcRuntimes(ctx, keep: placed);
-        foreach (var rel in placed)
-            if (!ctx.M.DfcRuntimes.Contains(rel, StringComparer.OrdinalIgnoreCase)) ctx.M.DfcRuntimes.Add(rel);
-    }
-
-    /// <summary>nvngx_dlss.dll first: it is always wanted; nvngx_dlssg.dll only for frame generation.</summary>
-    private static readonly string[] DfcRuntimeFiles = ["nvngx_dlss.dll", "nvngx_dlssg.dll"];
-
     /// <summary>Takes out the runtimes placed for DFC except <paramref name="keep"/>, restoring what they replaced.</summary>
     private static void RemoveDfcRuntimes(Ctx ctx, IReadOnlyCollection<string> keep)
     {
@@ -925,10 +925,6 @@ public sealed partial class Installer(ComponentStore store)
             ctx.M.DfcRuntimes.Remove(rel);
         }
     }
-
-    /// <summary>The refusal for a DFC build older than 4.x in a game without its own DLSS.</summary>
-    internal static string DfcNeedsNativeDlss(string? version) =>
-        $"Deep Fried Chicken {version} needs a game with native DLSS. Import Deep Fried Chicken {ComponentStore.DfcNonDlssMajor}.x, which also supports games without their own DLSS.";
 
     /// <summary>
     /// Whether the game ships DLSS Super Resolution itself (nvngx_dlss.dll or Streamline's sl.dlss.dll), not counting the
@@ -1019,13 +1015,13 @@ public sealed partial class Installer(ComponentStore store)
         var on = MfgKeysOf(optiTag).Where(k => IsUnlockOn(k.Section, effective.Get(k.Section, k.Key)))
             .GroupBy(k => k.Section).Select(g => $"[{g.Key}] {string.Join(", ", g.Select(k => k.Key))}").ToList();
         return on.Count == 0 ? null
-            : $"OptiScaler's built-in MFG unlock ({string.Join(", ", on)}) is on next to the MFG Unlock add-on: both unlock MFG, and OptiScaler says never to combine them.";
+            : Loc.F("OptiScaler_s_built_in_MFG_unlock", string.Join(", ", on));
     }
 
-    /// <summary>Copies the package folder in place, skipping unchanged files and docs.</summary>
+    /// <summary>Copies the package folder in place, skipping unchanged files and docs (the licence texts in Licenses stay, mainline's are .md).</summary>
     private static IEnumerable<string> PackageFiles(string src) =>
         Directory.EnumerateFiles(src, "*", SearchOption.AllDirectories)
-            .Where(f => !f.EndsWith(".md", StringComparison.OrdinalIgnoreCase));
+            .Where(f => !f.EndsWith(".md", StringComparison.OrdinalIgnoreCase) || Path.GetFileName(src).Equals("Licenses", StringComparison.OrdinalIgnoreCase));
 
     private static void MirrorDir(string src, string dest)
     {
@@ -1046,7 +1042,7 @@ public sealed partial class Installer(ComponentStore store)
         var m = ctx.M;
         var scan = new GameInfo { Root = ctx.Root };
         GameInspector.Inspect(scan);
-        if (ClaimedByOtherInstalls(ctx, scan, "Streamline files") is not { } claimed) return;
+        if (ClaimedByOtherInstalls(ctx, scan, Loc.T("Streamline_files")) is not { } claimed) return;
         foreach (var dll in scan.Streamline)
         {
             var rel = ctx.Rel(dll.Path);
@@ -1074,7 +1070,7 @@ public sealed partial class Installer(ComponentStore store)
         var m = ctx.M;
         var scan = new GameInfo { Root = ctx.Root };
         GameInspector.Inspect(scan);
-        var claimed = replace ? ClaimedByOtherInstalls(ctx, scan, "DLSS files") : null;
+        var claimed = replace ? ClaimedByOtherInstalls(ctx, scan, Loc.T("DLSS_files_2")) : null;
 
         foreach (var dll in claimed is not null ? scan.Dlss : [])
         {
@@ -1217,22 +1213,14 @@ public sealed partial class Installer(ComponentStore store)
         var m = ctx.M;
         if (m.Mode == InstallMode.OptiScaler && m.Opti && m.Proxy is { } p && !p.Equals(newProxy, StringComparison.OrdinalIgnoreCase))
             RemoveOwned(ctx, Path.Combine(ctx.Target, p));
-        foreach (var dir in PackageDirs)
-        {
-            var rel = ctx.Rel(Path.Combine(ctx.Target, dir));
-            if (m.Dirs.Remove(m.Dirs.FirstOrDefault(d => d.Equals(rel, StringComparison.OrdinalIgnoreCase)) ?? ""))
-            {
-                if (Directory.Exists(ctx.Full(rel))) Directory.Delete(ctx.Full(rel), true);
-                continue;
-            }
-            foreach (var f in m.Files.Where(f => f.StartsWith(rel + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)).ToList())
-                RemoveOwned(ctx, ctx.Full(f));
-        }
+        foreach (var dir in PackageDirs) RemoveOwnedDir(ctx, dir);
+        foreach (var rel in m.OptiLoose.ToList()) RemoveOwned(ctx, ctx.Full(rel));
+        m.OptiLoose.Clear();
         foreach (var name in new[] { "OptiScaler.ini", ComponentStore.ReShadeFile, ComponentStore.DlssNrFile })
             if (!keepNr || name != ComponentStore.DlssNrFile) RemoveOwned(ctx, Path.Combine(ctx.Target, name));
-        foreach (var name in OptiSources.All.SelectMany(s => s.ExtraFiles).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var name in OptiSources.All.SelectMany(x => x.ExtraFiles).Distinct())
             RemoveOwned(ctx, Path.Combine(ctx.Target, name));
-        if (m.Opti || m.DlssNr) Log.Info($"  {OptiSources.OfTag(m.OptiTag).Name} removed (ReShade + add-ons mode)");
+        if (m.Opti || m.DlssNr) Log.Info($"  {OptiSources.NameOf(m.OptiTag)} removed (ReShade + add-ons mode)");
         m.Opti = false;
         m.OptiTag = null;
         m.OptiIni.Clear();
@@ -1302,20 +1290,57 @@ public sealed partial class Installer(ComponentStore store)
         Persist(ctx);
     }
 
+    /// <summary>
+    /// Stored backups end in this, so no loader or search (OptiScaler looks through every folder below its dll, dot folders
+    /// included) takes the game's old nvngx_dlss.dll or any other backed-up dll for a live one.
+    /// </summary>
+    internal const string BackupSuffix = ".dlssbak";
+
     /// <summary>The entry as a path inside the backup folder: install-folder entries go under "_install".</summary>
     private static string BackupName(string rel) =>
         rel.StartsWith(InstallManifest.InstallTag, StringComparison.Ordinal)
             ? "_install" + rel[InstallManifest.InstallTag.Length..]
             : rel.Replace("..", "_up");
 
-    /// <summary>A backup name no entry uses and no file holds, so a new backup never overwrites a saved original.</summary>
+    /// <summary>A backup name (<paramref name="name"/> + suffix) no entry uses and no file holds, so a new backup never overwrites a saved original. Collisions become "name.N.dlssbak".</summary>
     private static string FreeBackupName(Ctx ctx, string name)
     {
-        var candidate = name;
+        var candidate = name + BackupSuffix;
         for (var i = 1; File.Exists(Path.Combine(ctx.BackupDir, candidate))
                         || ctx.M.Backups.Any(b => b.Backup.Equals(candidate, StringComparison.OrdinalIgnoreCase)); i++)
-            candidate = $"{name}.{i}";
+            candidate = $"{name}.{i}{BackupSuffix}";
         return candidate;
+    }
+
+    /// <summary>
+    /// Records from before the suffix hold the backups under the original's name. Each such file is renamed (never over
+    /// another file) and its entry follows; the record is saved right after. A missing file only renames the entry.
+    /// </summary>
+    private static void MigrateBackups(Ctx ctx)
+    {
+        var changed = false;
+        foreach (var b in ctx.M.Backups.Where(b => b.Backup.Length > 0 && !InstallManifest.IsFullPath(b.Backup)
+                     && !b.Backup.EndsWith(BackupSuffix, StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            var old = b.Backup;
+            var next = FreeBackupName(ctx, old);
+            var src = Path.Combine(ctx.BackupDir, old);
+            try
+            {
+                if (File.Exists(src)) File.Move(src, Path.Combine(ctx.BackupDir, next), false);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Warn($"  backup {old} could not be renamed: {ex.Message}");
+                continue;
+            }
+            b.Backup = next;
+            foreach (var c in ctx.M.Components)
+                foreach (var key in c.Backups.Where(kv => kv.Value.Equals(old, StringComparison.OrdinalIgnoreCase)).Select(kv => kv.Key).ToList())
+                    c.Backups[key] = next;
+            changed = true;
+        }
+        if (changed) Persist(ctx);
     }
 
     private static void PlaceDlssNr(Ctx ctx, string source)
@@ -1342,9 +1367,9 @@ public sealed partial class Installer(ComponentStore store)
         targetDir = FileUtil.Normalize(targetDir);
         EnsureNotRunning(game.Root);
         EnsureWritable(targetDir);
-        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException("Install NR in this game first.");
+        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException(Loc.T("Install_NR_in_this_game_first"));
         m.Contain(targetDir, game.Root);
-        if (!m.DlssNr) throw new InvalidOperationException("Install NR in this game first.");
+        if (!m.DlssNr) throw new InvalidOperationException(Loc.T("Install_NR_in_this_game_first"));
         var ctx = new Ctx(FileUtil.Normalize(game.Root), targetDir, m, null, game);
         var source = ComponentStore.VerifiedDlssNrPath(id ?? store.SelectedDlssNr());
         var target = m.Uplift ? UpliftConfig.NrPath(targetDir) : Path.Combine(targetDir, ComponentStore.DlssNrFile);
@@ -1370,7 +1395,7 @@ public sealed partial class Installer(ComponentStore store)
     {
         targetDir = FileUtil.Normalize(targetDir);
         EnsureNotRunning(game.Root);
-        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException("No DLSS5 Updater install found here.");
+        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException(Loc.T("No_DLSS5_Updater_install_found_here"));
         m.Contain(targetDir, game.Root);
         var ctx = new Ctx(FileUtil.Normalize(game.Root), targetDir, m, null, game);
         try
@@ -1428,7 +1453,7 @@ public sealed partial class Installer(ComponentStore store)
     {
         targetDir = FileUtil.Normalize(targetDir);
         EnsureNotRunning(game.Root);
-        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException("No DLSS5 Updater install found here.");
+        var m = InstallManifest.Read(targetDir) ?? throw new InvalidOperationException(Loc.T("No_DLSS5_Updater_install_found_here"));
         m.Contain(targetDir, game.Root);
         var ctx = new Ctx(FileUtil.Normalize(game.Root), targetDir, m, null, game);
         try

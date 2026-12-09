@@ -131,7 +131,7 @@ public sealed partial class DxvkLibrary(GitHubClient github)
         var artifact = artifacts.FirstOrDefault(a => !a.Expired && a.Sha256 is { Length: 64 } && a.Name.StartsWith("dxvk-master-", StringComparison.OrdinalIgnoreCase));
         if (artifact is null) return null;
         var sha = run.HeadSha.Length >= 7 ? run.HeadSha[..7] : run.HeadSha;
-        return new DxvkRelease(DxvkChannel.Development, "dev-" + run.HeadSha[..Math.Min(12, run.HeadSha.Length)], $"DXVK development {sha}", "dev-" + sha, run.Created,
+        return new DxvkRelease(DxvkChannel.Development, "dev-" + run.HeadSha[..Math.Min(12, run.HeadSha.Length)], Loc.F("DXVK_development", sha), "dev-" + sha, run.Created,
             artifact.Name + ".zip", DevZipUrl(run.Id, artifact.Name), artifact.Sha256!, null);
     }
 
@@ -226,7 +226,7 @@ public sealed partial class DxvkLibrary(GitHubClient github)
     {
         var channel = DxvkChannels.IsChannel(defaultPick) || defaultPick is null ? DxvkChannels.Parse(defaultPick) ?? DxvkChannel.Stable : (DxvkChannel?)null;
         var have = Choose(defaultPick);
-        return $"Auto ({have?.Label ?? (channel is { } c ? $"newest {DxvkChannels.Label(c)}, downloaded on install" : "the pinned build is missing")})";
+        return Loc.F("Auto_3", have?.Label ?? (channel is { } c ? $"newest {DxvkChannels.Label(c)}, downloaded on install" : "the pinned build is missing"));
     }
 
     public static string PackageOf(LibraryBuild build) => Path.Combine(build.Dir, PackageDir);
@@ -261,11 +261,11 @@ public sealed partial class DxvkLibrary(GitHubClient github)
         try
         {
             await github.DownloadAsync(release.Url, archive, $"DXVK {release.Id}", progress, ct);
-            progress?.Report(new TransferProgress("Verifying DXVK", null));
+            progress?.Report(new TransferProgress(Loc.T("Verifying_DXVK"), null));
             await Task.Run(() =>
             {
                 if (!FileUtil.Sha256(archive).Equals(release.Sha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"{release.AssetName}: refused, its SHA-256 doesn't match the digest GitHub published for it.");
+                    throw new InvalidDataException(Loc.F("refused_its_SHA_256_doesn_t", release.AssetName));
                 Extract(archive, Path.Combine(dir, PackageDir));
             }, ct);
             var meta = new CachedComponent { Tag = release.Id, Published = release.Published, Fetched = DateTime.UtcNow, Label = release.Label, Channel = DxvkChannels.Id(release.Channel) };
@@ -318,7 +318,7 @@ public sealed partial class DxvkLibrary(GitHubClient github)
             using var archive = ArchiveFactory.OpenArchive(source);
             foreach (var e in archive.Entries.Where(e => !e.IsDirectory && e.Key is not null)) visit(Norm(e.Key!), dest => CopyTo(e.OpenEntryStream(), dest));
         }
-        else throw new InvalidDataException($"{Path.GetFileName(source)} isn't a folder, .zip, .tar.gz or .7z.");
+        else throw new InvalidDataException(Loc.F("isn_t_a_folder_zip_tar", Path.GetFileName(source)));
     }
 
     /// <summary>
@@ -340,8 +340,8 @@ public sealed partial class DxvkLibrary(GitHubClient github)
             .OrderByDescending(g => g.Key.Equals("normal/", StringComparison.OrdinalIgnoreCase)).ThenBy(g => g.Key.Length).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault()
             ?? throw new InvalidDataException(all.Count == 0
-                ? $"No DXVK dlls found in {Path.GetFileName(source)} (expected x32 and x64 folders with d3d8, d3d9, d3d10core, d3d11 and dxgi)."
-                : $"{Path.GetFileName(source)} doesn't hold all of d3d8, d3d9, d3d10core, d3d11 and dxgi for both x32 and x64, so it isn't what this app expects.");
+                ? Loc.F("No_DXVK_dlls_found_in_expected", Path.GetFileName(source))
+                : Loc.F("doesn_t_hold_all_of_d3d8", Path.GetFileName(source)));
         var paths = complete.ToDictionary(c => c.Path, c => c, StringComparer.OrdinalIgnoreCase);
         Walk(source, (path, write) =>
         {
@@ -351,7 +351,7 @@ public sealed partial class DxvkLibrary(GitHubClient github)
             write(dest);
         });
         foreach (var (arch, dll) in wanted)
-            if (!File.Exists(Path.Combine(pkg, arch, dll))) throw new InvalidDataException($"{dll} ({arch}) could not be read from {Path.GetFileName(source)}.");
+            if (!File.Exists(Path.Combine(pkg, arch, dll))) throw new InvalidDataException(Loc.F("could_not_be_read_from", dll, arch, Path.GetFileName(source)));
     }
 
     private static void CopyTo(Stream input, string dest)
@@ -369,7 +369,7 @@ public sealed partial class DxvkLibrary(GitHubClient github)
     /// </summary>
     public static LibraryBuild Import(string source)
     {
-        if (!File.Exists(source) && !Directory.Exists(source)) throw new FileNotFoundException("That file or folder does not exist.", source);
+        if (!File.Exists(source) && !Directory.Exists(source)) throw new FileNotFoundException(Loc.T("That_file_or_folder_does_not"), source);
         var staging = Root + ".new";
         if (Directory.Exists(staging)) FileUtil.DeleteDirectory(staging);
         try
@@ -384,7 +384,7 @@ public sealed partial class DxvkLibrary(GitHubClient github)
             var meta = new CachedComponent { Tag = id, Fetched = DateTime.UtcNow, Imported = true, Label = label, Channel = DxvkChannels.Id(lilium ? DxvkChannel.Lilium : DxvkChannel.Stable) };
             FileUtil.AtomicWriteText(Path.Combine(staging, CompleteMarker), JsonSerializer.Serialize(meta, JsonCtx.Default.CachedComponent));
             var dir = DirOf(id);
-            if (Directory.Exists(dir)) return Find(id) ?? throw new InvalidDataException("That build is in the library but unreadable; remove it and import again.");
+            if (Directory.Exists(dir)) return Find(id) ?? throw new InvalidDataException(Loc.T("That_build_is_in_the_library"));
             Directory.CreateDirectory(Root);
             Directory.Move(staging, dir);
             Log.Info($"Imported {label}");

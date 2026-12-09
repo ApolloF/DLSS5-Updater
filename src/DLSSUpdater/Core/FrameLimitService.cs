@@ -20,7 +20,7 @@ public sealed record LimiterResolution(LimiterBuild? Library, CatalogLimiter? Li
         {
             if (store.LimiterBuildFor(pin) is { } pinned && pinned.LimiterId == limiterId && pinned.Arch.Equals(arch, StringComparison.OrdinalIgnoreCase))
                 return new LimiterResolution(pinned, null, null, Auto: false, null);
-            note = "The chosen build is no longer in the library (or is for the other bitness), so the automatic one is used.";
+            note = Loc.T("The_chosen_build_is_no_longer");
         }
         if (catalog?.File(arch) is { IsInstallable: true } file) return new LimiterResolution(null, catalog, file, Auto: true, note);
         // Offline or the catalog has no file for this bitness: whatever the library holds, newest first.
@@ -77,7 +77,7 @@ public sealed class FrameLimitService(ComponentStore store, Installer installer,
     public async Task<FrameLimitResult> ApplyAsync(FrameLimitRequest r, Action saveSettings, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
         if (r.Method != LimitMethod.None && !FrameLimitRules.ValidFps(r.Fps))
-            throw new ArgumentOutOfRangeException(nameof(r), r.Fps, $"The cap must be {FrameLimitRules.MinFps}-{FrameLimitRules.MaxFps} FPS.");
+            throw new ArgumentOutOfRangeException(nameof(r), r.Fps, Loc.F("The_cap_must_be_FPS", FrameLimitRules.MinFps, FrameLimitRules.MaxFps));
         var notes = new List<string>();
         var undone = new List<ComponentUndo>();
         var targetDir = FileUtil.Normalize(r.TargetDir);
@@ -90,14 +90,14 @@ public sealed class FrameLimitService(ComponentStore store, Installer installer,
         switch (r.Method)
         {
             case LimitMethod.Driver:
-                if (!nvidia.Available) throw new InvalidOperationException("The driver limiter needs an NVIDIA graphics card and driver.");
+                if (!nvidia.Available) throw new InvalidOperationException(Loc.T("The_driver_limiter_needs_an_NVIDIA"));
                 break;
             case LimitMethod.ReLimiter or LimitMethod.DisplayCommander:
                 build = await PrepareAddonAsync(r, notes, progress, ct);
                 break;
             case LimitMethod.Unreal:
-                if (!r.Game.Effective.IsUnreal) throw new InvalidOperationException($"{r.Game.Name} isn't an Unreal Engine game: t.MaxFPS is for Unreal games only.");
-                engine = EngineIniFor(r) ?? throw new InvalidOperationException("The game's Engine.ini location couldn't be worked out (Unreal project not found), so t.MaxFPS can't be set.");
+                if (!r.Game.Effective.IsUnreal) throw new InvalidOperationException(Loc.F("isn_t_an_Unreal_Engine_game", r.Game.Name));
+                engine = EngineIniFor(r) ?? throw new InvalidOperationException(Loc.T("The_game_s_Engine_ini_location"));
                 break;
         }
 
@@ -115,7 +115,7 @@ public sealed class FrameLimitService(ComponentStore store, Installer installer,
                 {
                     var result = nvidia.SetFrameRateLimit(r.Driver, r.Fps);
                     if (!result.Verified)
-                        throw new InvalidOperationException("The NVIDIA driver didn't keep the frame limit (it may need a newer driver). Nothing else was changed.");
+                        throw new InvalidOperationException(Loc.T("The_NVIDIA_driver_didn_t_keep_2"));
                     FrameLimitSettings.SetDriverCap(r.Driver.Settings, r.Fps);
                     saveSettings();
                     break;
@@ -127,7 +127,7 @@ public sealed class FrameLimitService(ComponentStore store, Installer installer,
                     var plan = FrameLimitPlanner.Addon(r.Game, targetDir, r.Method, build!, LimiterPathOf(build!), r.Fps, r.Osd, r.UserIni, r.Force, existing);
                     notes.AddRange(plan.Warnings);
                     foreach (var w in plan.Warnings) Log.Warn($"{r.Game.Name}: {w}");
-                    progress?.Report(new TransferProgress($"Installing {build!.Label} to {r.Game.Name}", null));
+                    progress?.Report(new TransferProgress(Loc.F("Installing_to_2", build!.Label, r.Game.Name), null));
                     undone.Add(await Installer.InstallComponentAsync(r.Game, targetDir, plan.Plan, ct));
                     notes.AddRange(DriverOff(r));
                     saveSettings();
@@ -144,7 +144,7 @@ public sealed class FrameLimitService(ComponentStore store, Installer installer,
         return new FrameLimitResult(r.Method, undone, notes);
     }
 
-    private static readonly AddonPurpose Purpose = new("the frame limiter", "The frame limiter add-ons need ReShade 6 or newer with add-on support.");
+    private static readonly AddonPurpose Purpose = new(Loc.T("the_frame_limiter"), Loc.T("The_frame_limiter_add_ons_need"));
 
     private static string LimiterPathOf(LimiterBuild build) => ComponentStore.LimiterPathOf(build);
 
@@ -152,8 +152,8 @@ public sealed class FrameLimitService(ComponentStore store, Installer installer,
     {
         if (r.Game.AntiCheat is { } ac)
         {
-            if (!r.AntiCheatConfirmed) throw new InvalidOperationException($"{r.Game.Name} has {ac} anti-cheat: the add-on is only installed after you confirm the warning.");
-            notes.Add($"{r.Game.Name} has {ac} anti-cheat; the add-on was installed after confirmation.");
+            if (!r.AntiCheatConfirmed) throw new InvalidOperationException(Loc.F("has_anti_cheat_the_add_on", r.Game.Name, ac));
+            notes.Add(Loc.F("has_anti_cheat_the_add_on_2", r.Game.Name, ac));
         }
         var limiterId = LimitMethods.ComponentOf(r.Method)!;
         var name = LimitMethods.Label(r.Method);
@@ -162,8 +162,8 @@ public sealed class FrameLimitService(ComponentStore store, Installer installer,
         if (resolved.Note is { } note) notes.Add(note);
         if (!resolved.Found)
             throw new InvalidOperationException(arch == "x86" && r.Catalog is not null
-                ? $"{name} has no 32-bit build, and {r.Game.Name} is 32-bit."
-                : $"{name} isn't in the library and the catalog can't be reached. Import {LimiterFiles.Names(limiterId)} in Settings, or try again online.");
+                ? Loc.F("has_no_32_bit_build_and", name, r.Game.Name)
+                : Loc.F("isn_t_in_the_library_and", name, LimiterFiles.Names(limiterId)));
         return resolved.Library is { } have
             ? ComponentStore.VerifiedLimiterBuild(have)
             : await store.EnsureLimiterBuildAsync(resolved.Limiter!, resolved.File!, downloader, progress, ct);
@@ -207,7 +207,7 @@ public sealed class FrameLimitService(ComponentStore store, Installer installer,
         var effective = own ?? snap.Fallback.GetValueOrDefault(id);
         if (effective is null or 0) return [];
         var result = nvidia.SetFrameRateLimit(r.Driver, 0);
-        if (!result.Verified) return ["The NVIDIA driver kept its frame limit; it will fight with the add-on's. Turn the driver limiter off in the NVIDIA app."];
-        return [$"The driver's frame limit ({effective} FPS) was switched off for this game: the add-on limits the frame rate now."];
+        if (!result.Verified) return [Loc.T("The_NVIDIA_driver_kept_its_frame")];
+        return [Loc.F("The_driver_s_frame_limit_FPS", effective)];
     }
 }
