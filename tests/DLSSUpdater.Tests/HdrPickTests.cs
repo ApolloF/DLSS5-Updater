@@ -234,6 +234,45 @@ public class HdrPickTests
         Assert.Contains(choice.Notes, n => n.Contains("in progress"));
     }
 
+    [Fact]
+    public void A_wiki_row_without_a_method_takes_the_upgrade_path_with_its_upgrades_even_on_UE5()
+    {
+        // The wiki's "SDR to HDR" rows reach the catalog without a method; on UE5 they must not get Set_Path=0 and Engine.ini HDR.
+        var json = HdrFixtures.Json().Replace("\"engineGames\": [", """
+            "engineGames": [
+            { "engine": "ue-extended", "name": "Sdr Listed", "compat": "working", "upgrades": [ { "format": "R10G10B10A2_UNORM", "mode": "output-size" } ] },
+            """);
+
+        var ue = new HdrPicker(HdrFixtures.Renodx(json)).Pick(HdrFixtures.Unreal("Sdr Listed", version: "5.4.4"), null).Ue!;
+
+        Assert.True(ue.Known);
+        Assert.Equal(UeMethod.Upgrade, ue.Method);
+        Assert.Equal(1, ue.SetPath);
+        Assert.False(ue.WritesEngineIni);
+        Assert.Equal([("R10G10B10A2_UNORM", 1)], ue.Upgrades);
+    }
+
+    [Theory]
+    [InlineData("Native Game", GameEngine.UnrealLegacy, UeMethod.Native)]
+    [InlineData("Plain Listed", GameEngine.Unknown, UeMethod.Upgrade)]
+    public void A_game_the_scan_took_for_UE3_or_unknown_takes_the_unreal_path_when_the_wiki_lists_it_as_unreal(string name, GameEngine scanned, UeMethod method)
+    {
+        var choice = _picker.Pick(HdrFixtures.Other(name, scanned), null);
+
+        Assert.Equal(HdrKind.UeExtended, choice.Kind);
+        Assert.Equal(method, choice.Ue!.Method);
+        Assert.True(choice.CanToggleUeExtended);
+        Assert.Contains("RenoDX wiki lists this game as an Unreal game", choice.Reason);
+        Assert.Equal(HdrKind.UnrealGeneric, _picker.Pick(HdrFixtures.Other(name, scanned), false).Kind);
+    }
+
+    [Fact]
+    public void Only_an_exact_wiki_name_overrides_the_scanned_engine()
+    {
+        Assert.Equal(HdrKind.None, _picker.Pick(HdrFixtures.Other("Native Game Collection", GameEngine.UnrealLegacy), null).Kind);
+        Assert.Equal(HdrKind.None, _picker.Pick(HdrFixtures.Other("Unity Listed", GameEngine.Unknown), null).Kind);
+    }
+
     [Theory]
     [InlineData("4.27.2", UeMethod.Upgrade, 1)]
     [InlineData("5.3.2", UeMethod.Ini, 0)]

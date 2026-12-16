@@ -31,7 +31,8 @@ public static class HdrPlanner
         var reshadeDoc = Read(reshadeIni);
         foreach (var (s, k, v) in HdrIni.MissingOnly(reshadeDoc, existing, reshadeEntry, HdrIni.ReShadeKeys(choice))) edits.Add((reshadeIni, s, k, v));
         // The peak brightness is the user's own setting in this app, so it replaces whatever the preset holds.
-        foreach (var (s, k, v) in HdrIni.PeakKeys(peak)) edits.Add((reshadeIni, s, k, v));
+        if (peak is not null)
+            foreach (var (s, k, v) in HdrIni.PeakKeys(peak, HdrIni.PeakKeyFor(choice.Kind, buildFile))) edits.Add((reshadeIni, s, k, v));
         // Values typed on the game page win over ours and over what the file holds.
         foreach (var e in mine.Where(e => e.IsReShade))
             ReplaceOrAdd(edits, reshadeIni, e);

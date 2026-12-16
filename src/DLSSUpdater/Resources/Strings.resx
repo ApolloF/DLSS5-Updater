@@ -8066,6 +8066,9 @@ Nothing was saved.</value>
   <data name="The_wiki_lists_this_game" xml:space="preserve">
     <value> The wiki lists this game.</value>
   </data>
+  <data name="The_RenoDX_wiki_lists_this_game_as_Unreal" xml:space="preserve">
+    <value>The scan didn't find Unreal Engine 4 or 5, but the RenoDX wiki lists this game as an Unreal game. </value>
+  </data>
   <data name="The_catalog_has_no_generic_Unreal" xml:space="preserve">
     <value>The catalog has no generic Unreal build right now.</value>
   </data>

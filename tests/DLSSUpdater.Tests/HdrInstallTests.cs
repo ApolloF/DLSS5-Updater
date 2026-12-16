@@ -346,6 +346,56 @@ public class HdrInstallTests : IDisposable
     [InlineData(99999, 10000)]
     public void Peak_nits_are_clamped_to_a_sane_range(int given, int expected) => Assert.Equal(expected, HdrIni.ClampPeak(given));
 
+    [Fact]
+    public async Task The_generic_unity_add_on_gets_the_peak_brightness_under_its_own_lower_case_key()
+    {
+        // ReShade looks keys up case-sensitively, and the Unity add-on reads toneMapPeakNits.
+        var g = Game();
+        g.Tech.Engine = GameEngine.Unity;
+        g.Tech.EngineVersion = null;
+        var choice = Choose(g);
+        Assert.Equal(HdrKind.UnityGeneric, choice.Kind);
+
+        await Install(g, choice, peak: 1000);
+
+        var text = File.ReadAllText(ReShadeIni);
+        foreach (var preset in HdrIni.PeakSections)
+            Assert.Contains($"[{preset}]\ntoneMapPeakNits=1000", text.ReplaceLineEndings("\n"));
+        Assert.DoesNotContain("ToneMapPeakNits", text, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("..settings\0toneMapPeakNits\0toneMapGameNits\0", "toneMapPeakNits")]
+    [InlineData("..settings\0ToneMapPeakNits\0ToneMapGameNits\0", "ToneMapPeakNits")]
+    [InlineData("..both\0ToneMapPeakNits\0toneMapPeakNits\0", "ToneMapPeakNits")]
+    [InlineData("..neither\0PeakNits\0", "ToneMapPeakNits")]
+    public void A_named_add_on_gets_the_peak_key_spelled_the_way_its_file_holds_it(string content, string expected)
+    {
+        var file = Path.Combine(_tmp, "renodx-named.addon64");
+        Write(file, content);
+
+        Assert.Equal(expected, HdrIni.PeakKeyFor(HdrKind.Named, file));
+        Assert.Equal(HdrIni.PeakKeyLower, HdrIni.PeakKeyFor(HdrKind.UnityGeneric, null));
+        Assert.Equal(HdrIni.PeakKey, HdrIni.PeakKeyFor(HdrKind.UeExtended, file));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    [InlineData(15)]
+    public void The_peak_key_is_found_where_it_crosses_a_read_block(int before)
+    {
+        // The file is read in 1 MiB blocks; put the key across the first boundary, its first letter in the first block.
+        var bytes = new byte[(1 << 20) + 64];
+        var key = Encoding.ASCII.GetBytes("toneMapPeakNits");
+        key.CopyTo(bytes, (1 << 20) - before);
+        var file = Path.Combine(_tmp, "renodx-big.addon64");
+        Directory.CreateDirectory(_tmp);
+        File.WriteAllBytes(file, bytes);
+
+        Assert.Equal(HdrIni.PeakKeyLower, HdrIni.PeakKeyFor(HdrKind.Named, file));
+    }
+
     // ---------- Engine.ini ----------
 
     [Fact]
@@ -471,12 +521,43 @@ public class HdrInstallTests : IDisposable
         Directory.CreateDirectory(Path.Combine(_docs, @"My Games\Game\Saved\Config\Windows"));
         Assert.Equal(Path.Combine(_docs, @"My Games\Game\Saved\Config\Windows\Engine.ini"), EngineIniLocator.Resolve(g, null, _local, _docs)!.Path);
 
-        // AppData beats Documents, and WinGDK beats Windows there.
+        // AppData beats Documents, and a copy that isn't a Game Pass build takes Windows over WinGDK there.
+        Directory.CreateDirectory(Path.Combine(_local, @"Game\Saved\Config\WinGDK"));
+        Assert.Equal(Path.Combine(_local, @"Game\Saved\Config\WinGDK\Engine.ini"), EngineIniLocator.Resolve(g, null, _local, _docs)!.Path);
+        Directory.CreateDirectory(Path.Combine(_local, @"Game\Saved\Config\Windows"));
+        var found = EngineIniLocator.Resolve(g, null, _local, _docs)!;
+        Assert.Equal(Path.Combine(_local, @"Game\Saved\Config\Windows\Engine.ini"), found.Path);
+        Assert.Equal("AppData", found.Source);
+    }
+
+    [Fact]
+    public void A_game_played_from_two_stores_gets_the_config_folder_of_the_copy_being_installed()
+    {
         Directory.CreateDirectory(Path.Combine(_local, @"Game\Saved\Config\Windows"));
         Directory.CreateDirectory(Path.Combine(_local, @"Game\Saved\Config\WinGDK"));
-        var found = EngineIniLocator.Resolve(g, null, _local, _docs)!;
-        Assert.Equal(Path.Combine(_local, @"Game\Saved\Config\WinGDK\Engine.ini"), found.Path);
-        Assert.Equal("AppData", found.Source);
+        var steam = Game();
+        var gamePass = Game();
+        gamePass.Tech.ModFolder = Path.Combine(_root, @"Game\Binaries\WinGDK");
+        var xboxApp = Game();
+        xboxApp.Source = "Xbox";
+
+        Assert.Equal(Path.Combine(_local, @"Game\Saved\Config\Windows\Engine.ini"), EngineIniLocator.Resolve(steam, null, _local, _docs)!.Path);
+        Assert.Equal(Path.Combine(_local, @"Game\Saved\Config\WinGDK\Engine.ini"), EngineIniLocator.Resolve(gamePass, null, _local, _docs)!.Path);
+        Assert.Equal(Path.Combine(_local, @"Game\Saved\Config\WinGDK\Engine.ini"), EngineIniLocator.Resolve(xboxApp, null, _local, _docs)!.Path);
+    }
+
+    [Fact]
+    public void A_game_pass_build_never_takes_the_windows_folder_of_another_copy()
+    {
+        // Only the Steam copy has run so far: the GDK build reads WinGDK, so that is created rather than the Windows file edited.
+        Directory.CreateDirectory(Path.Combine(_local, @"Game\Saved\Config\Windows"));
+        var g = Game();
+        g.Tech.ModFolder = Path.Combine(_root, @"Game\Binaries\WinGDK");
+
+        var target = EngineIniLocator.Resolve(g, null, _local, _docs)!;
+
+        Assert.Equal(Path.Combine(_local, @"Game\Saved\Config\WinGDK\Engine.ini"), target.Path);
+        Assert.False(target.Exists);
     }
 
     [Fact]
