@@ -2297,7 +2297,7 @@
     <value>Applies the model after the game's post-processing; it can also change the HUD.</value>
   </data>
   <data name="Applies_NR_after_the_game_s" xml:space="preserve">
-    <value>Applies NR after the game's post-processing (bloom, grading) instead of at the upscaler. DX12 and the D3D11 bridge only. Can also alter the HUD and menus. With Run before upscaling on, the edit is made early and carried to the final image.</value>
+    <value>Applies NR after the game's post-processing (bloom, grading) instead of at the upscaler. DX12 and the D3D11 bridge; F5 0.1.41+ also DirectX 11 games with their own DLSS and Vulkan games with their own DLSS (not through dxvk). Can also alter the HUD and menus. With Run before upscaling on, the edit is made early and carried to the final image.</value>
   </data>
   <data name="Generate_before_apply_after_upscaling" xml:space="preserve">
     <value>Generate before, apply after upscaling</value>
@@ -4709,7 +4709,7 @@
     <value>Always mask characters.</value>
   </data>
   <data name="Apply_after_the_game_s_lighting" xml:space="preserve">
-    <value>Apply after the game's lighting and effects (DX12 only, can touch the HUD).</value>
+    <value>Apply after the game's lighting and effects (DX12; F5 0.1.41+ also DX11 and Vulkan games with their own DLSS; can touch the HUD).</value>
   </data>
   <data name="Model_layers_per_frame" xml:space="preserve">
     <value>Model layers per frame.</value>
@@ -9565,7 +9565,7 @@ Click for the guide.</value>
     <value>Optical</value>
   </data>
   <data name="Opt_motion_optical_nr_desc" xml:space="preserve">
-    <value>Measure the motion on the finished picture with Optical F5Low (about 1 ms of GPU time); the game's upscaler and depth stay. Try it when the game's vectors cause smearing or ghosting. Needs Apply to finished picture; not with Run before upscaling, Direct3D 11 or Vulkan.</value>
+    <value>Measure the motion on the finished picture with Optical F5Low (about 1 ms of GPU time); the game's upscaler and depth stay. Try it when the game's vectors cause smearing or ghosting. Needs Apply to finished picture; not with Run before upscaling or Direct3D 11. On Vulkan only with the game's own DLSS (F5 0.1.41+), not through dxvk or the Vulkan bridge.</value>
   </data>
   <data name="Opt_motion_optical_fg_desc" xml:space="preserve">
     <value>Measure the motion on the finished picture with Optical F5Low (about 1 ms of GPU time); the game's upscaler and depth stay. Try it when generated frames tear or smear because the game's vectors are wrong; it can show a halo around fast objects. With XeFG it applies at the next game start.</value>
@@ -9763,7 +9763,7 @@ Click for the guide.</value>
     <value>OptiScaler F5 0.1.40+: where motion comes from, the game or Optical F5Low.</value>
   </data>
   <data name="Opt_help_motion_body" xml:space="preserve">
-    <value>OptiScaler F5 0.1.40+ can take the motion for neural rendering and for frame generation from the game's motion vectors (game, the default) or measure it on the finished picture with Optical F5Low (optical, about 1 ms of GPU time). Optical keeps the game's upscaler and depth. It is for native DirectX 12 games that run their own DLSS, FSR or XeSS, and it can show a halo around fast moving objects where the game's vectors are good. The two options are separate keys. Motion source (NR) ([DlssNr] MotionSource) needs Apply to finished picture and doesn't work with Run the model before upscaling, Direct3D 11 or Vulkan. Motion source (frame generation) ([FrameGen] MotionSource) works with the frame generation input Upscaler and the output XeFG or F5Low (F5Low applies at once, XeFG at the next game start), not with FSR frame generation, DLSS-G or ResourceFlip. Both are left alone (the game's vectors) until you pick one.</value>
+    <value>OptiScaler F5 0.1.40+ can take the motion for neural rendering and for frame generation from the game's motion vectors (game, the default) or measure it on the finished picture with Optical F5Low (optical, about 1 ms of GPU time). Optical keeps the game's upscaler and depth. It is for native DirectX 12 games that run their own DLSS, FSR or XeSS, and it can show a halo around fast moving objects where the game's vectors are good. The two options are separate keys. Motion source (NR) ([DlssNr] MotionSource) needs Apply to finished picture and doesn't work with Run the model before upscaling or Direct3D 11. On a native Vulkan game it works from 0.1.41, with the game's own DLSS only (not FSR or XeSS), not through dxvk or the Vulkan frame generation bridge. Motion source (frame generation) ([FrameGen] MotionSource) works with the frame generation input Upscaler and the output XeFG or F5Low (F5Low applies at once, XeFG at the next game start), not with FSR frame generation, DLSS-G or ResourceFlip. Both are left alone (the game's vectors) until you pick one.</value>
   </data>
   <data name="Opt_help_motion_advice" xml:space="preserve">
     <value>Leave both on the game's vectors. Try optical when the NR picture or generated frames smear, tear or ghost because the game's motion vectors are wrong.</value>
@@ -9793,10 +9793,10 @@ Click for the guide.</value>
     <value>FPS overlay sensors</value>
   </data>
   <data name="Opt_help_overlay_tip" xml:space="preserve">
-    <value>OptiScaler F5 0.1.40+: GPU and CPU temperature, power and load rows in the FPS overlay.</value>
+    <value>OptiScaler F5 0.1.40+: GPU and CPU temperature, power, load and clock rows, and a clock, in the FPS overlay.</value>
   </data>
   <data name="Opt_help_overlay_body" xml:space="preserve">
-    <value>OptiScaler F5 0.1.40+ can add rows to its FPS overlay (the Simple type and above, which show more than the frame rate). GPU temperature comes from the GPU driver (NVIDIA NVML or NVAPI). GPU hot spot is the GPU's hottest sensor; NVIDIA's private hot spot sensor is skipped on RTX 50 cards, where that channel reads the edge temperature. GPU power is the board power draw, when the driver reports it. GPU usage is the busiest GPU engine's utilization, as Task Manager shows it. CPU temperature and CPU hot spot (the hottest core or CCD) need HWiNFO (Shared Memory Support on), MSI Afterburner (with the CPU temperature monitored) or Core Temp running, because Windows has no CPU sensors without a driver; they are only read, never written. CPU usage is the total CPU utilization from Windows. HWiNFO and Afterburner also fill in GPU values the driver doesn't report. Power and usage join the temperature row when that is on. All seven are off by default.</value>
+    <value>OptiScaler F5 0.1.40+ can add rows to its FPS overlay (the Simple type and above, which show more than the frame rate). GPU temperature comes from the GPU driver (NVIDIA NVML or NVAPI). GPU hot spot is the GPU's hottest sensor; NVIDIA's private hot spot sensor is skipped on RTX 50 cards, where that channel reads the edge temperature. GPU power is the board power draw, when the driver reports it. GPU usage is the busiest GPU engine's utilization, as Task Manager shows it. CPU temperature and CPU hot spot (the hottest core or CCD) need HWiNFO (Shared Memory Support on), MSI Afterburner (with the CPU temperature monitored) or Core Temp running, because Windows has no CPU sensors without a driver; they are only read, never written. CPU usage is the total CPU utilization from Windows. HWiNFO and Afterburner also fill in GPU values the driver doesn't report. Power and usage join the temperature row when that is on. GPU clock and CPU clock (0.1.42+) show the graphics core's clock as the driver reports it (HWiNFO or Afterburner fill in) and the whole CPU's effective clock, boost included, from Windows' processor frequency counters, so no sensor app is needed. Clock (0.1.41+) shows the local computer time on its own centered line at the bottom, in 12 or 24 hours. All of these are off by default.</value>
   </data>
   <data name="Opt_help_overlay_advice" xml:space="preserve">
     <value>Leave them off unless you want the numbers; each one only adds a row. For the CPU ones start HWiNFO, Afterburner or Core Temp first.</value>
@@ -9808,12 +9808,234 @@ Click for the guide.</value>
     <value>The upstream OptiScaler, without neural rendering, as a second build next to F5.</value>
   </data>
   <data name="Opt_help_mainline_body" xml:space="preserve">
-    <value>OptiScaler (mainline) is the upstream OptiScaler (optiscaler/OptiScaler; 0.9.5 is the newest and the last of the 0.9 line) without DLSS neural rendering. It is a second choice in the OptiScaler build lists (Settings and each game's pick) next to F5. F5 stays the default and Newest follows F5, so nothing installs mainline unless you pick it. The package is a .7z; the app checks its SHA-256 from GitHub before it installs and refuses a package without one. Its files go loose beside the game's exe, as the package's own setup_windows.bat does it (OptiScaler.dll under the proxy name you chose, fakenvapi, the FidelityFX and XeSS dlls, D3D12_Optiscaler, Licenses); a game file with the same name is backed up and put back on uninstall. The options only F5 has are hidden while mainline is the build in use, and the install doesn't write them: neural rendering, motion source, picture adjustments, F5Low frame generation, MFG Unlock keys, DLSS-G preset, Protect video memory, Vulkan options, XeSS depth, the extra FPS overlay rows and HDR output. Mainline still takes over the game's NGX calls, so next to an NR add-on (RenoDX DLSS, Lecram, GITC Uplift) it gets the same warning as F5. Switching between the two takes the other build's files out first. The app has not run mainline in a real game; 0.9.5 is in maintenance mode upstream (v10 only exists as a nightly, which the app ignores).</value>
+    <value>OptiScaler (mainline) is the upstream OptiScaler (optiscaler/OptiScaler; 0.9.5 is the newest and the last of the 0.9 line) without DLSS neural rendering. It is a second choice in the OptiScaler build lists (Settings and each game's pick) next to F5. F5 stays the default and Newest follows F5, so nothing installs mainline unless you pick it. The package is a .7z; the app checks its SHA-256 from GitHub before it installs and refuses a package without one. Its files go loose beside the game's exe, as the package's own setup_windows.bat does it (OptiScaler.dll under the proxy name you chose, fakenvapi, the FidelityFX and XeSS dlls, D3D12_Optiscaler, Licenses); a game file with the same name is backed up and put back on uninstall. The options only F5 has are hidden while mainline is the build in use, and the install doesn't write them: neural rendering, motion source, picture adjustments, F5Low frame generation, MFG Unlock keys, DLSS-G preset, Protect video memory, Vulkan options, XeSS depth, the extra FPS overlay rows, Fake HDR, sharpening after neural rendering, the Vulkan present mode and HDR output. Mainline still takes over the game's NGX calls, so next to an NR add-on (RenoDX DLSS, Lecram, GITC Uplift) it gets the same warning as F5. Switching between the two takes the other build's files out first. The app has not run mainline in a real game; 0.9.5 is in maintenance mode upstream (v10 only exists as a nightly, which the app ignores).</value>
   </data>
   <data name="Opt_help_mainline_advice" xml:space="preserve">
     <value>Pick it only for a game where you want stock OptiScaler without NR, or where F5 misbehaves. Otherwise leave the build on Newest (F5).</value>
   </data>
   <data name="Opt_help_motion_title" xml:space="preserve">
     <value>Motion source</value>
+  </data>
+  <data name="Opt_skin_model" xml:space="preserve">
+    <value>Read skin from the model</value>
+  </data>
+  <data name="Opt_skin_model_hint" xml:space="preserve">
+    <value>Experimental, DirectX 12 only. Reads a skin mask from inside the NR model (faces, arms and hands) instead of guessing skin from colour. Save and restart the game after ticking it. So far tested only in NBA 2K27 on an RTX 5070 Ti, not yet on RTX 20, 30 or 40. F5 0.1.41+.</value>
+  </data>
+  <data name="Opt_skin_source" xml:space="preserve">
+    <value>Skin mask source</value>
+  </data>
+  <data name="Opt_skin_source_hint" xml:space="preserve">
+    <value>Where the skin controls get their mask: the model's own skin mask or a colour test. The model's mask needs Read skin from the model (restart) and Direct3D 12; elsewhere the colour test is used. F5 0.1.41+.</value>
+  </data>
+  <data name="Opt_skin_source_auto_desc" xml:space="preserve">
+    <value>The model's mask when it runs and has a map for the frame, otherwise the colour test.</value>
+  </data>
+  <data name="Opt_skin_colour_test" xml:space="preserve">
+    <value>Colour test</value>
+  </data>
+  <data name="Opt_skin_colour_test_desc" xml:space="preserve">
+    <value>Always guess skin from colour. Warm floors and walls can count as skin.</value>
+  </data>
+  <data name="Opt_skin_model_mask" xml:space="preserve">
+    <value>Model's mask</value>
+  </data>
+  <data name="Opt_skin_model_mask_desc" xml:space="preserve">
+    <value>Use the model's mask; the colour test steps in (with a note in the OptiScaler menu) when the model has none.</value>
+  </data>
+  <data name="Opt_region_look" xml:space="preserve">
+    <value>Tone and structure per region</value>
+  </data>
+  <data name="Opt_region_look_hint" xml:space="preserve">
+    <value>Test feature, DirectX 12 only. Gives skin and the rest of the picture their own tone and structure. Needs Read skin from the model. The Skin structure option stops applying and the picture can differ a little even at equal values. The multipliers for skin and the rest are set in the OptiScaler menu (they start at 1). F5 0.1.41+; with several passes or Compress screen edges 0.1.42+.</value>
+  </data>
+  <data name="Opt_skin_scatter" xml:space="preserve">
+    <value>Skin softening</value>
+  </data>
+  <data name="Opt_skin_scatter_hint" xml:space="preserve">
+    <value>DirectX 12 only. Softens the skin the model's mask marks, like light scattering under skin; eyes, lips and hairline stay sharp. Needs the model's skin mask (Read skin from the model); with the colour test it stays off. Keep Skin detail in the OptiScaler menu at 1 with it. Strength and radius stay at OptiScaler's defaults. Tested only in NBA 2K27. F5 0.1.41+.</value>
+  </data>
+  <data name="Opt_motion_fill" xml:space="preserve">
+    <value>Fill unmatched motion</value>
+  </data>
+  <data name="Opt_motion_fill_hint" xml:space="preserve">
+    <value>With Optical F5Low frame generation: gives content that just came into the picture the camera's motion and, in games without depth, refills motion vectors that fail a check in both directions. Cleaner screen borders and edges in generated frames, about 0.2 ms at 1440p without depth. On by default. F5 0.1.41+.</value>
+  </data>
+  <data name="Opt_motion_fill_on_desc" xml:space="preserve">
+    <value>Fill the motion that cannot be matched (OptiScaler's default).</value>
+  </data>
+  <data name="Opt_motion_fill_off_desc" xml:space="preserve">
+    <value>Leave that motion as the game and Optical F5Low gave it; saves about 0.2 ms at 1440p in games without depth.</value>
+  </data>
+  <data name="Opt_edges_smooth" xml:space="preserve">
+    <value>Smooth curve (Compress screen edges)</value>
+  </data>
+  <data name="Opt_edges_smooth_hint" xml:space="preserve">
+    <value>Only matters with Compress screen edges, which this app doesn't switch (turn it on in the OptiScaler menu). Squeezes the edges gently from the border of the sharp middle, so there is no visible box in fog or skies. The sharp middle gets smaller with it. Off by default. F5 0.1.41+.</value>
+  </data>
+  <data name="Opt_edges_area" xml:space="preserve">
+    <value>Area packing (Compress screen edges)</value>
+  </data>
+  <data name="Opt_edges_area_hint" xml:space="preserve">
+    <value>Only matters with Compress screen edges, which this app doesn't switch (turn it on in the OptiScaler menu). Each pixel of the packed picture averages the whole area it covers instead of a 5-tap filter: less shimmer on fine detail near the edges, a little more GPU time. Off by default. F5 0.1.41+.</value>
+  </data>
+  <data name="Opt_fakehdr" xml:space="preserve">
+    <value>Fake HDR</value>
+  </data>
+  <data name="Opt_fakehdr_hint" xml:space="preserve">
+    <value>A punchier look for SDR screens, made from a soft contrast curve and a small local bloom; works with SDR and linear-HDR game images. Strength and size are set in the OptiScaler menu (Image page). Off by default. New in 0.1.42 and so far tested on the author's bench, not in many games. F5 0.1.42+.</value>
+  </data>
+  <data name="Opt_sharpen_after_nr" xml:space="preserve">
+    <value>Sharpen after neural rendering</value>
+  </data>
+  <data name="Opt_sharpen_after_nr_hint" xml:space="preserve">
+    <value>Applies the sharpener after neural rendering instead of before it, only while neural rendering is on. Direct3D 12 games and Optical F5Low; Direct3D 11 and Vulkan games keep sharpening before it. Does nothing with Apply to finished picture, Generate before apply or Run before upscaling. Pick the sharpener itself in the OptiScaler menu (Sharpness). Off by default. F5 0.1.41+.</value>
+  </data>
+  <data name="Opt_overlay_clock" xml:space="preserve">
+    <value>Clock</value>
+  </data>
+  <data name="Opt_overlay_clock_hint" xml:space="preserve">
+    <value>Adds the local computer time to the FPS overlay, on its own centered line at the bottom (overlay type Simple and above). F5 0.1.41+.</value>
+  </data>
+  <data name="Opt_overlay_clock_12" xml:space="preserve">
+    <value>12-hour</value>
+  </data>
+  <data name="Opt_overlay_clock_12_desc" xml:space="preserve">
+    <value>Show the time as a 12-hour clock.</value>
+  </data>
+  <data name="Opt_overlay_clock_24" xml:space="preserve">
+    <value>24-hour</value>
+  </data>
+  <data name="Opt_overlay_clock_24_desc" xml:space="preserve">
+    <value>Show the time as a 24-hour clock.</value>
+  </data>
+  <data name="Opt_overlay_gpu_clock" xml:space="preserve">
+    <value>GPU clock</value>
+  </data>
+  <data name="Opt_overlay_gpu_clock_hint" xml:space="preserve">
+    <value>Adds the graphics core's current clock to the FPS overlay, as the GPU driver reports it (NVML or NVAPI on NVIDIA); HWiNFO or MSI Afterburner fill in when the driver doesn't. Joins the GPU row when another GPU row is on. F5 0.1.42+.</value>
+  </data>
+  <data name="Opt_overlay_cpu_clock" xml:space="preserve">
+    <value>CPU clock</value>
+  </data>
+  <data name="Opt_overlay_cpu_clock_hint" xml:space="preserve">
+    <value>Adds the whole CPU's effective clock, boost included, to the FPS overlay. It comes from Windows' processor frequency counters, so no sensor app is needed. Joins the CPU row when another CPU row is on. F5 0.1.42+.</value>
+  </data>
+  <data name="VULKAN_V_SYNC" xml:space="preserve">
+    <value>VULKAN V-SYNC</value>
+  </data>
+  <data name="Opt_vk_present" xml:space="preserve">
+    <value>Vulkan present mode</value>
+  </data>
+  <data name="Opt_vk_present_hint" xml:space="preserve">
+    <value>For Vulkan games: overrides how frames are presented (the V-Sync mode). The OptiScaler ini doesn't say what happens where the GPU or driver lacks a mode, and the app has not tried the modes in a game. Can also be changed live in the OptiScaler menu (V-Sync Settings). F5 0.1.41+.</value>
+  </data>
+  <data name="Opt_vk_present_default_desc" xml:space="preserve">
+    <value>Leave the game's own present mode.</value>
+  </data>
+  <data name="Opt_vk_immediate" xml:space="preserve">
+    <value>Immediate</value>
+  </data>
+  <data name="Opt_vk_immediate_desc" xml:space="preserve">
+    <value>V-Sync off: frames go out at once, tearing is possible.</value>
+  </data>
+  <data name="Opt_vk_mailbox" xml:space="preserve">
+    <value>Mailbox</value>
+  </data>
+  <data name="Opt_vk_mailbox_desc" xml:space="preserve">
+    <value>At each refresh the newest finished frame is shown; older waiting frames are dropped.</value>
+  </data>
+  <data name="Opt_vk_fifo" xml:space="preserve">
+    <value>FIFO</value>
+  </data>
+  <data name="Opt_vk_fifo_desc" xml:space="preserve">
+    <value>V-Sync on: frames wait in a queue for the refresh.</value>
+  </data>
+  <data name="Opt_vk_fifo_relaxed" xml:space="preserve">
+    <value>FIFO Relaxed</value>
+  </data>
+  <data name="Opt_vk_fifo_relaxed_desc" xml:space="preserve">
+    <value>Like FIFO, but a frame that arrives late is shown at once, so it can tear.</value>
+  </data>
+  <data name="Opt_vk_fifo_latest" xml:space="preserve">
+    <value>FIFO Latest Ready</value>
+  </data>
+  <data name="Opt_vk_fifo_latest_desc" xml:space="preserve">
+    <value>V-Sync on, using the Vulkan extension VK_EXT_present_mode_fifo_latest_ready; the driver has to support it.</value>
+  </data>
+  <data name="Opt_help_skin_title" xml:space="preserve">
+    <value>Skin controls</value>
+  </data>
+  <data name="Opt_help_skin_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.41+: skin mask from the model, per-region tone and structure, skin softening.</value>
+  </data>
+  <data name="Opt_help_skin_body" xml:space="preserve">
+    <value>OptiScaler F5 0.1.41+ can tell skin from the rest of the picture. By default it guesses from colour, which can take warm floors and walls for skin. Read skin from the model ([DlssNr] ModelSkinMask) instead reads a skin score from inside NVIDIA's NR model: it follows faces, arms and hands. It is experimental, works in Direct3D 12 games only (also Direct3D 11 games whose NR runs on the paired Direct3D 12 device, but that has not run there yet), needs a game restart and is off by default. It reads the stock model builds it was tested with and, by default, other builds that look like them; it switches itself off for a model when the model's launches look unexpected. Skin mask source ([DlssNr] SkinMaskSource) picks the mask for the skin controls: auto (the model's mask when it runs, else colour), the colour test, or the model's mask. Tone and structure per region ([DlssNr] RegionLookMode) hands the model a per-pixel control texture so skin and the rest get their own tone and structure; it uses the model's mask, the Skin structure option no longer applies with it, the picture differs a little from today's even at equal values, and its four multipliers (they start at 1) and Apply on (with several passes) are set in the OptiScaler menu. In 0.1.41 it needs one model pass and no Compress screen edges; 0.1.42 lifts both. Skin softening ([DlssNr] SkinScatter) blurs the masked skin like light scattering under it while eyes, lips and hairline stay sharp; it needs the model's mask, and its strength, radius, detail kept and red spread stay at OptiScaler's defaults. Release notes: so far tested only in NBA 2K27 on an RTX 5070 Ti; how it looks on RTX 20, 30 and 40 is not known yet. The mask preview, the steadiness of the mask and the per-region values are in the OptiScaler menu (Passes &amp; Colour page), not in this app.</value>
+  </data>
+  <data name="Opt_help_skin_advice" xml:space="preserve">
+    <value>Leave it all off unless a game shows warm surfaces turning plastic. Then try Read skin from the model, restart the game and compare; tell the F5 author how it looks on RTX 20, 30 or 40.</value>
+  </data>
+  <data name="Opt_help_motion_fill_title" xml:space="preserve">
+    <value>Fill unmatched motion</value>
+  </data>
+  <data name="Opt_help_motion_fill_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.41+: cleaner borders and edges in Optical F5Low generated frames.</value>
+  </data>
+  <data name="Opt_help_motion_fill_body" xml:space="preserve">
+    <value>Optical F5Low measures motion between frames. From 0.1.41 it gives content that just came into the picture the camera's motion, and in games where no depth is found it also checks each motion vector in both directions and refills the ones that fail from nearby trusted ones ([DlssNr] NativeMotionFill; the Optical F5Low page's Fill motion that cannot be matched). The result is cleaner screen borders and edges in generated frames, most visible when the camera turns fast at a low frame rate. It is on by default and costs about 0.2 ms at 1440p in games without depth, almost nothing elsewhere. Default leaves the key unwritten, so OptiScaler's own default (on) applies; Off writes false.</value>
+  </data>
+  <data name="Opt_help_motion_fill_advice" xml:space="preserve">
+    <value>Leave it on the default. Turn it off only to compare, or to win back 0.2 ms in a game without depth.</value>
+  </data>
+  <data name="Opt_help_edges_title" xml:space="preserve">
+    <value>Compress screen edges: smooth curve and area packing</value>
+  </data>
+  <data name="Opt_help_edges_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.41+: two refinements for Compress screen edges.</value>
+  </data>
+  <data name="Opt_help_edges_body" xml:space="preserve">
+    <value>Compress screen edges ([DlssNr] SpatialCompression) makes NR work on a smaller picture: the middle of the frame stays 1:1 and the edges are squeezed into the rest of the space, then the answer is stretched back. It costs less GPU time at the price of some softness at the edges. This app doesn't switch it; turn it on in the OptiScaler menu. F5 0.1.41 added two refinements, both off by default (by TechvibeCoder07). Smooth curve ([DlssNr] SpatialSmoothCurve) squeezes the edges gently from the border of the sharp middle, so there is no visible step in fog, haze or smooth skies; it squeezes the outer edges harder, so with the automatic sharp middle (SpatialAutoAdjustCenter, on by default) the middle gets smaller: 50 instead of 80, and the named layouts Light, Balanced and Strong give 65, 50 and 40. Area packing ([DlssNr] SpatialAreaPacking) averages the whole area of the frame each packed pixel covers (up to 4x4 samples) instead of the 5-tap filter: less shimmer on fine detail near the edges and a little more GPU time there. Without Compress screen edges both do nothing.</value>
+  </data>
+  <data name="Opt_help_edges_advice" xml:space="preserve">
+    <value>Leave both off unless you use Compress screen edges and see a box in fog or shimmer near the edges.</value>
+  </data>
+  <data name="Opt_help_fakehdr_title" xml:space="preserve">
+    <value>Fake HDR</value>
+  </data>
+  <data name="Opt_help_fakehdr_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.42+: a punchier look for SDR screens.</value>
+  </data>
+  <data name="Opt_help_fakehdr_body" xml:space="preserve">
+    <value>Fake HDR ([FakeHDR] Enabled) is a look for SDR screens made from a soft contrast curve and a small local bloom. It works with SDR and linear-HDR game images. It is reimplemented from MagpieExtras' FakeHDR.hlsl, itself a port of CeeJay.dk's FakeHDR.fx ReShade shader, and was added to F5 0.1.42 by dacampsss. It is off by default. The strength (Power, 1.3 by default, 0 to 8, higher is more visible) and the two blur sizes are set in the OptiScaler menu (Image page), not here. The release notes say most of what is new in 0.1.42 was tested on the author's bench and not yet in many games. It is not HDR output: for that see the HDR output options.</value>
+  </data>
+  <data name="Opt_help_fakehdr_advice" xml:space="preserve">
+    <value>Leave it off. Try it on an SDR screen if the picture looks flat, then tune the strength in the OptiScaler menu.</value>
+  </data>
+  <data name="Opt_help_sharpen_nr_title" xml:space="preserve">
+    <value>Sharpen after neural rendering</value>
+  </data>
+  <data name="Opt_help_sharpen_nr_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.41+: run the sharpener after neural rendering instead of before it.</value>
+  </data>
+  <data name="Opt_help_sharpen_nr_body" xml:space="preserve">
+    <value>F5 0.1.41 added Neural (BaBa) sharpening and 0.1.42 OptiSharpen, two neural sharpeners ported from upstream OptiScaler's nightly; you pick the sharpener under Sharpness in the OptiScaler menu, and this app doesn't offer a choice. Sharpen after neural rendering ([Sharpness] AfterNeuralRendering) is F5's own addition: instead of sharpening before neural rendering it sharpens after it, only while neural rendering is on. It works in Direct3D 12 games and with Optical F5Low; Direct3D 11 and Vulkan games keep sharpening before neural rendering. It does nothing with Apply to finished picture, with Generate before apply and with Run before upscaling, because neural rendering's pass is not at the upscaler there. The sharpening then also runs after the post-NR LUT and the magnifier. Off by default. One more thing from the release notes: Clamp Output on the depth aware sharpeners did the opposite of its checkbox before 0.1.41, so check it again if you ever changed it.</value>
+  </data>
+  <data name="Opt_help_sharpen_nr_advice" xml:space="preserve">
+    <value>Leave it off unless you picked a sharpener in the OptiScaler menu and it looks over-processed on top of neural rendering.</value>
+  </data>
+  <data name="Opt_help_vkpresent_title" xml:space="preserve">
+    <value>Vulkan present mode</value>
+  </data>
+  <data name="Opt_help_vkpresent_tip" xml:space="preserve">
+    <value>OptiScaler F5 0.1.41+: choose the V-Sync mode of a Vulkan game.</value>
+  </data>
+  <data name="Opt_help_vkpresent_body" xml:space="preserve">
+    <value>F5 0.1.41 ported a Vulkan present mode override from upstream OptiScaler's nightly ([V-Sync] VulkanPresentMode, a VkPresentModeKHR value). It also appears in the OptiScaler menu (V-Sync Settings, Present Mode) where it can be changed live. The list offers the values the ini names: Immediate (0, V-Sync off), Mailbox (1), FIFO (2, V-Sync on), FIFO Relaxed (3) and FIFO Latest Ready (1000361000, the extension VK_EXT_present_mode_fifo_latest_ready, which the driver must support). Default writes nothing, so the game's own mode stays. The ini doesn't say what happens when the GPU or driver lacks the chosen mode, and the app has not tried the modes in a game. It is for Vulkan games only; mainline OptiScaler 0.9.5 lacks the key.</value>
+  </data>
+  <data name="Opt_help_vkpresent_advice" xml:space="preserve">
+    <value>Leave it on the game's own mode. Try Mailbox or FIFO only when a Vulkan game tears or its V-Sync setting does nothing.</value>
+  </data>
+  <data name="Opt_overlay_clock_off_desc" xml:space="preserve">
+    <value>No clock line in the overlay.</value>
   </data>
 </root>

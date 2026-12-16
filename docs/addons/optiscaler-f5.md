@@ -13,10 +13,14 @@ neural rendering (NR). Open source, so there is nothing to probe: the facts belo
 | v0.1.35.1, v0.1.36 | `OptiScaler-DLSSNR-F5-v0.1.36-with-dlss-fg.zip` | ini diffed | F5Low becomes the default frame generation output in 0.1.36 |
 | v0.1.37, v0.1.37.2, v0.1.38 | `v0.1.37-Optiscaler-F5.zip`, `v0.1.37.2-Optiscaler-F5.zip`, `v0.1.38-Optiscaler-F5.zip` | yes | new asset naming; tags can have four parts |
 | **v0.1.39** (pre-release, `OptiScaler v0.1.39-pre1 (956bb719)`) | `v0.1.39-Optiscaler-F5.zip` | yes, 2026-11-26 | Vulkan F5Low, `[Memory]`, `[DLSSG] Preset`, model weights; ini and zip diffed against 0.1.38, see below |
-| **v0.1.40** (2026-11-29) | `v0.1.40-Optiscaler-F5.zip` | yes (tested tag: v0.1.40), 2026-12-02 | Real download and install into a test folder pass (`IntegrationTests`). Ini diffed against 0.1.39, see below. Same zip root and asset naming. |
+| **v0.1.40** (2026-11-29) | `v0.1.40-Optiscaler-F5.zip` | yes, 2026-12-02 | Real download and install into a test folder pass (`IntegrationTests`). Ini diffed against 0.1.39, see below. Same zip root and asset naming. |
+| **v0.1.41** (2026-12-07) | `v0.1.41-Optiscaler-F5.zip` | ini diffed, 2026-12-16 | Skin mask, per-region look, skin softening, Compress screen edges refinements, Optical F5Low motion fill, Baba sharpening, Vulkan present mode, overlay clock; see below. Same zip root. |
+| **v0.1.42** (2026-12-08) | `v0.1.42-Optiscaler-F5.zip` | yes (tested tag: v0.1.42), 2026-12-16 | Kernels page, Fake HDR, OptiSharpen, GPU and CPU clock rows, a Streamline black-screen fix. Real download and install into a test folder pass (`IntegrationTests`, `OptiScaler\nr_kernels` included). Ini diffed against 0.1.41, see below. |
 
 Other assets of a release stay unmatched on purpose: `Optional-Vendor-Neutral-DLSS5-Forwarder.zip` (see design.md, known gaps),
-`Optional-F5Low-Update-1.1.0.184.zip` (an optional update of the F5Low plugin) and `OptiScaler-DLSSNR-Troubleshooting.md`.
+`Optional-F5Low-Update-1.1.0.184.zip` (an optional update of the F5Low plugin), `OptiScaler-DLSSNR-Troubleshooting.md`, and since 0.1.42
+`Optional-Model-Weights.zip` (two Preset B weight sets) and `Optional-INT8-Kernels.zip` (kernel sets for the Kernels page). The app downloads and
+installs none of them.
 
 ## Zip layout (v0.1.39)
 
@@ -31,6 +35,11 @@ removed on uninstall like the rest of the folder (`InstallerTests`).
 (`F5Build039_MirrorsTheRenamedVulkanFfxDlls_AndUninstallRemovesThem`). The release notes tell updaters to replace the proxy
 dll, `nvngx.dll_dlssnr.dll` (the weights selector needs the new one) and `plugins\f5low.dll` (1.1.0.208); the app replaces the
 whole set on update. The zip also has `docs\` (PLUGINS.md and others) and `TROUBLESHOOTING.md`.
+
+0.1.42 against 0.1.41: the zip root is the same and `OptiScaler\` gains an `nr_kernels` folder (the Kernels page, optional extra Preset A
+kernel sets). `Installer.InstallOpti` mirrors the package folder whole, so it is installed, recorded and removed with the rest
+(`IntegrationTests.RealReleases_InstallAndUninstall` checks `OptiScaler\nr_kernels` after a real 0.1.42 install). The kernel sets there stay
+grey until the user adds the `nvfp4` folder from wilsjo2's OptiScaler NR v0.10.3.2, a different fork the app does not fetch (see "Not exposed").
 
 ## Frame generation
 
@@ -51,6 +60,19 @@ streamline folder (the zip ships them) and applies after a game restart.
 | `[Memory] ProtectMemory` | v0.1.39 | Protect video memory (off, fg, all) |
 | `[F5Low] VulkanLatencyGate`, `VulkanTearing`, `VulkanFlipMetering`, `VulkanPacer` | v0.1.39 | The four Vulkan options |
 | `[XeSS] UnrealDepth` | v0.1.39 | XeSS depth in Unreal Engine |
+| `[FrameGen] MotionSource`, `[DlssNr] MotionSource`, `[DlssNr] FinishedGpuWait`, `[DlssNr] PostLut*` (8), `[Menu] FpsOverlayShow*` (7 sensors) | v0.1.40 | Motion source (two), Present wait, Picture adjustments, FPS overlay sensors |
+| `[DlssNr] ModelSkinMask` | v0.1.41 | Read skin from the model |
+| `[DlssNr] SkinMaskSource` | v0.1.41 | Skin mask source (auto, colour test, model's mask) |
+| `[DlssNr] RegionLookMode` | v0.1.41 | Tone and structure per region (on) |
+| `[DlssNr] SkinScatter` | v0.1.41 | Skin softening |
+| `[DlssNr] NativeMotionFill` | v0.1.41 | Fill unmatched motion (default, on, off) |
+| `[DlssNr] SpatialSmoothCurve`, `[DlssNr] SpatialAreaPacking` | v0.1.41 | Two Compress screen edges refinements |
+| `[Sharpness] AfterNeuralRendering` | v0.1.41 | Sharpen after neural rendering (in the Picture group) |
+| `[Menu] FpsOverlayClock` | v0.1.41 | Clock (12-hour, 24-hour) |
+| `[V-Sync] VulkanPresentMode` | v0.1.41 | Vulkan present mode (own group, Vulkan V-Sync) |
+| `[FakeHDR] Enabled` | v0.1.42 | Fake HDR (in the Picture group) |
+| `[Menu] FpsOverlayShowGpuClock`, `[Menu] FpsOverlayShowCpuClock` | v0.1.42 | GPU clock, CPU clock |
+| `[NvngxFG] DisableHudless` | gone from v0.1.41 (`Until`) | none; the app never wrote it |
 
 Defaults of the 0.1.39 keys: `Preset` auto (the driver profile; A, B, C also read as 1, 2, 3; `nvngx_dlssg.dll` 310.9.16 or newer for C),
 `ProtectMemory` fg (`off`, `fg`, `all`; true is all, false is off), `VulkanLatencyGate` true, `VulkanTearing` true,
@@ -63,10 +85,47 @@ ranges come from the 0.1.38 ini: `MultiViewScreens` 0 (a sum: 1, 2, 4, 8, ... pe
 as one picture), `SecondaryFeatures` 0 (stand aside; 1 own model; 2 share the main model), `DepthFade` false, far 0.5 / 0.85 /
 0.5, near 0.0 / 0.1 / 1.0, sky 1.0, all distances and strengths 0 to 1.
 
+## Config diff 0.1.40 to 0.1.42
+
+38 keys added, one removed (`[NvngxFG] DisableHudless`, never written by the app); the tested tag moved to v0.1.42 after the options below matched.
+Everything below is checked against the `OptiScaler.ini` and `Config.cpp` of the tags and the release notes. Defaults of keys the app already offered did
+not change; only two comments did (`[DlssNr] FinishedPicture` now also covers DirectX 11 games with their own DLSS and Vulkan games with their own DLSS, not through dxvk;
+`[DlssNr] MotionSource` now also works on a native Vulkan game with the game's own DLSS, not FSR or XeSS, not through dxvk or the Vulkan bridge). The app's hints say so.
+No per-version variant of an option exists for OptiScaler options, so the hints name the first build (`F5 0.1.41+`); the options are hidden on older builds.
+
+v0.1.41 (28 keys):
+- `[DlssNr] ModelSkinMask` (default false, experimental, Direct3D 12, restart): reads a skin score from inside NVIDIA's NR model. `SkinMaskSource` (0 auto, 1 colour
+  test, 2 the model's mask), `RegionLookMode` (0 or 1, per-pixel tone and structure control texture; test feature; the Skin structure option no longer applies with it),
+  `SkinScatter` (default false; needs the model's mask) and its `SkinScatterStrength` 0.5, `SkinScatterRadius` 11, `SkinScatterDetail` 0.6, `SkinScatterRed` 1.0.
+  Release notes: so far tested only in NBA 2K27 on an RTX 5070 Ti; the app's hints say it is untested on RTX 20, 30 and 40.
+- `[DlssNr] NativeMotionFill` (default **true**): Optical F5Low's refill of motion that cannot be matched. The only new key whose default is on, so the option has a
+  Default row that writes nothing and an Off row that writes `false`.
+- `[DlssNr] SpatialSmoothCurve`, `SpatialAreaPacking` (default false): refinements of Compress screen edges (`SpatialCompression`, which the app does not write).
+- `[Sharpness] AfterNeuralRendering` (default false): sharpen after neural rendering (D3D12 and Optical F5Low).
+- `[Menu] FpsOverlayClock` (0 off, 1 12-hour, 2 24-hour; default 0), `[V-Sync] VulkanPresentMode` (a VkPresentModeKHR value: 0 Immediate, 1 Mailbox, 2 FIFO,
+  3 FIFO Relaxed, 1000361000 FIFO Latest Ready; default is the game's). The ini does not say what happens where the GPU or driver lacks a mode; the hint says
+  the app has not tried them in a game.
+- Not offered: `[DlssNr] ModelSkinMaskAnyModel` (default true), `SkinMaskStability` (0.9), `RegionLookMaxGap` (1), `RegionToneSkin/Rest`, `RegionStructureSkin/Rest` (all 1),
+  `SkinScatter*` values, `SpatialAutoAdjustCenter` (true), `VitReuseCopyFp8` (false), `[CAS] BabaModel`, `BabaEdgeResponse`, `BabaDebugView` (the in-game sharpener choice),
+  `[OptiFG] HudlessFlip`, `[FlipMeter] InterpolationCount` (AMD, experimental).
+
+v0.1.42 (10 keys):
+- `[FakeHDR] Enabled` (default false), `Power` (1.3, 0 to 8), `Radius1`, `Radius2`: a look for SDR screens; the app offers only the switch.
+- `[Menu] FpsOverlayShowGpuClock`, `FpsOverlayShowCpuClock` (default false).
+- Not offered: `[DlssNr] KernelSet` (a folder under `OptiScaler\nr_kernels`; the engine sets also need the `nvfp4` folder from wilsjo2's OptiScaler NR v0.10.3.2, a different
+  fork the app does not fetch), `RegionLookPass` (which pass gets the per-region values), `[CAS] OptiSharpenModel`, `OptiSharpenDebugView`.
+- The release also moves "Read skin from the model" into the OptiScaler menu (a checkbox) and makes per-region look work with several passes and Compress screen edges.
+  The release notes call most of it untested beyond the author's bench; INT8 and FP8 kernel sets "have not been tried on RTX 30 or 40 cards yet".
+
+Mainline OptiScaler 0.9.5 has none of the new keys (checked against its `OptiScaler.ini`): `[DlssNr]` is an unsupported section already, `[FakeHDR]` is now one
+too, and the other new keys are in `Mainline.UnsupportedKeys`. Changed comments on keys the app does not offer: `[CAS] DAClampOutput` (before 0.1.41 it did the
+opposite of its checkbox), `[OutputScaling] Downscaler` (the release notes add two downscalers, Mitchell-Netravali and EWA Robidoux), `[DlssNr] ScalingDownscaler`, `[Sharpness] Shader`,
+`[Sharpness] Sharpness`, `[FrameGen] FGOutput`, `FGNvngxReplacement`, `[FrameGen] DisableHudless`, `[DlssNr] SkinProtection`, `SceneCut`, `VitEvery`, `WeightsSetA`,
+`NativeFrameGenerationOnly`, `[OptiFG] HUDFixUIUnblend`.
+
 ## Config diff 0.1.39 to 0.1.40
 
-Nothing the app writes was removed or renamed, so the tested tag moved to v0.1.40. New keys, **not exposed in the app yet** (options and
-help text come in a follow-up PR; until then OptiScaler's own defaults apply, `auto` in the ini):
+Nothing the app writes was removed or renamed, so the tested tag moved to v0.1.40. New keys (all offered in the app since 3.3.0, see "Keys by first tag"):
 
 - `[FrameGen] MotionSource` and `[DlssNr] MotionSource` (`auto`, `game`, `optical`; default game): motion from Optical F5Low instead of the
   game's vectors, DirectX 12 games, Neural Rendering needs Finished Picture.
@@ -91,6 +150,9 @@ Other comments changed on keys the app doesn't expose: `Dx11Upscaler`, `VulkanUp
 `[fakenvapi] ForceReflex` (XeFG's low latency follows the game's Reflex setting), `[DlssNr] InputFlatten` (Vulkan note).
 
 ## Not exposed
+
+0.1.41 and 0.1.42 keys that stay in the OptiScaler menu are listed in "Config diff 0.1.40 to 0.1.42". The F5 menu also has the sharpener choice (Neural Baba, OptiSharpen),
+the skin mask preview and the Kernels page, which the app does not mirror.
 
 - `NativeBlend` and `NativeBlendWas*`: owned by the OptiScaler menu, which stores the previous values of the setting it
   changes in the `Was` keys; writing them from here would fight the menu.
