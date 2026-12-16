@@ -54,6 +54,10 @@ public sealed class InstallManifest
 
     public string? OptiTag { get; set; }
     public string? MfgTag { get; set; }
+    /// <summary>The proxy name MFG Unlock's standalone was placed under (<see cref="MfgRoute"/>); null = the add-on route, or no MFG Unlock.</summary>
+    public string? MfgStandalone { get; set; }
+    /// <summary>Values we wrote into the standalone's MFGUnlock-Core.ini last time, keyed "Section/Key" (as <see cref="ReShadeIni"/>).</summary>
+    public Dictionary<string, string> MfgCoreIni { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string? DlssTag { get; set; }
     public bool DlssPinned { get; set; }
     public string? DlssNrSha { get; set; }
