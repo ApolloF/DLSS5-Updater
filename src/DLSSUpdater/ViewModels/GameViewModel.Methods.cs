@@ -194,12 +194,12 @@ public sealed partial class GameViewModel
         {
             m.IsPicked = ReferenceEquals(m.Option, picked);
             m.AlsoOn = m.IsPicked ? also : null;
-            m.TurnsOn = MethodMatch.TurnsOnText(m.Option, Mode, RowName);
+            m.TurnsOn = MethodMatch.TurnsOnText(m.Option, Mode, RowName, MfgStandaloneOk);
         }
         foreach (var a in AddOns)
         {
             a.IsPicked = AddOnOn(a);
-            a.TurnsOn = MethodMatch.TurnsOnText(a.Option, Mode, RowName);
+            a.TurnsOn = MethodMatch.TurnsOnText(a.Option, Mode, RowName, MfgStandaloneOk);
         }
         CustomSelection = picked is null ? also : null;
     }
@@ -228,7 +228,7 @@ public sealed partial class GameViewModel
     private void SelectMethod(MethodRow row, MethodRow? previous)
     {
         if (!row.IsSelectable) return;
-        var off = MethodMatch.TurnsOff(row.Option, ReferenceEquals(previous, row) ? null : previous?.Option, AddOns.Where(AddOnOn).Select(a => a.Option), Mode);
+        var off = MethodMatch.TurnsOff(row.Option, ReferenceEquals(previous, row) ? null : previous?.Option, AddOns.Where(AddOnOn).Select(a => a.Option), Mode, MfgStandaloneOk);
         if (row.Option.Mode is { } mode && mode != Mode) Mode = mode;
         foreach (var id in row.Option.Components)
             if (EditableRow(id) is { } component) component.Enabled = true;

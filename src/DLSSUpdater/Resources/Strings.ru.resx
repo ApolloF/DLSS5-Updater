@@ -1832,7 +1832,7 @@
     <value>Загружает MFG Unlock во время запуска ReShade; только для игр, которые рано запускают Streamline.</value>
   </data>
   <data name="Adds_the_add_on_to_ReShade" xml:space="preserve">
-    <value>Добавляет аддон в список LoadFromDllMain ReShade, чтобы он загружался при запуске самого ReShade. Некоторые игры (например, Cyberpunk) запускают Streamline раньше, чем ReShade обычно загружает аддоны; без этого MFG Unlock не сможет применить там свои настройки runtime. Оставьте выключенным, если игре это не нужно.</value>
+    <value>Добавляет аддон в список LoadFromDllMain ReShade, чтобы он загружался при запуске самого ReShade. Некоторые игры (например, Cyberpunk) запускают Streamline раньше, чем ReShade обычно загружает аддоны; без этого MFG Unlock не сможет применить там свои настройки runtime. Оставьте выключенным, если игре это не нужно. Со standalone (без ReShade в игре) этот же параметр вместо этого записывает [MFGUNLOCK] EarlyLoad=1 в MFGUnlock-Core.ini, и standalone загружает свой аддон, пока его загружает игра; 1.13.0 на RTX 20/30 выставляет это и сам.</value>
   </data>
   <data name="RenoDX_DLSS" xml:space="preserve">
     <value>RenoDX DLSS</value>
@@ -2696,7 +2696,7 @@
     <value>Какие файлы DLSS FG используются: доставляемые NVIDIA «по воздуху» (OTA) или установленные здесь.</value>
   </data>
   <data name="NVIDIA_can_deliver_DLSS_FG_over" xml:space="preserve">
-    <value>NVIDIA может доставлять DLSS FG «по воздуху» (OTA) и использовать их вместо файлов игры. «Настройка игры» оставляет политику игры. «Предпочитать локальные файлы» отключает OTA, чтобы по-настоящему использовались установленные здесь DLL; рекомендуется при закреплённом DLSS или замене Streamline. «Принудительно NVIDIA OTA» делает наоборот. Требуется перезапуск игры. Если журнал аддона показывает путь в ProgramData\NVIDIA\NGX\models, активна OTA-копия.</value>
+    <value>NVIDIA может доставлять DLSS FG «по воздуху» (OTA) и использовать их вместо файлов игры. «Настройка игры» оставляет политику игры. «Предпочитать локальные файлы» отключает OTA, чтобы по-настоящему использовались установленные здесь DLL; рекомендуется при закреплённом DLSS или замене Streamline. «Принудительно NVIDIA OTA» делает наоборот. Требуется перезапуск игры. Если журнал аддона показывает путь в ProgramData\NVIDIA\NGX\models, активна OTA-копия. Начиная с 1.12.2, выбор также отвечает на переопределение Streamline от NVIDIA (настройка приложения NVIDIA) только в этой игре: включено при «Принудительно NVIDIA OTA», выключено при «Предпочитать локальные файлы». Файлы не копируются, профиль драйвера не меняется.</value>
   </data>
   <data name="Reflex_mode" xml:space="preserve">
     <value>Режим Reflex</value>
@@ -2849,7 +2849,7 @@
     <value>Аддон ReShade, открывающий мультикадровую генерацию: DLSS-G на RTX 40, Intel XeMFG на RTX 20/30.</value>
   </data>
   <data name="ReShade_add_on_renodx_mfgunlock_addon64" xml:space="preserve">
-    <value>Аддон ReShade (renodx-mfgunlock.addon64, скачивается из mavismmg/MFGAdaUnlock-RenoDx) с двумя бэкендами, выбираемыми в его панели в разделе General, Frame generation method (после изменения перезапустите игру). DLSS-G (по умолчанию) открывает 3x и 4x мультикадровую генерацию DLSS на картах RTX 40; ему нужны игра с генерацией кадров DLSS через Streamline и современный nvngx_dlssg.dll. Intel XeMFG (1.5.0 и новее) запускает генерацию кадров Intel XeSS от 2x до 6x на RTX 20, 30, 40 и 50, получая входные данные DLSS-G игры (или её собственной генерации кадров XeSS-FG или FSR 3.1). Работает только на D3D12, нуждается в libxess_fg.dll и libxell.dll от Intel рядом с exe игры (установите их из панели: Diagnostics, Intel runtime files) и не работает в эксклюзивном полноэкранном режиме: используйте безрамочный или оконный. Остальные игры не затрагиваются. Выключите на RTX 50 (там MFG есть нативно), на картах без генерации кадров или когда игра ведёт себя неправильно при принудительной генерации кадров. Начиная с 1.11.0 в его панели есть и оверлей производительности (выкл., Shift+F10), а начиная с 1.12.0 — вкладка DLSS 5, где MFG Unlock сам запускает нейронный рендеринг NVIDIA (по умолчанию выключено, нужен nvngx_dlssnr.dll рядом с exe игры). Приложение никогда не включает ни то, ни другое и не записывает MFGAdaUnlock.ini. Держите собственный DLSS 5 MFG Unlock выключенным, когда в игре есть NR OptiScaler, GITC Uplift, Lecram или аддон RenoDX DLSS: два маршрута нейронного рендеринга перехватывают одни и те же вызовы NGX, а MFG Unlock уступает только аддонам с dlss5 в имени файла или тем, что создают NR через runtime NVIDIA.</value>
+    <value>Аддон ReShade (renodx-mfgunlock.addon64, скачивается из mavismmg/MFGAdaUnlock-RenoDx) с двумя бэкендами, выбираемыми в его панели в разделе General, Frame generation method (после изменения перезапустите игру). DLSS-G (по умолчанию) открывает 3x и 4x мультикадровую генерацию DLSS на картах RTX 40; ему нужны игра с генерацией кадров DLSS через Streamline и современный nvngx_dlssg.dll. Intel XeMFG (1.5.0 и новее) запускает генерацию кадров Intel XeSS от 2x до 6x на RTX 20, 30, 40 и 50, получая входные данные DLSS-G игры (или её собственной генерации кадров XeSS-FG или FSR 3.1). Работает только на D3D12, нуждается в libxess_fg.dll и libxell.dll от Intel рядом с exe игры (установите их из панели: Diagnostics, Intel runtime files) и не работает в эксклюзивном полноэкранном режиме: используйте безрамочный или оконный. Остальные игры не затрагиваются. Выключите на RTX 50 (там MFG есть нативно), на картах без генерации кадров или когда игра ведёт себя неправильно при принудительной генерации кадров. Начиная с 1.11.0 в его панели есть и оверлей производительности (выкл., Shift+F10), а начиная с 1.12.0 — вкладка DLSS 5, где MFG Unlock сам запускает нейронный рендеринг NVIDIA (по умолчанию выключено, нужен nvngx_dlssnr.dll рядом с exe игры). Приложение никогда не включает ни то, ни другое и не записывает MFGAdaUnlock.ini. Держите собственный DLSS 5 MFG Unlock выключенным, когда в игре есть NR OptiScaler, GITC Uplift, Lecram или аддон RenoDX DLSS: два маршрута нейронного рендеринга перехватывают одни и те же вызовы NGX, а MFG Unlock уступает только аддонам с dlss5 в имени файла или тем, что создают NR через runtime NVIDIA. Начиная с 1.12.2, игра, где ReShade больше ничему не нужен, может получить вместо него standalone MFG Unlock (OptiScaler и ReShade не отмечены; см. раздел о standalone).</value>
   </data>
   <data name="NR_runtime_2" xml:space="preserve">
     <value>NR runtime</value>
@@ -7848,7 +7848,7 @@
     <value>В этом приложении GITC Uplift поддерживает только 64-битные игры (x64).</value>
   </data>
   <data name="ReShade_add_ons_mode_installs_ReShade" xml:space="preserve">
-    <value>Аддонам ReShade и MFG Unlock нужен ReShade: отметьте ReShade или снимите отметку с них.</value>
+    <value>Аддонам ReShade нужен ReShade, и MFG Unlock тоже, если он не может работать здесь как standalone (строка под компонентами объясняет почему): отметьте ReShade или снимите отметку с них.</value>
   </data>
   <data name="ReShade_runs_through_the_Vulkan_layer" xml:space="preserve">
     <value>В этой игре ReShade работает через слой Vulkan, поэтому снятие отметки здесь его не удалит. Используйте «Удалить», затем обновите файлы DLSS.</value>
@@ -9815,5 +9815,98 @@
   </data>
   <data name="Opt_help_motion_title" xml:space="preserve">
     <value>Источник движения</value>
+  </data>
+  <data name="MFG_standalone_no_build" xml:space="preserve">
+    <value>в сборке MFG Unlock нет standalone (он есть в 1.12.2 и новее)</value>
+  </data>
+  <data name="MFG_standalone_no_build_tag" xml:space="preserve">
+    <value>в MFG Unlock {0} нет standalone (он есть в 1.12.2 и новее)</value>
+  </data>
+  <data name="MFG_standalone_reshade_component" xml:space="preserve">
+    <value>{0} в этой игре работает через ReShade</value>
+  </data>
+  <data name="MFG_standalone_reshade_beside" xml:space="preserve">
+    <value>рядом с игрой уже есть ReShade ({0})</value>
+  </data>
+  <data name="MFG_standalone_name_unknown" xml:space="preserve">
+    <value>{0} не подходит как имя для standalone</value>
+  </data>
+  <data name="MFG_standalone_name_taken" xml:space="preserve">
+    <value>выбранное имя {0} занято другим файлом</value>
+  </data>
+  <data name="MFG_standalone_no_free_name" xml:space="preserve">
+    <value>нет свободного имени файла ({0} заняты)</value>
+  </data>
+  <data name="MFG_standalone_no_folder" xml:space="preserve">
+    <value>не выбрана папка установки</value>
+  </data>
+  <data name="MFG_Unlock_s_standalone_goes_next" xml:space="preserve">
+    <value>Standalone MFG Unlock кладётся рядом с exe игры под этим именем. «Авто» берёт первое свободное из {0}.</value>
+  </data>
+  <data name="MFG_Unlock_standalone_as" xml:space="preserve">
+    <value>MFG Unlock: standalone как {0}, ReShade не нужен. Его параметры записываются в MFGUnlock-Core.ini.</value>
+  </data>
+  <data name="MFG_Unlock_needs_ReShade_here" xml:space="preserve">
+    <value>MFG Unlock не может работать здесь как standalone ({0}): отметьте ReShade, чтобы установить его как аддон ReShade.</value>
+  </data>
+  <data name="MFG_Unlock_ReShade_add_on_untick" xml:space="preserve">
+    <value>MFG Unlock: аддон ReShade. Снимите отметку с ReShade, чтобы запустить его как standalone.</value>
+  </data>
+  <data name="MFG_Unlock_ReShade_add_on_no_standalone" xml:space="preserve">
+    <value>MFG Unlock: аддон ReShade (standalone здесь невозможен: {0}).</value>
+  </data>
+  <data name="none_free" xml:space="preserve">
+    <value>нет свободного</value>
+  </data>
+  <data name="in_use_2" xml:space="preserve">
+    <value>{0} · занято</value>
+  </data>
+  <data name="MFG_Unlock_standalone_file_name" xml:space="preserve">
+    <value>Имя файла standalone MFG Unlock</value>
+  </data>
+  <data name="File_name_the_game_loads_MFG" xml:space="preserve">
+    <value>Имя файла, под которым игра загружает standalone MFG Unlock</value>
+  </data>
+  <data name="About_the_MFG_Unlock_standalone" xml:space="preserve">
+    <value>О standalone MFG Unlock</value>
+  </data>
+  <data name="Frame_generation_preset" xml:space="preserve">
+    <value>Пресет генерации кадров</value>
+  </data>
+  <data name="MFG_Unlock_1_12_2_or_newer_FG_preset" xml:space="preserve">
+    <value>MFG Unlock 1.12.2 или новее. Пресет DLSS Frame Generation для этой игры; перезапустите игру.</value>
+  </data>
+  <data name="Keep_the_preset_of_the_game" xml:space="preserve">
+    <value>Оставить пресет игры или профиля драйвера.</value>
+  </data>
+  <data name="Preset_C" xml:space="preserve">
+    <value>Пресет C</value>
+  </data>
+  <data name="NVIDIA_s_runtime_logs_that_A" xml:space="preserve">
+    <value>По журналу runtime NVIDIA, A выключает перекомпоновку UI.</value>
+  </data>
+  <data name="NVIDIA_s_runtime_logs_that_B" xml:space="preserve">
+    <value>По журналу runtime NVIDIA, B включает перекомпоновку UI.</value>
+  </data>
+  <data name="Preset_C_what_it_changes_is" xml:space="preserve">
+    <value>Пресет C. Что он меняет, не задокументировано.</value>
+  </data>
+  <data name="The_DLSS_Frame_Generation_preset_this" xml:space="preserve">
+    <value>Пресет DLSS Frame Generation для этой игры (MFG Unlock 1.12.2 или новее).</value>
+  </data>
+  <data name="MFG_Unlock_1_12_2_answers_NVIDIA_s" xml:space="preserve">
+    <value>MFG Unlock 1.12.2 и новее отвечают runtime NVIDIA этим пресетом, когда тот читает профиль драйвера, только в этой игре; сам профиль драйвера не меняется. «Настройка игры» оставляет пресет игры или профиля драйвера. По журналу runtime NVIDIA, A выключает перекомпоновку UI, а B включает; что меняет C, не задокументировано. Значение читается при запуске генерации кадров, поэтому после изменения нужен перезапуск игры. Приложение записывает ключ только для MFG Unlock 1.12.2 или новее и для импортированной сборки, версию которой оно не знает (старые сборки игнорируют незнакомый ключ).</value>
+  </data>
+  <data name="Game_setting_Pick_a_preset_only" xml:space="preserve">
+    <value>«Настройка игры». Пробуйте A или B, только если HUD распадается с генерацией кадров, и перезапускайте игру после изменения.</value>
+  </data>
+  <data name="MFG_Unlock_standalone" xml:space="preserve">
+    <value>Standalone MFG Unlock</value>
+  </data>
+  <data name="MFG_Unlock_in_one_dll_for_games" xml:space="preserve">
+    <value>MFG Unlock в одной dll для игр, где ReShade больше ничему не нужен.</value>
+  </data>
+  <data name="Since_1_12_2_each_MFG_Unlock" xml:space="preserve">
+    <value>Начиная с 1.12.2, в каждом релизе MFG Unlock есть ещё mfgunlock-standalone.dll: ядро ReShade с аддоном внутри, которое кладётся рядом с exe игры как dxgi.dll, winmm.dll, dinput8.dll или version.dll. Автор пишет: используйте одно или другое, но не оба сразу. Приложение ставит его, когда MFG Unlock — единственное, чему в игре нужен ReShade: OptiScaler и ReShade не отмечены, не установлены RenoDX HDR, Luma, ограничитель кадров или другой аддон ReShade от приложения, рядом с exe ещё нет ReShade и есть свободное имя файла (имеющуюся dll оно никогда не заменяет). Иначе MFG Unlock ставится как аддон ReShade, как раньше, а строка под компонентами объясняет почему. Если отметить ReShade или позже установить то, чему нужен ReShade, та же установка заменит standalone на аддон; когда ReShade уйдёт, следующая установка вернёт standalone. Параметры MFG Unlock записываются в MFGUnlock-Core.ini рядом с exe вместо ReShade.ini, а «Загружать MFG Unlock рано» превращается там в [MFGUNLOCK] EarlyLoad=1 (1.13.0 на RTX 20/30 выставляет его и сам). Standalone пишет MFGUnlock-Core.log рядом с exe и распаковывает аддон в %LOCALAPPDATA%\MFGUnlock; удаление убирает dll и ini, созданный приложением, а эти два оставляет. Имя файла выбирается в разделе места установки; «Авто» берёт первое свободное.</value>
   </data>
 </root>

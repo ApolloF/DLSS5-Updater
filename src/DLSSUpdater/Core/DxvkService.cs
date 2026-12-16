@@ -76,6 +76,7 @@ public static class DxvkRules
 
     private static string OwnerOf(InstallManifest m, string dll) =>
         m.Opti && string.Equals(m.Proxy, dll, StringComparison.OrdinalIgnoreCase) ? "OptiScaler"
+        : string.Equals(m.MfgStandalone, dll, StringComparison.OrdinalIgnoreCase) ? "MFG Unlock"
         : m.Components.FirstOrDefault(c => c.FileAt(dll) is not null) is { } c ? ComponentRegistry.Find(c.Id)?.Name ?? c.Id
         : Loc.T("another_mod_this_app_installed");
 }

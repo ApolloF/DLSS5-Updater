@@ -152,6 +152,8 @@ public static class Demo
         store.Streamline = Release(LatestStreamline, today.AddDays(-20));
         store.Opti = Release(LatestOpti, today.AddDays(-2), "## Faster NR pass\n- DLSSNR runs about 15% faster with the small model.\n- New tonemap and HDR output options.\n- Fixes the flicker in games that resize their swap chain.");
         store.Mfg = Release(LatestMfg, today.AddDays(-30), "## MFG Unlock\n- Works with Streamline 2.14.\n- Fixes a crash on startup in some Unreal Engine 5 games.");
+        // Like 1.12.2 and newer, the made-up release also has the standalone, so the demo shows that route.
+        store.Mfg.Files.Add((ComponentStore.MfgStandaloneFile, "https://example.invalid/" + ComponentStore.MfgStandaloneFile, null));
         store.Uplift = Release(LatestUplift, today.AddDays(-12), "## GITC Uplift\n- New mask editor.\n- Lower VRAM use with the performance preset.");
         store.ReShade = Release(LatestReShade, today.AddDays(-60));
         // The first two have a release the user has not looked at yet; they show the NEW dot.
@@ -298,8 +300,10 @@ public static class Demo
         var full = o.Opti || o.ReShade || o.Mfg || o.DlssNr || o.RenoDx || o.Lecram || o.Uplift;
         if (full)
         {
+            var standalone = MfgRoute.For(o, targetDir, m, store.MfgHasStandalone(o.MfgTag), store.EffectiveMfgTag(o.MfgTag), o.MfgStandaloneProxy).Proxy;
+            m.MfgStandalone = standalone;
             m.Mode = o.Mode;
-            m.Proxy = o.Proxy;
+            m.Proxy = standalone is null ? o.Proxy : null;
             m.Opti = o.Opti;
             m.ReShade = o.ReShade || o.Opti;
             m.Mfg = o.Mfg;

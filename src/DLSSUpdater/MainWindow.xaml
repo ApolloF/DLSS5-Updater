@@ -1107,12 +1107,16 @@
                         <Button Grid.Column="1" Style="{StaticResource BtnIcon}" Content="&#xE8DA;" Margin="6,0,12,0" ToolTip="{v:Loc Choose_folder}" AutomationProperties.Name="{v:Loc Choose_install_folder}"
                                 Command="{Binding DataContext.BrowseTargetCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                         <ComboBox Grid.Column="2" ItemsSource="{Binding ProxyNames}" SelectedItem="{Binding Proxy}" AutomationProperties.Name="{v:Loc Proxy_file_name}"
-                                  ToolTip="{v:Loc File_name_the_game_loads_the}" />
+                                  ToolTip="{v:Loc File_name_the_game_loads_the}" Visibility="{Binding MfgStandaloneRoute, Converter={StaticResource InvBoolToVis}}" />
+                        <!-- MFG Unlock alone: its standalone is the only file the game loads, under this name. -->
+                        <ComboBox Grid.Column="2" ItemsSource="{Binding MfgProxyChoices}" SelectedItem="{Binding MfgProxyChoice}" AutomationProperties.Name="{v:Loc MFG_Unlock_standalone_file_name}"
+                                  ToolTip="{v:Loc File_name_the_game_loads_MFG}" Visibility="{Binding MfgStandaloneRoute, Converter={StaticResource BoolToVis}}" />
                     </Grid>
                     <DockPanel Margin="0,8,0,0">
                         <Button DockPanel.Dock="Right" Content="{v:Loc Reset_to_auto}" Style="{StaticResource BtnGhost}" Margin="12,0,0,0" Command="{Binding ResetProxyCommand}"
-                                Visibility="{Binding ProxyDiffersFromAuto, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{v:Loc Reset_the_proxy_file_name_to}" />
-                        <TextBlock Text="{Binding ProxyAutoText}" DockPanel.Dock="Right" Style="{StaticResource MutedText}" FontSize="11.5" Margin="12,0,0,0" />
+                                Visibility="{Binding ShowProxyReset, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{v:Loc Reset_the_proxy_file_name_to}" />
+                        <TextBlock Text="{Binding ProxyAutoText}" DockPanel.Dock="Right" Style="{StaticResource MutedText}" FontSize="11.5" Margin="12,0,0,0"
+                                   Visibility="{Binding MfgStandaloneRoute, Converter={StaticResource InvBoolToVis}}" />
                         <TextBlock Text="{Binding ProxyHint}" Style="{StaticResource MutedText}" FontSize="11.5" TextWrapping="Wrap" />
                     </DockPanel>
 
@@ -1202,13 +1206,26 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <StackPanel Margin="34,0,16,10">
-                                <DockPanel>
+                                <DockPanel Visibility="{Binding MfgStandaloneRoute, Converter={StaticResource InvBoolToVis}}">
                                     <Button DockPanel.Dock="Right" Style="{StaticResource InfoBtn}" CommandParameter="reshade-dll-name" VerticalAlignment="Top"
                                             ToolTip="{Binding Source=reshade-dll-name, Converter={StaticResource HelpTip}}" AutomationProperties.Name="{v:Loc About_the_ReShade_file_name}" />
                                     <TextBlock Text="{Binding ReShadeTargetText, StringFormat={v:Loc ReShade_file_fmt}}" Style="{StaticResource MutedText}" FontSize="12" TextWrapping="Wrap" />
                                 </DockPanel>
                                 <TextBlock Text="{Binding ReShadeForeignWarning}" Foreground="{StaticResource Warn}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
                                            Visibility="{Binding HasReShadeForeignWarning, Converter={StaticResource BoolToVis}}" />
+                                <DockPanel Margin="0,4,0,0" Visibility="{Binding HasMfgRouteText, Converter={StaticResource BoolToVis}}">
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource InfoBtn}" CommandParameter="mfg-standalone" VerticalAlignment="Top"
+                                            ToolTip="{Binding Source=mfg-standalone, Converter={StaticResource HelpTip}}" AutomationProperties.Name="{v:Loc About_the_MFG_Unlock_standalone}" />
+                                    <TextBlock Text="{Binding MfgRouteText}" FontSize="12" TextWrapping="Wrap">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource MutedText}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding MfgRouteWarns}" Value="True"><Setter Property="Foreground" Value="{StaticResource Warn}" /></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </DockPanel>
                             </StackPanel>
                             <StackPanel Margin="16,4,16,12" Visibility="{Binding BothAddonsEnabled, Converter={StaticResource BoolToVis}}">
                                 <Grid>
