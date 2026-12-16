@@ -46,20 +46,22 @@ The app takes the standalone only when MFG Unlock is the only injector for the g
    ReLimiter, Display Commander, Luma, HSF, Feeder);
 3. no ReShade beside the exe by upstream's rule (`MfgRoute.ReShadeBeside`), once this install has taken out the files of ours it removes
    (our ReShade proxy or `ReShade64.dll`, our OptiScaler proxy, the old standalone) and put back what they replaced;
-4. the build has the dll: on disk (`<cache>\mfgunlock\<tag>\mfgunlock-standalone.dll`, or imported beside the add-on as `local`), or listed
+4. the build has the dll (a standalone whose download or check fails is not kept, the tag is cached with the add-on only and the next online
+   install tries again): on disk (`<cache>\mfgunlock\<tag>\mfgunlock-standalone.dll`, or imported beside the add-on as `local`), or listed
    by the release GitHub just returned (the install downloads it). Offline only what is on disk counts;
 5. a free file name: the game's pick (`GameOverride.MfgStandaloneProxy`, chosen in Install location while the route is standalone), else the
-   first of `dxgi.dll`, `winmm.dll`, `dinput8.dll`, `version.dll` (upstream's README list) with no file beside the exe. Our own standalone
+   name the standalone already has while it is ours and there (so an update never moves it), else the first of `dxgi.dll`, `winmm.dll`, `dinput8.dll`, `version.dll` (upstream's README list) with no file beside the exe. Our own standalone
    counts as free; another file never does, so the route never replaces a dll (Place keeps its backup step anyway).
 
 Otherwise the add-on route applies, unchanged: next to OptiScaler the install brings ReShade (OptiScaler loads it); in ReShade + add-ons
 mode ticking MFG Unlock ticks ReShade, and an install with MFG Unlock and both injectors off still refuses. The install log and the line under
 the component table say why the standalone was not possible. On the game page ticking MFG Unlock doesn't tick ReShade and unticking ReShade
 leaves MFG Unlock on while the standalone is possible (`ComponentTable.Follow(..., standaloneOk)`); when it stops being possible while those
-ticks take it (another build, a name taken), ReShade is ticked again and the route line says so.
+ticks take it (another build, a name taken), ReShade is ticked again and the route line says so. Method cards never take out a ReShade of
+ours that is installed in the game for the standalone; only unticking the ReShade row does.
 
 Switching: an install that brings ReShade (the ReShade row, RenoDX HDR or another add-on through `ReShadeAddonHost`, OptiScaler) takes the
-standalone out before ReShade is placed (its name may be ReShade's proxy) and puts the add-on in, in the same run; with ReShade gone and the
+standalone out before ReShade is placed (its name may be ReShade's proxy) and puts the add-on of the same build in, in the same run; with ReShade gone and the
 conditions above met again, the next install swaps back and takes the add-on out. A DLSS-only update leaves either as it is.
 
 Record: the legacy MFG fields stay (`Mfg`, `MfgTag` for both routes, so `KeepingInstalledVersions`, the cache cleanup, `KnownInstalls`

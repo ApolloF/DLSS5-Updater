@@ -524,22 +524,13 @@ public sealed partial class ComponentStore
             if (IsCached(Component.MfgUnlock, r.Tag))
             {
                 if (standalone.Name is not null && !File.Exists(standalonePath))
-                {
-                    // Only the standalone route needs it: a failed fetch leaves the add-on usable and the route falls back to it.
-                    try
-                    {
-                        await DownloadMfgFileAsync(standalone, standalonePath, r.Tag, progress, ct);
-                        Log.Info($"Cached the MFG Unlock {r.Tag} standalone");
-                    }
-                    catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or IOException or InvalidDataException or TaskCanceledException)
-                    { Log.Warn($"MFG Unlock {r.Tag}: the standalone could not be downloaded ({ex.Message})"); }
-                }
+                    await TryDownloadStandaloneAsync(standalone, standalonePath, r.Tag, progress, ct);
                 return file;
             }
             if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_MFG_Unlock_is_incomplete"));
 
             await DownloadMfgFileAsync(r.Files[0], file, r.Tag, progress, ct);
-            if (standalone.Name is not null) await DownloadMfgFileAsync(standalone, standalonePath, r.Tag, progress, ct);
+            if (standalone.Name is not null) await TryDownloadStandaloneAsync(standalone, standalonePath, r.Tag, progress, ct);
             MarkComplete(Component.MfgUnlock, r);
             Log.Info($"Cached MFG Unlock {r.Tag}");
             return file;
@@ -547,10 +538,32 @@ public sealed partial class ComponentStore
         finally { _locks[Component.MfgUnlock].Release(); }
     }
 
+    /// <summary>Downloads and verifies the asset under a temporary name; only a verified file ever takes <paramref name="path"/>.</summary>
     private async Task DownloadMfgFileAsync((string Name, string Url, string? Sha256) asset, string path, string tag, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
-        await _gh.DownloadAsync(asset.Url, path, Loc.F("MFG_Unlock_3", tag), progress, ct);
-        await VerifyAsync(path, asset.Sha256, ct);
+        var unverified = path + ".unverified";
+        try
+        {
+            await _gh.DownloadAsync(asset.Url, unverified, Loc.F("MFG_Unlock_3", tag), progress, ct);
+            await VerifyAsync(unverified, asset.Sha256, ct);
+            File.Move(unverified, path, true);
+        }
+        finally { FileUtil.TryDeleteFile(unverified); }
+    }
+
+    /// <summary>
+    /// Only the standalone route needs the standalone: a failed download or check leaves the add-on usable (the route falls back to it) and a
+    /// later online call fetches it again. Cancelling still cancels.
+    /// </summary>
+    private async Task TryDownloadStandaloneAsync((string Name, string Url, string? Sha256) asset, string path, string tag, IProgress<TransferProgress>? progress, CancellationToken ct)
+    {
+        try
+        {
+            await DownloadMfgFileAsync(asset, path, tag, progress, ct);
+            Log.Info($"Cached the MFG Unlock {tag} standalone");
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or IOException or InvalidDataException or TaskCanceledException)
+        { Log.Warn($"MFG Unlock {tag}: the standalone could not be downloaded ({ex.Message}); the add-on works without it"); }
     }
 
     /// <summary>Tag recorded for an MFG Unlock add-on the user imported instead of a release.</summary>

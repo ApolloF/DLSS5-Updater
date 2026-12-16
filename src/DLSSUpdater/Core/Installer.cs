@@ -72,8 +72,6 @@ public sealed record InstallOptions
         Mfg = Mfg && m.MfgTag is { } mt && ComponentStore.HasMfg(mt),
         KeepMfg = Mfg && !(m.MfgTag is { } kt && ComponentStore.HasMfg(kt)),
         MfgTag = m.MfgTag,
-        // The standalone keeps its file name, so an automatic reinstall doesn't move it.
-        MfgStandaloneProxy = MfgStandaloneProxy ?? m.MfgStandalone,
         UpliftTag = m.UpliftTag,
         DlssNrId = m.DlssNrId,
         RenoDxId = m.RenoDxId ?? RenoDxId,
@@ -301,9 +299,11 @@ public sealed partial class Installer(ComponentStore store)
                 if (!o.ReShade && m.ReShade && !o.ReShadeOnly && pkg is not null) RemoveReShade(ctx);
                 // Never the standalone next to a ReShade or OptiScaler of ours, nor next to the add-on: it goes before they are placed (its
                 // name may be the proxy ReShade takes), or moves when its name changes. Without the add-on to take over, MFG Unlock goes with it.
-                if (m.MfgStandalone is { } placed && (reshade is not null || pkg is not null || mfg is not null && !placed.Equals(mfgRoute.Proxy, StringComparison.OrdinalIgnoreCase)))
+                // A record without MFG Unlock that still names a standalone (an older app version took the add-on out) loses it too.
+                if (m.MfgStandalone is { } placed && (!m.Mfg || reshade is not null || pkg is not null
+                                                     || mfg is not null && !placed.Equals(mfgRoute.Proxy, StringComparison.OrdinalIgnoreCase)))
                 {
-                    if (mfg is null) RemoveMfg(ctx);
+                    if (mfg is null && m.Mfg) RemoveMfg(ctx);
                     else RemoveMfgStandalone(ctx);
                 }
 
@@ -345,12 +345,19 @@ public sealed partial class Installer(ComponentStore store)
                 }
                 if (mfg is not null && mfgRoute.Proxy is { } standaloneName)
                 {
-                    // One file or the other, never both: the add-on of an earlier run goes.
+                    // The record names the standalone before the file is in place, so a run stopped part-way never leaves a dll of ours the next
+                    // run takes for someone else's; a failed placement puts the record back. One file or the other, never both: the add-on of an
+                    // earlier run goes once the standalone is there.
+                    var before = (m.MfgStandalone, m.Mfg, m.MfgTag);
+                    (m.MfgStandalone, m.Mfg, m.MfgTag) = (standaloneName, true, mfgTag);
+                    try { Place(ctx, standalone!, Path.Combine(targetDir, standaloneName)); }
+                    catch
+                    {
+                        (m.MfgStandalone, m.Mfg, m.MfgTag) = before;
+                        TryPersist(ctx);
+                        throw;
+                    }
                     RemoveOwned(ctx, Path.Combine(targetDir, ComponentStore.MfgFile));
-                    Place(ctx, standalone!, Path.Combine(targetDir, standaloneName));
-                    m.MfgStandalone = standaloneName;
-                    m.Mfg = true;
-                    m.MfgTag = mfgTag;
                     WriteMfgCoreIni(ctx, o, mfgTag);
                     Log.Info($"  {standaloneName} ← MFG Unlock {mfgTag} standalone (no ReShade in this game)");
                 }
@@ -1323,6 +1330,13 @@ public sealed partial class Installer(ComponentStore store)
         foreach (var name in OptiSources.All.SelectMany(x => x.ExtraFiles).Distinct())
             RemoveOwned(ctx, Path.Combine(ctx.Target, name));
         if (m.Opti || m.DlssNr) Log.Info($"  {OptiSources.NameOf(m.OptiTag)} removed (ReShade + add-ons mode)");
+        // Next to OptiScaler, ReShade is the ReShade64.dll that just went; a run that installs ReShade records it again.
+        if (m.Mode == InstallMode.OptiScaler && m.ReShade)
+        {
+            m.ReShade = false;
+            m.ReShadeSha = null;
+            m.ReShadeId = null;
+        }
         m.Opti = false;
         m.OptiTag = null;
         m.OptiIni.Clear();

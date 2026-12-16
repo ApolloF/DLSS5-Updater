@@ -145,13 +145,16 @@ public sealed class MfgStandaloneTests : IDisposable
         var m = new InstallManifest { Mode = InstallMode.ReShadeOnly, ReShade = true, Proxy = "dxgi.dll", MfgStandalone = "winmm.dll", Files = ["dxgi.dll", "winmm.dll"] };
 
         Assert.Null(MfgRoute.ReShadeBeside(dir, m));
-        Assert.Equal("dxgi.dll", MfgRoute.PickProxy(dir, m, null).Proxy);
+        Assert.Null(MfgRoute.After(dir, m, "dxgi.dll"));
+        // Auto keeps the name the standalone has.
+        Assert.Equal("winmm.dll", MfgRoute.PickProxy(dir, m, null).Proxy);
+        Assert.Equal("dxgi.dll", MfgRoute.PickProxy(dir, m, "dxgi.dll").Proxy);
 
         // Our ReShade replaced the user's own ReShade: removing ours brings that one back.
         m.Backups.Add(new BackupEntry { Original = "dxgi.dll", Backup = "dxgi.dll.dlssbak" });
         Write(Path.Combine(InstallManifest.BackupDirFor(dir), "dxgi.dll.dlssbak"), "ReShadeVersion (the user's)");
         Assert.Equal("dxgi.dll", MfgRoute.ReShadeBeside(dir, m));
-        Assert.Equal("winmm.dll", MfgRoute.PickProxy(dir, m, null).Proxy);
+        Assert.False(MfgRoute.PickProxy(dir, m, "dxgi.dll").Standalone);
     }
 
     [Fact]
@@ -223,8 +226,10 @@ public sealed class MfgStandaloneTests : IDisposable
         Assert.Equal("STANDALONE", T("version.dll"));
         Assert.False(Has("winmm.dll"));
 
-        // Moved to another name: the old file goes.
+        // Auto keeps the name it has; another name picked moves it and the old file goes.
         await installer.InstallAsync(Game(), _target, MfgOnly, null, default);
+        Assert.Equal("STANDALONE", T("version.dll"));
+        await installer.InstallAsync(Game(), _target, MfgOnly with { MfgStandaloneProxy = "winmm.dll" }, null, default);
         Assert.Equal("STANDALONE", T("winmm.dll"));
         Assert.False(Has("version.dll"));
         Assert.Equal("winmm.dll", InstallManifest.Read(_target)!.MfgStandalone);
@@ -299,6 +304,23 @@ public sealed class MfgStandaloneTests : IDisposable
         Assert.Equal("ADDON", T(ComponentStore.MfgFile));
         Assert.Null(m.MfgStandalone);
         Assert.True(m is { Mfg: true, ReShade: true });
+    }
+
+    [Fact]
+    public async Task AnHdrInstall_KeepsTheMfgUnlockBuildTheGameHas()
+    {
+        SeedMfg("1.12.2", "ADDON-1122", "STANDALONE-1122");
+        File.Delete(Path.Combine(_target, "dxgi.dll"));
+        var installer = new Installer(_store);
+        await installer.InstallAsync(Game(), _target, MfgOnly, null, default);
+        SeedMfg("1.13.0", "ADDON-1130", "STANDALONE-1130");
+
+        await new ReShadeAddonHost(_store, installer).EnsureAsync(Game(), _target, new HdrReShade(Proxy: "dxgi.dll"), new AddonPurpose("RenoDX HDR", "old"), null, default);
+
+        var m = InstallManifest.Read(_target)!;
+        Assert.Equal("ADDON-1122", T(ComponentStore.MfgFile));
+        Assert.Equal("1.12.2", m.MfgTag);
+        Assert.Null(m.MfgStandalone);
     }
 
     [Fact]
@@ -387,23 +409,100 @@ public sealed class MfgStandaloneTests : IDisposable
     // ---------- keeping the installed version ----------
 
     [Fact]
-    public async Task AutomaticReinstalls_AndTheCacheCleanup_KeepAStandaloneGamesRelease()
+    public async Task UpdateAll_KeepsTheStandalonesName_AndTheCacheCleanupKeepsAStandaloneGamesRelease()
     {
         SeedMfg("1.12.2", "ADDON-1122", "STANDALONE-1122");
         var installer = new Installer(_store);
         await installer.InstallAsync(Game(), _target, MfgOnly with { MfgStandaloneProxy = "version.dll" }, null, default);
-        SeedMfg("1.13.0", "ADDON", "STANDALONE");
         var m = InstallManifest.Read(_target)!;
-
-        var held = MfgOnly.KeepingInstalledVersions(m);
-        Assert.True(held.Mfg);
-        Assert.Equal("1.12.2", held.MfgTag);
-        Assert.Equal("version.dll", held.MfgStandaloneProxy);
-        await installer.InstallAsync(Game(), _target, held, null, default);
-        Assert.Equal("STANDALONE-1122", T("version.dll"));
-
         Assert.DoesNotContain(_store.StaleDownloads(new AppSettings(), [m]), i => i.Path == ComponentStore.TagDir(Component.MfgUnlock, "1.12.2"));
-        Assert.Contains(_store.StaleDownloads(new AppSettings(), []), i => i.Path == ComponentStore.TagDir(Component.MfgUnlock, "1.12.2"));
+
+        // dxgi.dll is free now and the game has no name of its own picked: Update all still keeps version.dll.
+        File.Delete(Path.Combine(_target, "dxgi.dll"));
+        SeedMfg("1.13.0", "ADDON", "STANDALONE");
+        var vm = NewPage();
+        var o = vm.UpdateOptions(m);
+        Assert.Null(o.MfgStandaloneProxy);
+        await installer.InstallAsync(Game(), _target, o, null, default);
+
+        m = InstallManifest.Read(_target)!;
+        Assert.Equal("STANDALONE", T("version.dll"));
+        Assert.False(Has("dxgi.dll"));
+        Assert.Equal("version.dll", m.MfgStandalone);
+        Assert.Equal("1.13.0", m.MfgTag);
+        Assert.Contains(_store.StaleDownloads(new AppSettings(), [m]), i => i.Path == ComponentStore.TagDir(Component.MfgUnlock, "1.12.2"));
+    }
+
+    [Fact]
+    public async Task FromOptiScalerWithReShade_ToTheStandalone_TheRecordLosesReShade_AndUpdateAllKeepsTheStandalone()
+    {
+        SeedMfg("1.13.0", "ADDON", "STANDALONE");
+        File.Delete(Path.Combine(_target, "dxgi.dll"));
+        Write(Path.Combine(_target, "dxgi.dll"), "OPTI");
+        Write(Path.Combine(_target, ComponentStore.ReShadeFile), "RESHADE");
+        Write(Path.Combine(_target, ComponentStore.MfgFile), "ADDON");
+        new InstallManifest
+        {
+            Mode = InstallMode.OptiScaler, Opti = true, OptiTag = "v0.1.30-f5", Proxy = "dxgi.dll", ReShade = true, ReShadeSha = "abc", ReShadeId = "abc",
+            Mfg = true, MfgTag = "1.13.0", Files = ["Game\\Binaries\\Win64\\dxgi.dll", "Game\\Binaries\\Win64\\ReShade64.dll", "Game\\Binaries\\Win64\\" + ComponentStore.MfgFile],
+            RootRel = "..\\..\\..",
+        }.Save(_target);
+
+        await new Installer(_store).InstallAsync(Game(), _target, MfgOnly, null, default);
+
+        var m = InstallManifest.Read(_target)!;
+        Assert.Equal("STANDALONE", T("dxgi.dll"));
+        Assert.False(Has(ComponentStore.ReShadeFile));
+        Assert.False(Has(ComponentStore.MfgFile));
+        Assert.True(m is { ReShade: false, ReShadeSha: null, ReShadeId: null, Opti: false, Mode: InstallMode.ReShadeOnly, MfgStandalone: "dxgi.dll" });
+
+        var o = NewPage().UpdateOptions(m);
+        Assert.False(o.ReShade);
+        await new Installer(_store).InstallAsync(Game(), _target, o, null, default);
+        m = InstallManifest.Read(_target)!;
+        Assert.Equal("STANDALONE", T("dxgi.dll"));
+        Assert.Equal("dxgi.dll", m.MfgStandalone);
+        Assert.False(m.ReShade);
+    }
+
+    [Fact]
+    public async Task AFailedPlacement_LeavesTheAddonRouteAndARecordThatMatchesTheFolder()
+    {
+        SeedMfg("1.13.0", "ADDON", "STANDALONE");
+        var installer = new Installer(_store);
+        await installer.InstallAsync(Game(), _target, MfgOnly with { ReShade = true, Proxy = "d3d12.dll" }, null, default);
+        Assert.Equal("ADDON", T(ComponentStore.MfgFile));
+        // Something in the way of the file the standalone goes to (winmm.dll looks free: it is a folder).
+        Directory.CreateDirectory(Path.Combine(_target, "winmm.dll"));
+
+        await Assert.ThrowsAnyAsync<Exception>(() => installer.InstallAsync(Game(), _target, MfgOnly, null, default));
+
+        var m = InstallManifest.Read(_target)!;
+        Assert.Null(m.MfgStandalone);
+        Assert.True(m.Mfg);
+        Assert.Equal("ADDON", T(ComponentStore.MfgFile));
+        Assert.Contains(m.Files, f => f.EndsWith(ComponentStore.MfgFile, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(m.Files, f => f.EndsWith("winmm.dll", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task AStandaloneAnOlderVersionLeftWithoutMfgUnlock_GoesWithTheNextInstall()
+    {
+        SeedMfg("1.13.0", "ADDON", "STANDALONE");
+        var before = Snapshot();
+        var installer = new Installer(_store);
+        await installer.InstallAsync(Game(), _target, MfgOnly, null, default);
+        // An older version took MFG Unlock "out": the add-on it knows, not the standalone it kept in the record.
+        var m = InstallManifest.Read(_target)!;
+        m.Mfg = false;
+        m.MfgTag = null;
+        m.Save(_target);
+
+        await installer.InstallAsync(Game(), _target, MfgOnly with { Mfg = false }, null, default);
+
+        Assert.False(Has("winmm.dll"));
+        Assert.Null(InstallManifest.Read(_target)?.MfgStandalone);
+        Assert.Equal(before, Snapshot());
     }
 
     // ---------- the cache ----------
@@ -487,6 +586,25 @@ public sealed class MfgStandaloneTests : IDisposable
     }
 
     [Fact]
+    public async Task AStandaloneThatFailsItsCheck_NeverSitsInTheCache_AndTheAddonStillInstalls()
+    {
+        var wrong = $"{{\"name\":\"{ComponentStore.MfgStandaloneFile}\",\"browser_download_url\":\"https://example.invalid/1.13.0/{ComponentStore.MfgStandaloneFile}\",\"digest\":\"sha256:{new string('0', 64)}\"}}";
+        var store = new ComponentStore(new GitHubClient(Releases($"[{{\"tag_name\":\"1.13.0\",\"assets\":[{Asset("1.13.0", ComponentStore.MfgFile, AddonBytes)},{wrong}]}}]")), () => true);
+        await store.RefreshAsync(default);
+
+        var addon = await store.EnsureMfgAsync(null, null, default);
+
+        Assert.Equal(AddonBytes, File.ReadAllBytes(addon));
+        Assert.True(ComponentStore.IsCached(Component.MfgUnlock, "1.13.0"));
+        var dir = ComponentStore.TagDir(Component.MfgUnlock, "1.13.0");
+        Assert.Equal(new[] { ".complete", ComponentStore.MfgFile }.Order(StringComparer.Ordinal), Directory.GetFiles(dir).Select(f => Path.GetFileName(f)).Order(StringComparer.Ordinal));
+        Assert.Null(store.MfgStandalonePath(null));
+        // Asked again online, it tries again and still keeps nothing unverified.
+        await store.EnsureMfgAsync(null, null, default);
+        Assert.Equal(2, Directory.GetFiles(dir).Length);
+    }
+
+    [Fact]
     public void AnImport_TakesTheStandaloneBesideTheAddon_AndANewImportWithoutOneDropsIt()
     {
         var release = Path.Combine(_tmp, "download");
@@ -516,7 +634,47 @@ public sealed class MfgStandaloneTests : IDisposable
         return new GameViewModel(info, new Services { Settings = new AppSettings(), Store = _store, Installer = new Installer(_store) });
     }
 
+    private GameViewModel NewPage()
+    {
+        var info = Game();
+        info.Id = _root;
+        info.Installs = [_target];
+        return new GameViewModel(info, new Services { Settings = new AppSettings(), Store = _store, Installer = new Installer(_store) });
+    }
+
     private static ComponentRow Row(GameViewModel vm, string key) => vm.Components.Single(c => c.Key == key);
+
+    private static MethodRow Card(Method method, InstallMode? mode, params string[] components) =>
+        new(new MethodOption(method, method.ToString(), Availability.Available, "reason", components, [], mode, false), false);
+
+    [Fact]
+    public async Task SwitchingCards_KeepsAnInstalledReShade_OnlyUntickingItTakesTheStandalone()
+    {
+        SeedMfg("1.13.0", "ADDON", "STANDALONE");
+        await new Installer(_store).InstallAsync(Game(), _target, MfgOnly with { ReShade = true, Proxy = "d3d12.dll" }, null, default);
+        var vm = NewPage();
+        Assert.True(Row(vm, "reshade").Enabled);
+        Assert.True(Row(vm, "mfg").Enabled);
+        vm.Methods.Clear();
+        vm.AddOns.Clear();
+        var withReShade = Card(Method.NeuralAddon, InstallMode.ReShadeOnly, ComponentRegistry.ReShade, ComponentRegistry.DlssNr, ComponentRegistry.Lecram);
+        var dlss = Card(Method.DlssUpdate, null, ComponentRegistry.Dlss);
+        var mfg = Card(Method.MfgUnlock, null, ComponentRegistry.MfgUnlock);
+        vm.Methods.Add(withReShade);
+        vm.Methods.Add(dlss);
+        vm.AddOns.Add(mfg);
+        vm.PickMethodCommand.Execute(withReShade);
+
+        vm.PickMethodCommand.Execute(dlss);
+
+        Assert.True(Row(vm, "reshade").Enabled);
+        Assert.True(Row(vm, "mfg").Enabled);
+        Assert.False(vm.MfgStandaloneRoute);
+
+        Row(vm, "reshade").Enabled = false;
+        Assert.True(Row(vm, "mfg").Enabled);
+        Assert.True(vm.MfgStandaloneRoute);
+    }
 
     [Fact]
     public void ThePage_RunsMfgUnlockAloneAsTheStandalone_AndSaysSo()

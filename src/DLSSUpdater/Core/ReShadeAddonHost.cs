@@ -37,7 +37,8 @@ public sealed class ReShadeAddonHost(ComponentStore store, Installer installer)
             Mode = InstallMode.ReShadeOnly, ReShade = true, Proxy = target.DllName ?? ReShadeNaming.Default,
             ReShadeVulkan = target.VulkanLayer, ReShadeBuildPick = setup.BuildPick,
             ReShadeOverrides = setup.Overrides ?? [], ReShadeTemplate = setup.Template ?? [],
-            Mfg = m?.Mfg == true, KeepMfg = m?.Mfg == true,
+            // MFG Unlock stays at the build the game has (a standalone becomes that build's add-on); one that left the cache takes the newest.
+            Mfg = m?.Mfg == true, KeepMfg = m?.Mfg == true, MfgTag = m?.MfgTag is { } mfgTag && ComponentStore.HasMfg(mfgTag) ? mfgTag : null,
             DlssNr = m?.DlssNr == true, DlssNrId = m?.DlssNrId,
             Streamline = m?.Streamline == true && game.Streamline.Count > 0,
         };

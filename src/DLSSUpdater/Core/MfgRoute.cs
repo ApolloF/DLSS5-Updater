@@ -65,12 +65,17 @@ public static class MfgRoute
         Ticked(o) ? Availability(dir, m, hasStandalone, tag, wanted) : new(null, null);
 
     /// <summary>
-    /// The file name for the standalone: <paramref name="wanted"/>, or the first of <see cref="ProxyNames"/> with no file beside the exe.
+    /// The file name for the standalone: <paramref name="wanted"/>, else the name it has now (ours and there), else the first of
+    /// <see cref="ProxyNames"/> with no file beside the exe.
     /// A file this install takes out (the standalone or the proxy of ours) counts as free, unless it put back an original there. Never a
     /// name another file holds.
     /// </summary>
     public static Choice PickProxy(string dir, InstallManifest? m, string? wanted)
     {
+        // Auto keeps the name the standalone already has while it is ours and there, so an update never moves it.
+        if (wanted is null && m?.MfgStandalone is { } current && ProxyNames.Contains(current, StringComparer.OrdinalIgnoreCase)
+            && File.Exists(Path.Combine(dir, current)) && Entry(m, dir, Path.Combine(dir, current)) is { } rel && m.Owns(rel))
+            return new(current, null);
         if (wanted is not null)
             return !ProxyNames.Contains(wanted, StringComparer.OrdinalIgnoreCase) ? new(null, Loc.F("MFG_standalone_name_unknown", wanted))
                 : After(dir, m, wanted) is null ? new(wanted, null) : new(null, Loc.F("MFG_standalone_name_taken", wanted));
