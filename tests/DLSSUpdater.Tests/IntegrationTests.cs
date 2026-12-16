@@ -1,5 +1,6 @@
 ﻿using DLSSUpdater.Core;
 using DLSSUpdater.Scan;
+using DLSSUpdater.ViewModels;
 
 namespace DLSSUpdater.Tests;
 
@@ -51,6 +52,15 @@ public class IntegrationTests
         await installer.InstallAsync(info, target, o, null, default);
 
         Assert.True(Installer.IsOptiScaler(Path.Combine(target, "dxgi.dll")));
+        // F5 0.1.42's zip adds OptiScaler\nr_kernels (the Kernels page); the package folder is mirrored whole, so it comes along.
+        if (FileUtil.ParseTag(OptiSources.RawTag(store.Opti!.Tag)) >= FileUtil.ParseTag("v0.1.42"))
+            Assert.True(Directory.Exists(Path.Combine(target, "OptiScaler", "nr_kernels")), "OptiScaler\\nr_kernels missing after the install");
+        // Every key the app writes exists in the newest build's real ini, and the build is not newer than the tested one.
+        var managed = SettingsOptions.Nr([]).Concat(SettingsOptions.Picture([])).Concat(SettingsOptions.Overlay([])).Concat(SettingsOptions.Present([]))
+            .Concat(SettingsOptions.Tonemap([])).Concat(SettingsOptions.HdrOutput([])).Select(o => (o.Section, o.Key));
+        var compat = await OptiCompat.CheckAsync(new GitHubClient(), store.Opti.Tag, managed, default);
+        Assert.Empty(compat.MissingKeys);
+        Assert.False(compat.NewerThanTested, compat.Summary);
         var sr = FileUtil.ReadVersion(Path.Combine(target, "nvngx_dlss.dll"));
         Assert.Equal(store.Dlss!.Version!.Major, sr!.Major);
         var ini = IniFile.Load(Path.Combine(target, "OptiScaler.ini"));
