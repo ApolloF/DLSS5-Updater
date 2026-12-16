@@ -8066,6 +8066,9 @@
   <data name="The_wiki_lists_this_game" xml:space="preserve">
     <value> Игра указана в вики.</value>
   </data>
+  <data name="The_RenoDX_wiki_lists_this_game_as_Unreal" xml:space="preserve">
+    <value>Сканирование не нашло Unreal Engine 4 или 5, но в вики RenoDX эта игра указана как игра на Unreal. </value>
+  </data>
   <data name="The_catalog_has_no_generic_Unreal" xml:space="preserve">
     <value>В каталоге сейчас нет общей сборки Unreal.</value>
   </data>

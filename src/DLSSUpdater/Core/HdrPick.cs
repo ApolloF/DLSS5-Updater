@@ -56,12 +56,13 @@ public sealed record UeSettings(UeMethod Method, bool Known, IReadOnlyList<(stri
     public static int ModeValue(string? mode) => mode switch { "output-size" => 1, "output-ratio" => 2, "any-size" => 3, _ => 0 };
 
     /// <summary>
-    /// The catalog's entry for the game when it has one. Without one: UE4 and games whose Unreal version is unknown take the upgrade
+    /// The catalog's entry for the game when it has one. An entry without a native or ini method is a wiki "SDR to HDR" row: the
+    /// upgrade path, the add-on's own default. Without an entry: UE4 and games whose Unreal version is unknown take the upgrade
     /// path (no Engine.ini edit); UE5 takes the native path with HDR switched on in Engine.ini.
     /// </summary>
     public static UeSettings For(GameTech tech, CatalogEngineGame? entry)
     {
-        if (entry?.Method is "native" or "ini" or "upgrade")
+        if (entry is not null)
         {
             var method = entry.Method switch { "native" => UeMethod.Native, "ini" => UeMethod.Ini, _ => UeMethod.Upgrade };
             return new UeSettings(method, true,
@@ -139,7 +140,13 @@ public sealed class HdrPicker
                 GameEngine.Unity => UnityId,
                 _ => null,
             };
-            if (tech.Engine == GameEngine.UnrealLegacy)
+            // A stray .u/.upk file makes a UE4/5 game look like UE3, and some layouts hide the engine: the wiki's Unreal tables know better.
+            if ((tech.Engine is GameEngine.Unknown or GameEngine.UnrealLegacy) && ListedAsUnreal(game.Name))
+            {
+                engine = UnrealId;
+                why = Loc.T("The_RenoDX_wiki_lists_this_game_as_Unreal");
+            }
+            else if (tech.Engine == GameEngine.UnrealLegacy)
                 return None(Loc.T("Unreal_Engine_3_and_older_aren"));
             if (engine is null)
                 return None(tech.Engine == GameEngine.Unknown
@@ -277,6 +284,13 @@ public sealed class HdrPicker
 
     private static string Blocked(string name, string? reason) =>
         Loc.F("is_blocked_in_the_catalog", name) + (string.IsNullOrWhiteSpace(reason) ? "." : $": {reason.Trim().TrimEnd('.')}.");
+
+    /// <summary>The game is on the wiki's Unreal Extended or generic Unreal table under its exact name (no "contains": this overrides the scan).</summary>
+    private bool ListedAsUnreal(string gameName)
+    {
+        var key = GameMatcher.Normalize(gameName);
+        return key.Length > 0 && _engineGames.Any(g => g.Key == key && g.Game.Engine is UeExtendedId or UnrealId);
+    }
 
     private CatalogEngineGame? FindEngineGame(string engine, string gameName)
     {
