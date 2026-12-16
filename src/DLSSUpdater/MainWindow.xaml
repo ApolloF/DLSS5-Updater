@@ -992,6 +992,10 @@
                             <Border Style="{StaticResource Card}" Padding="16,4">
                                 <ItemsControl ItemsSource="{Binding OverlayRows}" ItemTemplate="{StaticResource GameOptionRow}" />
                             </Border>
+                            <TextBlock Text="{v:Loc VULKAN_V_SYNC}" Style="{StaticResource SectionTitle}" />
+                            <Border Style="{StaticResource Card}" Padding="16,4">
+                                <ItemsControl ItemsSource="{Binding PresentRows}" ItemTemplate="{StaticResource GameOptionRow}" />
+                            </Border>
                             <TextBlock Text="{v:Loc HDR_TONE_MAPPING}" Style="{StaticResource SectionTitle}" />
                             <Border Style="{StaticResource Card}" Padding="16,4">
                                 <ItemsControl ItemsSource="{Binding TonemapRows}" ItemTemplate="{StaticResource GameOptionRow}" />
@@ -2579,6 +2583,10 @@
                                             <TextBlock Text="{v:Loc FPS_OVERLAY_SENSORS}" Style="{StaticResource SectionTitle}" />
                                             <Border Style="{StaticResource Card}" Padding="16,4">
                                                 <ItemsControl ItemsSource="{Binding OverlayOptions}" ItemTemplate="{StaticResource OptionRow}" />
+                                            </Border>
+                                            <TextBlock Text="{v:Loc VULKAN_V_SYNC}" Style="{StaticResource SectionTitle}" />
+                                            <Border Style="{StaticResource Card}" Padding="16,4">
+                                                <ItemsControl ItemsSource="{Binding PresentOptions}" ItemTemplate="{StaticResource OptionRow}" />
                                             </Border>
                                             <TextBlock Text="{v:Loc HDR_TONE_MAPPING}" Style="{StaticResource SectionTitle}" />
                                             <Border Style="{StaticResource Card}" Padding="16,4">

@@ -79,6 +79,21 @@ public static class OptiSources
         "FpsOverlayShowCpuHotspot", "FpsOverlayShowCpuUsage",
     ];
 
+    /// <summary>F5 0.1.41's neural rendering keys (skin mask, per-region look, skin softening, Compress screen edges, fill unmatched motion), all in [DlssNr].</summary>
+    private static readonly string[] Nr041Keys =
+    [
+        "ModelSkinMask", "ModelSkinMaskAnyModel", "SkinMaskSource", "SkinMaskStability", "RegionLookMode", "RegionLookMaxGap", "RegionToneSkin", "RegionToneRest",
+        "RegionStructureSkin", "RegionStructureRest", "SkinScatter", "SkinScatterStrength", "SkinScatterRadius", "SkinScatterDetail", "SkinScatterRed",
+        "SpatialSmoothCurve", "SpatialAreaPacking", "SpatialAutoAdjustCenter", "NativeMotionFill", "VitReuseCopyFp8",
+    ];
+
+    /// <summary>F5 0.1.42's Fake HDR keys, all in [FakeHDR] (a section mainline 0.9.5 lacks).</summary>
+    private static readonly string[] FakeHdrKeys = ["Enabled", "Power", "Radius1", "Radius2"];
+
+    /// <summary>The neural sharpening keys F5 ported from upstream's nightly: Baba in 0.1.41, OptiSharpen in 0.1.42, all in [CAS].</summary>
+    private static readonly string[] BabaKeys = ["BabaModel", "BabaEdgeResponse", "BabaDebugView"];
+    private static readonly string[] OptiSharpenKeys = ["OptiSharpenModel", "OptiSharpenDebugView"];
+
     /// <summary>F5 0.1.34's built-in MFG unlock, one key per GPU family; 0.1.33 had none, older builds the [DLSSG] Ada/Ampere keys.</summary>
     internal static readonly string[] MfgUnlockKeys = ["XeFG", "RTX40", "RTX2030"];
 
@@ -89,7 +104,7 @@ public static class OptiSources
     /// </summary>
     public static readonly OptiSource F5 = new(
         "janblade/OptiScaler-F5-DLSSNR-Multipass", "OptiScaler F5", "OptiScaler F5 (janblade)",
-        new Regex(@"^(OptiScaler-DLSSNR-F5-v?[\d.]+(-with-dlss-fg)?|v[\d.]+-Optiscaler-F5)\.zip$", RegexOptions.IgnoreCase), "-f5", "v0.1.40",
+        new Regex(@"^(OptiScaler-DLSSNR-F5-v?[\d.]+(-with-dlss-fg)?|v[\d.]+-Optiscaler-F5)\.zip$", RegexOptions.IgnoreCase), "-f5", "v0.1.42",
         ["nvngx.dll_dlssnr.dll"],
         [("DlssNr", "DenoiseFirst"), ("DlssNr", "PrivateUpscaler"), ("DlssNr", "ResidualAcrossRR"), ("DlssNr", "HdrTransfer"), ("DlssNr", "AutoExposureHighlightProtection")],
         [
@@ -105,6 +120,15 @@ public static class OptiSources
             new("FrameGen", "MotionSource", Since: "v0.1.40"), new("DlssNr", "MotionSource", Since: "v0.1.40"), new("DlssNr", "FinishedGpuWait", Since: "v0.1.40"),
             .. PostLutKeys.Select(k => new OptiKeyRange("DlssNr", k, Since: "v0.1.40")),
             .. OverlaySensorKeys.Select(k => new OptiKeyRange("Menu", k, Since: "v0.1.40")),
+            new("NvngxFG", "DisableHudless", Until: "v0.1.41"),
+            .. Nr041Keys.Select(k => new OptiKeyRange("DlssNr", k, Since: "v0.1.41")),
+            .. BabaKeys.Select(k => new OptiKeyRange("CAS", k, Since: "v0.1.41")),
+            new("Sharpness", "AfterNeuralRendering", Since: "v0.1.41"), new("V-Sync", "VulkanPresentMode", Since: "v0.1.41"),
+            new("Menu", "FpsOverlayClock", Since: "v0.1.41"), new("OptiFG", "HudlessFlip", Since: "v0.1.41"), new("FlipMeter", "InterpolationCount", Since: "v0.1.41"),
+            new("DlssNr", "KernelSet", Since: "v0.1.42"), new("DlssNr", "RegionLookPass", Since: "v0.1.42"),
+            .. FakeHdrKeys.Select(k => new OptiKeyRange("FakeHDR", k, Since: "v0.1.42")),
+            .. OptiSharpenKeys.Select(k => new OptiKeyRange("CAS", k, Since: "v0.1.42")),
+            new("Menu", "FpsOverlayShowGpuClock", Since: "v0.1.42"), new("Menu", "FpsOverlayShowCpuClock", Since: "v0.1.42"),
         ]);
 
     /// <summary>
@@ -118,11 +142,14 @@ public static class OptiSources
         new Regex(@"^Optiscaler_[\d.]+[a-z]?-final\.\d+(\.[^.]*)?\.7z$", RegexOptions.IgnoreCase), "-main", "v0.9.5",
         [],
         [("DLSSG", "AdaMfgUnlock"), ("DLSSG", "AmpereMfgUnlock"), ("DLSSG", "Preset"), ("XeSS", "UnrealDepth"), ("FrameGen", "MotionSource"),
-            .. OverlaySensorKeys.Select(k => ("Menu", k)), .. HdrOutputKeys.Select(k => ("HDR", k))])
+            .. OverlaySensorKeys.Select(k => ("Menu", k)), .. HdrOutputKeys.Select(k => ("HDR", k)),
+            .. BabaKeys.Concat(OptiSharpenKeys).Select(k => ("CAS", k)), ("Sharpness", "AfterNeuralRendering"), ("V-Sync", "VulkanPresentMode"),
+            ("Menu", "FpsOverlayClock"), ("Menu", "FpsOverlayShowGpuClock"), ("Menu", "FpsOverlayShowCpuClock"), ("OptiFG", "HudlessFlip"),
+            ("FlipMeter", "InterpolationCount")])
     {
         Flat = true,
         PackageDirs = ["D3D12_Optiscaler", "Licenses"],
-        UnsupportedSections = ["DlssNr", "F5Low", "MFGUnlock", "Memory"],
+        UnsupportedSections = ["DlssNr", "F5Low", "MFGUnlock", "Memory", "FakeHDR"],
     };
 
     public static readonly IReadOnlyList<OptiSource> All = [F5, Mainline];
