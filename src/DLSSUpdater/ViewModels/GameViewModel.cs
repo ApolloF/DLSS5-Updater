@@ -1132,7 +1132,7 @@ public sealed partial class GameViewModel : ObservableObject
     private string? ReShadeLatest()
     {
         var store = _s.Store;
-        if (store.ReShadeBuildFor(ReShadeChoice?.Tag) is { } build) return build.Version;
+        if (store.ReShadeBuildFor(ReShadeChoice?.Tag) is { } build) return store.ReShadeNewerOnline(ReShadeChoice?.Tag) ?? build.Version;
         return _s.Settings.AutoDownloadReShade && store.ReShade is { } r ? r.Tag : null;
     }
 
@@ -1143,9 +1143,7 @@ public sealed partial class GameViewModel : ObservableObject
         {
             var same = want.Matches(m.ReShadeId) || (m.ReShadeId is null && (want.Sha64 == m.ReShadeSha || want.Sha32 == m.ReShadeSha));
             // The default follows the newest Stable build: one reshade.me has but the library doesn't yet is newer than what's installed.
-            var newerOnline = ReShadePick.ChannelOf(_s.Store.EffectiveReShadePick(ReShadeChoice?.Tag)) == ReShadeChannel.Stable
-                              && _s.Store.ReShade?.Version is { } online && want.ParsedVersion is { } have && Trim(have) < Trim(online);
-            return same && !newerOnline;
+            return same && _s.Store.ReShadeNewerOnline(ReShadeChoice?.Tag) is null;
         }
         // Auto download not fetched yet: compare the installed file with the release version.
         var installed = SelectedTarget is null ? null : FileUtil.ReadVersion(Path.Combine(SelectedTarget.Dir, ReShadeInstalledName(m)));

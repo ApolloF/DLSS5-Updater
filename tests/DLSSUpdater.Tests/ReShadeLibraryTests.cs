@@ -106,6 +106,29 @@ public sealed class ReShadeLibraryTests : IDisposable
     }
 
     [Fact]
+    public async Task NewerOnline_IsTheReShadeMeRelease_WhenTheLibrarysStableBuildIsOlder_AndOnlyForPicksThatFollowStable()
+    {
+        var store = Store(SiteAndSetups(out _));
+        await store.RefreshAsync(default);
+        var stable = (await store.EnsureReShadeAsync(null, 64, null, default)).Build;   // 6.8.0.2155
+        Assert.Null(store.ReShadeNewerOnline(null));   // reshade.me still links 6.8.0
+
+        store.ReShade = new ReleaseInfo { Tag = "6.9.0" };
+        Assert.Equal("6.9.0", store.ReShadeNewerOnline(null));
+        Assert.Equal("6.9.0", store.ReShadeNewerOnline(ReShadePick.ForChannel(ReShadeChannel.Stable)));
+        Assert.Null(store.ReShadeNewerOnline(stable.Id));   // a pinned build stays
+        Assert.Null(store.ReShadeNewerOnline(ReShadePick.ForChannel(ReShadeChannel.Nightly)));
+
+        var custom = store.ImportReShade(Src("custom", "6.5.1.1"));
+        store.SelectedReShade = () => custom.Id;
+        Assert.Null(store.ReShadeNewerOnline(null));   // the default pins an import
+
+        store.SelectedReShade = () => null;
+        store.ReShade = new ReleaseInfo { Tag = "6.8.0" };
+        Assert.Null(store.ReShadeNewerOnline(null));   // same release, the build number doesn't count
+    }
+
+    [Fact]
     public async Task Picks_AChannelFollowsItsNewestBuild_AnIdPinsOne_ARemovedPinFallsBackToTheDefaultNotToAnotherPin()
     {
         var net = SiteAndSetups(out _);
