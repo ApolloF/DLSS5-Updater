@@ -94,7 +94,9 @@ public static class ComponentRegistry
         Register(new(ReLimiter, "ReLimiter") { Library = LibraryKind.FrameLimiter, Label = "ReLimiter", OwnedFiles = ["relimiter.addon64", "relimiter.addon32"] });
         Register(new(DisplayCommander, "Display Commander")
         {
-            Library = LibraryKind.FrameLimiter, Label = "Display Commander", OwnedFiles = ["zzz_display_commander.addon64", "zzz_display_commander.addon32"],
+            Library = LibraryKind.FrameLimiter,
+            Label = "Display Commander",
+            OwnedFiles = ["zzz_display_commander.addon64", "zzz_display_commander.addon32"],
         });
         Register(new(UnrealFrameCap, "Unreal frame cap") { Label = "UE frame cap" });
         Register(new(Dxvk, "DXVK") { Library = LibraryKind.Dxvk, Label = "DXVK", OwnedFiles = [.. DxvkDlls.All, DxvkConf.FileName] });
@@ -103,7 +105,8 @@ public static class ComponentRegistry
         // Removed from the app, like Deep Fried Chicken: its generic records still undo, and the label shows a game that still has it.
         Register(new(Feeder, "DLSS5-Feeder")
         {
-            Label = "Feeder", OwnedFiles = ["dlss5-feed.addon64", "dlss5-feed.addon32", @"host64\dlss5-feed-host64.exe", Path.Combine(ComponentStore.ShaderDir, "DLSS5_Feed.fx")],
+            Label = "Feeder",
+            OwnedFiles = ["dlss5-feed.addon64", "dlss5-feed.addon32", @"host64\dlss5-feed-host64.exe", Path.Combine(ComponentStore.ShaderDir, "DLSS5_Feed.fx")],
         });
     }
 

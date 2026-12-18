@@ -211,7 +211,7 @@ public sealed class MfgStandaloneTests : IDisposable
 
         // The standalone's runtime log is the game's, not ours.
         Write(Path.Combine(_target, "MFGUnlock-Core.log"), "log");
-        await installer.UninstallAsync(Game(), _target, default);
+        await Installer.UninstallAsync(Game(), _target, default);
         File.Delete(Path.Combine(_target, "MFGUnlock-Core.log"));
         Assert.Equal(before, Snapshot());
     }
@@ -283,7 +283,7 @@ public sealed class MfgStandaloneTests : IDisposable
         Assert.Null(InstallManifest.Read(_target)?.MfgStandalone);
 
         await installer.InstallAsync(Game(), _target, MfgOnly, null, default);
-        await installer.UninstallAsync(Game(), _target, default);
+        await Installer.UninstallAsync(Game(), _target, default);
         Assert.Equal(before, Snapshot());
     }
 
@@ -378,7 +378,7 @@ public sealed class MfgStandaloneTests : IDisposable
         Assert.Equal("3", IniFile.Load(Path.Combine(_target, "ReShade.ini")).Get(MfgConfig.Section, "ForceMultiplier"));
         Assert.Equal("2", IniFile.Load(Path.Combine(_target, "ReShade.ini")).Get(MfgConfig.Section, MfgConfig.FgPresetKey));
 
-        await installer.UninstallAsync(Game(), _target, default);
+        await Installer.UninstallAsync(Game(), _target, default);
         Assert.False(Has(MfgRoute.CoreIni));
     }
 
@@ -392,7 +392,7 @@ public sealed class MfgStandaloneTests : IDisposable
         await installer.InstallAsync(Game(), _target, MfgOnly with { ReShadeOverrides = [new(MfgConfig.Section, "ForceMultiplier", "4")] }, null, default);
         Assert.Equal("4", IniFile.Load(Path.Combine(_target, MfgRoute.CoreIni)).Get(MfgConfig.Section, "ForceMultiplier"));
 
-        await installer.UninstallAsync(Game(), _target, default);
+        await Installer.UninstallAsync(Game(), _target, default);
         Assert.Equal("[RenoDX.MFGUnlock]\nMaxCount=5\n", T(MfgRoute.CoreIni));
     }
 
@@ -443,8 +443,16 @@ public sealed class MfgStandaloneTests : IDisposable
         Write(Path.Combine(_target, ComponentStore.MfgFile), "ADDON");
         new InstallManifest
         {
-            Mode = InstallMode.OptiScaler, Opti = true, OptiTag = "v0.1.30-f5", Proxy = "dxgi.dll", ReShade = true, ReShadeSha = "abc", ReShadeId = "abc",
-            Mfg = true, MfgTag = "1.13.0", Files = ["Game\\Binaries\\Win64\\dxgi.dll", "Game\\Binaries\\Win64\\ReShade64.dll", "Game\\Binaries\\Win64\\" + ComponentStore.MfgFile],
+            Mode = InstallMode.OptiScaler,
+            Opti = true,
+            OptiTag = "v0.1.30-f5",
+            Proxy = "dxgi.dll",
+            ReShade = true,
+            ReShadeSha = "abc",
+            ReShadeId = "abc",
+            Mfg = true,
+            MfgTag = "1.13.0",
+            Files = ["Game\\Binaries\\Win64\\dxgi.dll", "Game\\Binaries\\Win64\\ReShade64.dll", "Game\\Binaries\\Win64\\" + ComponentStore.MfgFile],
             RootRel = "..\\..\\..",
         }.Save(_target);
 

@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DLSSUpdater.Core;
@@ -190,6 +191,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
 
     public bool ShowHdrChoice => _picked is { IsOffered: true };
 
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string HdrHint => Loc.T("Writes_EnableHDR_and_DisplayMode_in_the");
 
     partial void OnHdrChoiceChanged(DlssChoice? value)
@@ -209,6 +211,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
 
     public string LaunchArgsText => string.Join(" ", _choice?.LaunchArgs ?? []);
     public bool HasLaunchArgs => _choice is { IsOffered: true, LaunchArgs.Count: > 0 };
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string LaunchArgsHint => Loc.T("Add_these_to_the_game_s");
 
     [RelayCommand]
@@ -223,6 +226,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
     public bool HasDgVoodoo => _choice is { NeedsDgVoodoo: true };
 
     [RelayCommand]
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     private void OpenDgVoodoo() => MainViewModel.OpenUrl(DgVoodooUrl);
 
     // ---------- refresh ----------
@@ -287,7 +291,7 @@ public sealed partial class LumaViewModel(GameViewModel game, Services services)
     internal async Task RemoveAsync(CancellationToken ct)
     {
         if (game.SelectedTarget is not { } target || services.Luma is not { } luma) return;
-        await luma.RemoveAsync(game.Info, target.Dir, ct);
+        await LumaService.RemoveAsync(game.Info, target.Dir, ct);
         Log.Info($"{game.Name}: Luma mod removed");
     }
 }

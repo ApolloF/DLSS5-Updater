@@ -1,7 +1,7 @@
-using DLSSUpdater.Core;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using DLSSUpdater.Core;
 
 namespace DLSSUpdater.ViewModels;
 

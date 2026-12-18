@@ -130,7 +130,7 @@ public sealed partial class ComponentStore
     /// same add-on imported again from a package replaces its set as a whole; a bare add-on import keeps it.
     /// A copy that fails part-way takes the set out again, so a build never holds half a host.
     /// </summary>
-    private void StoreLecramHost(AddonBuild build, string set)
+    private static void StoreLecramHost(AddonBuild build, string set)
     {
         var dir = Path.Combine(AddonRoot(AddonKind.Lecram), build.Id);
         try

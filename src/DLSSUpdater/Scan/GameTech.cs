@@ -1,5 +1,5 @@
-using DLSSUpdater.Core;
 using System.Text.Json.Serialization;
+using DLSSUpdater.Core;
 
 namespace DLSSUpdater.Scan;
 

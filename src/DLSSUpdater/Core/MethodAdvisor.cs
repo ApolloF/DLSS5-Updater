@@ -423,7 +423,8 @@ public static class MethodAdvisor
             var needs = NrRuntimeNeed(c) is { } nr ? new List<string> { nr } : [];
             option = Opt(Method.NeuralAddon, needs.Count == 0 ? Availability.Available : Availability.NeedsSetup, reason.Trim(),
                 [ComponentRegistry.ReShade, ComponentRegistry.DlssNr, ComponentRegistry.Lecram], needs, InstallMode.ReShadeOnly)
-                with { Route = NrAddon.Lecram, Title = title, Summary = LecramSummary };
+                with
+            { Route = NrAddon.Lecram, Title = title, Summary = LecramSummary };
         }
         list.Insert(uplift, option);
     }
@@ -586,7 +587,8 @@ public static class MethodAdvisor
     {
         var needs = NrRuntimeNeed(c) is { } nr ? new List<string> { nr } : [];
         return Opt(Method.OptiScalerNr, needs.Count == 0 ? Availability.Available : Availability.NeedsSetup, $"{reason} {NrCost(c.Gpu)}".Trim(),
-            [ComponentRegistry.OptiScaler, ComponentRegistry.DlssNr], needs, InstallMode.OptiScaler) with { Route = NrAddon.OptiScaler };
+            [ComponentRegistry.OptiScaler, ComponentRegistry.DlssNr], needs, InstallMode.OptiScaler) with
+        { Route = NrAddon.OptiScaler };
     }
 
     private static MethodOption Opti(Ctx c, string reason)
@@ -642,7 +644,8 @@ public static class MethodAdvisor
         if (unverifiedWhy is not null) reason += Loc.F("Unverified", unverifiedWhy);
         return Opt(Method.NeuralAddon, needs.Count == 0 ? Availability.Available : Availability.NeedsSetup, $"{reason} {NrCost(c.Gpu)}".Trim(),
             [ComponentRegistry.ReShade, ComponentRegistry.DlssNr, ComponentRegistry.Uplift], needs, InstallMode.ReShadeOnly, unverifiedWhy is not null)
-            with { Route = NrAddon.Uplift, Title = NoDlssTitle };
+            with
+        { Route = NrAddon.Uplift, Title = NoDlssTitle };
     }
 
     private static readonly string NoDlssTitle = Loc.F("Neural_rendering_with", ComponentTable.NameOf(ComponentRegistry.Uplift));

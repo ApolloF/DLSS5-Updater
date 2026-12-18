@@ -45,7 +45,9 @@ public static class HdrManual
         Notes = (gameBits == 64 && build.Arch == "x86") || (gameBits == 32 && build.Arch == "x64")
             ? [Loc.F("This_is_a_bit_add_on", (build.Arch == "x86" ? "32" : "64"), gameBits)]
             : [],
-        Kind = HdrKind.Custom, ModId = ImportedModId, Title = build.ModName,
+        Kind = HdrKind.Custom,
+        ModId = ImportedModId,
+        Title = build.ModName,
         File = new CatalogBinary { Name = build.FileName, Arch = build.Arch, Url = build.Url ?? "", Sha256 = build.Id, Version = build.Version, FirstSeen = build.FirstSeen, License = build.License },
         Pinned = build,
         Reason = Loc.F("is_an_add_on_you_imported", build.ModName),

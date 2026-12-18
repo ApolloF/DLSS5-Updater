@@ -34,7 +34,7 @@ public sealed class LecramHostTests : IDisposable
         _store.SelectedReShade = () => reshade.Id;
         var nr = Path.Combine(_tmp, "nr.dll");
         FakeVersionDll.Write(nr, new Version(310, 9, 16, 0), ComponentStore.DlssNrFile);
-        _nr = _store.ImportDlssNr(nr);
+        _nr = ComponentStore.ImportDlssNr(nr);
     }
 
     public void Dispose()
@@ -148,7 +148,13 @@ public sealed class LecramHostTests : IDisposable
 
     private InstallOptions Lec(string? id, string proxy = "dxgi.dll", bool lecram = true) => new()
     {
-        Mode = InstallMode.ReShadeOnly, ReShade = true, Lecram = lecram, DlssNr = lecram, DlssNrId = _nr.Id, Proxy = proxy, LecramId = id,
+        Mode = InstallMode.ReShadeOnly,
+        ReShade = true,
+        Lecram = lecram,
+        DlssNr = lecram,
+        DlssNrId = _nr.Id,
+        Proxy = proxy,
+        LecramId = id,
     };
 
     private string G(string rel) => Path.Combine(_root, rel);
@@ -300,7 +306,7 @@ public sealed class LecramHostTests : IDisposable
         // NR's host writes its own ReShade.ini and log; they go with the folder the app created.
         File.WriteAllText(G(Path.Combine(ComponentStore.LecramHostDir, "ReShade.ini")), "[INPUT]\nKeyOverlay=36,0,0,0\n");
         File.WriteAllText(G(Path.Combine(ComponentStore.LecramHostDir, "ReShade.log")), "log");
-        await installer.UninstallAsync(game, _root, default);
+        await Installer.UninstallAsync(game, _root, default);
 
         Assert.False(Directory.Exists(G(ComponentStore.LecramHostDir)));
         Assert.Equal(before, Snapshot());
@@ -330,7 +336,7 @@ public sealed class LecramHostTests : IDisposable
         Assert.DoesNotContain(ComponentStore.LecramHostDir, m.Dirs);
         foreach (var rel in ComponentStore.LecramHostFiles) Assert.NotNull(m.BackupOf(rel));
 
-        await installer.UninstallAsync(game, _root, default);
+        await Installer.UninstallAsync(game, _root, default);
 
         Assert.Equal(before, Snapshot());
     }
@@ -364,7 +370,7 @@ public sealed class LecramHostTests : IDisposable
         Assert.False(File.Exists(G(V11File)));
         Assert.False(Directory.Exists(G(ComponentStore.LecramHostDir)));
 
-        await installer.UninstallAsync(game, _root, default);
+        await Installer.UninstallAsync(game, _root, default);
         Assert.Equal(before, Snapshot());
     }
 

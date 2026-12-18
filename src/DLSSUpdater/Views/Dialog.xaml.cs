@@ -1,6 +1,6 @@
-using DLSSUpdater.Core;
 using System.Windows;
 using System.Windows.Input;
+using DLSSUpdater.Core;
 
 namespace DLSSUpdater.Views;
 

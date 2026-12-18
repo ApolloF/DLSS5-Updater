@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DLSSUpdater.Core;
@@ -40,6 +41,7 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
 
     /// <summary>Lecram's row has the automatic check switch in the private build (MediaFire); public builds import it, so there is nothing to switch.</summary>
     public bool HasAutoDownload => CanCheckUpdates;
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string AutoDownloadLabel => Loc.T("Check_for_new_builds_automatically");
 
     public bool AutoDownload
@@ -118,6 +120,7 @@ public sealed partial class AddonLibraryViewModel : ObservableObject
 
     /// <summary>The public build imports Lecram's add-on, so new builds only come in by import. No author URL is known to the app, so there is no link.</summary>
     public bool IsImportOnly => _kind == AddonKind.Lecram && !CanCheckUpdates;
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string ImportOnlyNote => Loc.T("Import_only_get_new_builds_from");
 
     internal static string NoLecramBuilds(bool channelEnabled) => channelEnabled

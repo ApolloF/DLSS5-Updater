@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DLSSUpdater.Core;
@@ -57,6 +58,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public HsfSettingsViewModel Hsf { get; }
     public AddonLibraryViewModel Lecram { get; }
     public BuildCleanupViewModel Cleanup { get; }
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public IReadOnlyList<string> ProxyNames => AppSettings.ProxyNames;
     public ObservableCollection<IniOverride> Overrides { get; }
     public ObservableCollection<IniOverride> ReShadeOverrides { get; }
@@ -75,6 +77,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<IniOptionViewModel> TonemapOptions { get; }
     public IReadOnlyList<IniOptionViewModel> HdrOptions { get; }
     public IEnumerable<IniOptionViewModel> AllOptions => ReShadeOptions.Concat(MfgOptions).Concat(RenoDxOptions).Concat(LecramOptions).Concat(UpliftOptions).Concat(NrOptions).Concat(PictureOptions).Concat(OverlayOptions).Concat(PresentOptions).Concat(TonemapOptions).Concat(HdrOptions);
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public IReadOnlyList<OptionChoice> IniModes => SettingsOptions.IniModes;
 
     public OptionChoice IniMode
@@ -98,6 +101,7 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     private ModChoice? _pickedMod;
 
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public IReadOnlyList<ModChoice> ModChoices => ModPicker.AvailableInSettings;
 
     /// <summary>The mod whose defaults the ReShade tab shows. Follows the default install route until the user picks one; not saved.</summary>
@@ -112,7 +116,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         }
     }
 
-        private Mod DefaultMod => ModPicker.DefaultInSettings(Settings.DefaultMode == InstallMode.ReShadeOnly, Settings.InstallUplift, Settings.InstallLecram, Settings.InstallRenoDx);
+    private Mod DefaultMod => ModPicker.DefaultInSettings(Settings.DefaultMode == InstallMode.ReShadeOnly, Settings.InstallUplift, Settings.InstallLecram, Settings.InstallRenoDx);
 
     public bool ShowReShade => ModPicker.Shows(ModSelection.Mod, Mod.ReShade);
     public bool ShowMfg => ModPicker.Shows(ModSelection.Mod, Mod.Mfg);
@@ -220,9 +224,11 @@ public sealed partial class SettingsViewModel : ObservableObject
 
     // ---------- general ----------
 
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public IReadOnlyList<ModeChoice> Modes => ModeChoice.All;
 
     /// <summary>Name of the OptiScaler build; the Settings tab with its options carries it.</summary>
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string OptiName => OptiSources.F5.Name;
 
     public ModeChoice DefaultMode
@@ -412,7 +418,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     {
         NrChoices.Clear();
         var offers = _main.S.CatalogOffers(CatalogBuildKind.DlssNr).Select(o => o.ToEntry());
-        foreach (var c in BuildPickerList.Merge(_main.S.Store.DlssNrVersions.Select(v => v.ToPickerEntry()), offers)) NrChoices.Add(new DlssChoice(c.Tag, c.Label));
+        foreach (var c in BuildPickerList.Merge(ComponentStore.DlssNrVersions.Select(v => v.ToPickerEntry()), offers)) NrChoices.Add(new DlssChoice(c.Tag, c.Label));
     }
 
     /// <summary>The catalog arrived or changed: the "(download)" entries of the default pickers follow.</summary>
@@ -425,7 +431,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     /// <summary>Plain advice for the chosen NR build (known hashes only).</summary>
-    public string? SelectedNrHint => _main.S.Store.DlssNrVersions.FirstOrDefault(v => v.Id == Settings.DlssNrId)?.Hint;
+    public string? SelectedNrHint => ComponentStore.DlssNrVersions.FirstOrDefault(v => v.Id == Settings.DlssNrId)?.Hint;
 
     [RelayCommand]
     private void UndoNrDefault()
@@ -707,7 +713,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         if (dlg.ShowDialog() != true) return;
         try
         {
-            var release = await Task.Run(() => _main.S.Store.ImportDlss(dlg.FileName));
+            var release = await Task.Run(() => ComponentStore.ImportDlss(dlg.FileName));
             Settings.DlssTag = release.Tag;
             Save();
             Reload();
@@ -761,6 +767,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     private void OpenDataFolder() =>
         Process.Start(new ProcessStartInfo("explorer.exe", $"\"{AppPaths.Root}\"") { UseShellExecute = true });
 

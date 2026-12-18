@@ -63,7 +63,7 @@ public static partial class HsfLibrary
     }
 
     /// <summary>The build installs use: the newest in the library (there is no default or per-game pick).</summary>
-    public static LibraryBuild? Newest() => Builds().FirstOrDefault();
+    public static LibraryBuild? Newest() => Builds() is [var first, ..] ? first : null;
 
     public static string PackageOf(LibraryBuild build) => Path.Combine(build.Dir, PackageDir);
 
@@ -204,12 +204,12 @@ public sealed class HsfService(ComponentStore store, Installer installer)
         var plan = HsfLibrary.Plan(build, game, targetDir, ReShadeAddonPath.Resolve(FileUtil.Normalize(targetDir), game.Root));
         if (game.Effective.Bits == 0) Log.Warn($"{game.Name}: bitness unknown, installing the 64-bit HSF add-on only.");
         progress?.Report(new TransferProgress(Loc.F("Installing_HSF_to", game.Name), null));
-        await installer.InstallComponentAsync(game, targetDir, plan, ct);
+        await Installer.InstallComponentAsync(game, targetDir, plan, ct);
         return plan;
     }
 
-    public Task<ComponentUndo> RemoveAsync(GameInfo game, string targetDir, CancellationToken ct) =>
-        installer.RemoveComponentAsync(game, targetDir, ComponentRegistry.Hsf, ct);
+    public static Task<ComponentUndo> RemoveAsync(GameInfo game, string targetDir, CancellationToken ct) =>
+        Installer.RemoveComponentAsync(game, targetDir, ComponentRegistry.Hsf, ct);
 }
 
 /// <summary>What HSF needs in a game and on this PC, from its README. Shared by the method advisor and the game page.</summary>

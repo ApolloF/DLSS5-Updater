@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DLSSUpdater.Core;
@@ -57,8 +58,10 @@ public sealed partial class FrameLimitSettingsViewModel : ObservableObject
         }
     }
 
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string FpsHint => Loc.F("to_2", FrameLimitRules.MinFps, FrameLimitRules.MaxFps);
 
+    [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public string Explanation =>
         Loc.T("Used_by_every_game_that_has");
 

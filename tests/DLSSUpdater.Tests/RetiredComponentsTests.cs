@@ -103,7 +103,7 @@ public sealed class RetiredComponentsTests : IDisposable
         PlantLegacyDfc();
         Assert.Contains(InstallManifest.Read(_target)!.InstalledComponents(), c => c.Id == ComponentRegistry.Dfc);
 
-        await installer.UninstallAsync(Game(), _target, default);
+        await Installer.UninstallAsync(Game(), _target, default);
 
         Assert.Equal(before, Snapshot());
         Assert.False(Directory.Exists(G("deep-fried-chicken-neural")));
@@ -132,7 +132,7 @@ public sealed class RetiredComponentsTests : IDisposable
         Assert.Equal("RESHADE", File.ReadAllText(G("dxgi.dll")));
         Assert.Equal("NR", File.ReadAllText(G(ComponentStore.DlssNrFile)));
 
-        await installer.UninstallAsync(Game(), _target, default);
+        await Installer.UninstallAsync(Game(), _target, default);
         Assert.Equal(before, Snapshot());
     }
 
@@ -142,9 +142,10 @@ public sealed class RetiredComponentsTests : IDisposable
         var src = Path.Combine(_tmp, "feeder-pkg");
         Write(Path.Combine(src, "dlss5-feed.addon64"), "FEEDER-64");
         Write(Path.Combine(src, "DLSS5_Feed.fx"), "FEEDER-FX");
-        await installer.InstallComponentAsync(Game(), _target, new ComponentPlan(ComponentRegistry.Feeder)
+        await Installer.InstallComponentAsync(Game(), _target, new ComponentPlan(ComponentRegistry.Feeder)
         {
-            BuildId = "v1.19.0", Version = "1.19.0",
+            BuildId = "v1.19.0",
+            Version = "1.19.0",
             Files = [(Path.Combine(src, "dlss5-feed.addon64"), G("dlss5-feed.addon64")), (Path.Combine(src, "DLSS5_Feed.fx"), G(Path.Combine(ComponentStore.ShaderDir, "DLSS5_Feed.fx")))],
         }, default);
         Assert.Equal("FEEDER-64", File.ReadAllText(G("dlss5-feed.addon64")));
@@ -166,7 +167,7 @@ public sealed class RetiredComponentsTests : IDisposable
         Assert.False(File.Exists(G(Path.Combine(ComponentStore.ShaderDir, "DLSS5_Feed.fx"))));
         Assert.Equal("RESHADE", File.ReadAllText(G("dxgi.dll")));
 
-        await installer.UninstallAsync(Game(), _target, default);
+        await Installer.UninstallAsync(Game(), _target, default);
         Assert.Equal(before, Snapshot());
     }
 
@@ -180,12 +181,12 @@ public sealed class RetiredComponentsTests : IDisposable
         await PlantLegacyFeeder(installer);
         Assert.Equal("ReShade + DFC + Feeder", InstallManifest.Read(_target)!.ModLabel());
 
-        await installer.UninstallAsync(Game(), _target, default);
+        await Installer.UninstallAsync(Game(), _target, default);
 
         Assert.Equal(before, Snapshot());
     }
 
-    private void SeedOpti(string tag, bool forwarder)
+    private static void SeedOpti(string tag, bool forwarder)
     {
         var pkg = Path.Combine(ComponentStore.TagDir(Component.OptiScaler, tag), "pkg");
         Write(Path.Combine(pkg, "OptiScaler.dll"), "OPTI-" + tag);
@@ -227,7 +228,7 @@ public sealed class RetiredComponentsTests : IDisposable
         Assert.Equal("FORWARDER", File.ReadAllText(G("nvngx.dll_dlssnr.dll")));
         Assert.Equal("XESS-" + F5Tag, File.ReadAllText(G(@"OptiScaler\libxess.dll")));
 
-        await installer.UninstallAsync(Game(), _target, default);
+        await Installer.UninstallAsync(Game(), _target, default);
         Assert.Equal(before, Snapshot());
     }
 
@@ -283,7 +284,7 @@ public sealed class RetiredComponentsTests : IDisposable
             Assert.DoesNotContain(s.ReShadeOverrides, o => o.Section == "DFC");
             Assert.Contains(s.ReShadeOverrides, o => o.Section == "OVERLAY");
             Assert.Empty(s.Presets.Single().ReShade);
-            Assert.Equal(new[] { "Uplift" }, s.Games["nr-game"].ReShade!.Select(o => o.Section));
+            Assert.Equal(["Uplift"], s.Games["nr-game"].ReShade!.Select(o => o.Section));
             Assert.Single(lines);
 
             // Written back without what the app no longer knows.

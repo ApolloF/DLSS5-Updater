@@ -64,7 +64,7 @@ public sealed partial class HsfViewModel(GameViewModel game, Services services) 
     internal async Task RemoveAsync(CancellationToken ct)
     {
         if (game.SelectedTarget is not { } target || services.Hsf is not { } hsf) return;
-        await hsf.RemoveAsync(game.Info, target.Dir, ct);
+        await HsfService.RemoveAsync(game.Info, target.Dir, ct);
         Log.Info($"{game.Name}: HSF removed");
     }
 }
