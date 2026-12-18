@@ -57,6 +57,8 @@ public sealed record InstallOptions
     public string? MfgTag { get; init; }
     /// <summary>MFG Unlock is off here only because the installed release left the cache: the add-on in the game stays as it is.</summary>
     public bool KeepMfg { get; init; }
+    /// <summary>The file name MFG Unlock's standalone goes in as (<see cref="MfgRoute.ProxyNames"/>); null = the first free one.</summary>
+    public string? MfgStandaloneProxy { get; init; }
 
     /// <summary>
     /// The same install with OptiScaler and MFG Unlock held at the versions the game already has, for automatic
@@ -152,7 +154,9 @@ public sealed partial class Installer(ComponentStore store)
         }
         // OptiScaler and ReShade both off: no injector. What an earlier run set up comes out, and only the DLSS rows install.
         var injectorsOff = o.ReShadeOnly && !o.ReShade;
-        if (injectorsOff && (o.RenoDx || o.Lecram || o.Mfg)) throw new InvalidOperationException(Loc.T("ReShade_add_ons_mode_installs_ReShade"));
+        // MFG Unlock alone may run as its standalone (MfgRoute); the build's dll is checked again once it is downloaded.
+        if (injectorsOff && (o.RenoDx || o.Lecram || o.Mfg && !store.MfgHasStandalone(o.MfgTag)))
+            throw new InvalidOperationException(Loc.T("ReShade_add_ons_mode_installs_ReShade"));
         if (injectorsOff && InstallManifest.Read(targetDir) is { ReShade: true, ReShadeVulkan: true })
             throw new InvalidOperationException(Loc.T("ReShade_runs_through_the_Vulkan_layer"));
         if (!AppSettings.IsKnownProxy(o.Proxy)) throw new InvalidOperationException(Loc.F("is_not_a_proxy_name_DLSS5", o.Proxy));
@@ -188,6 +192,16 @@ public sealed partial class Installer(ComponentStore store)
         if (mfgPlan?.Install == true && MfgConfig.Warning(o.MfgTag ?? store.Mfg?.Tag) is { } mfgWarning) Log.Warn($"{game.Name}: {mfgWarning}");
         if (mfgPlan?.SwapStreamline == true) Log.Info($"{game.Name}: Dynamic MFG needs the matching Streamline set, so the game's sl.*.dll files are replaced too");
         var mfg = mfgPlan?.Install == true ? await store.EnsureMfgAsync(o.MfgTag, progress, ct) : null;
+        var mfgTag = o.MfgTag ?? store.Mfg?.Tag ?? ComponentStore.LocalMfgTag;
+        var standalone = mfg is not null && MfgRoute.Ticked(o) ? store.MfgStandalonePath(o.MfgTag) : null;
+        var mfgRoute = mfg is not null
+            ? MfgRoute.For(o, targetDir, InstallManifest.Read(targetDir), standalone is not null, store.EffectiveMfgTag(o.MfgTag), o.MfgStandaloneProxy)
+            : new MfgRoute.Choice(null, null);
+        if (injectorsOff && o.Mfg && !mfgRoute.Standalone)
+        {
+            if (mfgRoute.Reason is { } why) Log.Info($"{game.Name}: MFG Unlock can't run standalone here: {why}");
+            throw new InvalidOperationException(Loc.T("ReShade_add_ons_mode_installs_ReShade"));
+        }
         var swapSl = o.Streamline || mfgPlan?.SwapStreamline == true;
         var sl = swapSl && game.Streamline.Count > 0 ? await store.EnsureStreamlineAsync(progress, ct) : null;
         if (o.Streamline && game.Streamline.Count == 0) Log.Info($"{game.Name}: no Streamline files in this game, skipped");
@@ -283,6 +297,15 @@ public sealed partial class Installer(ComponentStore store)
                 if (!o.Uplift && m.Uplift && injectors) RemoveUplift(ctx);
                 if (!o.Mfg && !o.KeepMfg && m.Mfg && injectors) RemoveMfg(ctx);
                 if (!o.ReShade && m.ReShade && !o.ReShadeOnly && pkg is not null) RemoveReShade(ctx);
+                // Never the standalone next to a ReShade or OptiScaler of ours, nor next to the add-on: it goes before they are placed (its
+                // name may be the proxy ReShade takes), or moves when its name changes. Without the add-on to take over, MFG Unlock goes with it.
+                // A record without MFG Unlock that still names a standalone (an older app version took the add-on out) loses it too.
+                if (m.MfgStandalone is { } placed && (!m.Mfg || reshade is not null || pkg is not null
+                                                     || mfg is not null && !placed.Equals(mfgRoute.Proxy, StringComparison.OrdinalIgnoreCase)))
+                {
+                    if (mfg is null && m.Mfg) RemoveMfg(ctx);
+                    else RemoveMfgStandalone(ctx);
+                }
 
                 if (pkg is not null)
                 {
@@ -294,7 +317,7 @@ public sealed partial class Installer(ComponentStore store)
                 }
                 if (reshade is not null)
                 {
-                    WriteReShadeIni(ctx, o, addonEffects: uplift is not null, lecram: lecram?.Build);
+                    WriteReShadeIni(ctx, o, addonEffects: uplift is not null, lecram: lecram?.Build, mfgTag: mfg is not null ? mfgTag : m.MfgTag);
                     if (o.ReShadeVulkan)
                     {
                         // The layer in ProgramData carries ReShade; the game only gets the ReShade.ini that switches it on.
@@ -320,11 +343,29 @@ public sealed partial class Installer(ComponentStore store)
                     m.ReShadeId = reshadeFile!.Build.Id;
                     m.ReShadeVulkan = o.ReShadeVulkan;
                 }
-                if (mfg is not null)
+                if (mfg is not null && mfgRoute.Proxy is { } standaloneName)
+                {
+                    // The record names the standalone before the file is in place, so a run stopped part-way never leaves a dll of ours the next
+                    // run takes for someone else's; a failed placement puts the record back. One file or the other, never both: the add-on of an
+                    // earlier run goes once the standalone is there.
+                    var before = (m.MfgStandalone, m.Mfg, m.MfgTag);
+                    (m.MfgStandalone, m.Mfg, m.MfgTag) = (standaloneName, true, mfgTag);
+                    try { Place(ctx, standalone!, Path.Combine(targetDir, standaloneName)); }
+                    catch
+                    {
+                        (m.MfgStandalone, m.Mfg, m.MfgTag) = before;
+                        TryPersist(ctx);
+                        throw;
+                    }
+                    RemoveOwned(ctx, Path.Combine(targetDir, ComponentStore.MfgFile));
+                    WriteMfgCoreIni(ctx, o, mfgTag);
+                    Log.Info($"  {standaloneName} ← MFG Unlock {mfgTag} standalone (no ReShade in this game)");
+                }
+                else if (mfg is not null)
                 {
                     Place(ctx, mfg, Path.Combine(targetDir, ComponentStore.MfgFile));
                     m.Mfg = true;
-                    m.MfgTag = o.MfgTag ?? store.Mfg?.Tag ?? ComponentStore.LocalMfgTag;
+                    m.MfgTag = mfgTag;
                 }
                 if (renoDx is not null)
                 {
@@ -624,7 +665,7 @@ public sealed partial class Installer(ComponentStore store)
     /// <paramref name="addonEffects"/>: Add-on effects go to reshade-shaders\Shaders, which EffectSearchPaths must cover.
     /// <paramref name="lecram"/>: the Lecram build installed; Lecram keys it doesn't read are left out.
     /// </summary>
-    private static void WriteReShadeIni(Ctx ctx, InstallOptions o, bool addonEffects, AddonBuild? lecram)
+    private static void WriteReShadeIni(Ctx ctx, InstallOptions o, bool addonEffects, AddonBuild? lecram, string? mfgTag)
     {
         var lecramGen = lecram?.Generation;
         var path = Path.Combine(ctx.Target, "ReShade.ini");
@@ -634,7 +675,8 @@ public sealed partial class Installer(ComponentStore store)
         var profile = ConfigProfile.Layer(o.ReShadeVulkan ? [.. o.ReShadeTemplate, .. ReShadeIniTemplate.VulkanExtras] : o.ReShadeTemplate, o.ReShadeOverrides)
             .Where(x => o.RenoDx || !RenoDxIni.IsRenoDx(x))
             .Where(x => !LecramIni.IsLecram(x) || o.Lecram && LecramIni.IsAvailable(x.Key.Trim(), lecramGen, lecram?.DetectedLabel))
-            .Where(x => o.Uplift || !UpliftConfig.IsUplift(x)).ToList();
+            .Where(x => o.Uplift || !UpliftConfig.IsUplift(x))
+            .Where(x => !IsMfgKey(x) || MfgConfig.Reads(x.Key, mfgTag)).ToList();
         // Without a version marker, NeuralUplift makes v11 treat even a fresh profile as v10 and reset its hook point.
         if (!o.CarryOverIni && o.Lecram && lecramGen == LecramGeneration.V11 &&
             profile.Any(x => LecramIni.IsLecram(x) && x.Key.Trim().Equals("NRHookPoint", StringComparison.OrdinalIgnoreCase)) &&
@@ -833,13 +875,80 @@ public sealed partial class Installer(ComponentStore store)
         if (placed) Log.Info($"  {ComponentStore.Lecram32File} and NR's host ({ComponentStore.LecramHostDir}) removed");
     }
 
-    /// <summary>The install no longer has MFG Unlock: take the add-on out (restoring what it replaced).</summary>
+    /// <summary>The install no longer has MFG Unlock: take the add-on or the standalone out (restoring what it replaced).</summary>
     private static void RemoveMfg(Ctx ctx)
     {
         RemoveOwned(ctx, Path.Combine(ctx.Target, ComponentStore.MfgFile));
+        RemoveMfgStandalone(ctx);
         ctx.M.Mfg = false;
         ctx.M.MfgTag = null;
         Log.Info($"  {ComponentStore.MfgFile} removed");
+    }
+
+    /// <summary>
+    /// Takes the standalone out (restoring what its name held) and the keys we wrote into MFGUnlock-Core.ini, as an add-on's keys leave
+    /// ReShade.ini; the ini itself, the core's log and its folder under %LOCALAPPDATA%\MFGUnlock stay (docs/addons/mfg-unlock.md).
+    /// </summary>
+    private static void RemoveMfgStandalone(Ctx ctx)
+    {
+        if (ctx.M.MfgStandalone is not { } name) return;
+        RemoveOwned(ctx, Path.Combine(ctx.Target, name));
+        var path = Path.Combine(ctx.Target, MfgRoute.CoreIni);
+        if (File.Exists(path))
+        {
+            var ini = IniFile.Load(path);
+            var changed = DropWrittenKeys(ini, ctx.M.MfgCoreIni, MfgConfig.Section);
+            changed |= DropWrittenKeys(ini, ctx.M.MfgCoreIni, MfgRoute.CoreSection);
+            if (changed) FileUtil.AtomicWriteText(path, ini.ToString());
+        }
+        ctx.M.MfgCoreIni.Clear();
+        ctx.M.MfgStandalone = null;
+        Persist(ctx);
+        Log.Info($"  MFG Unlock standalone ({name}) removed");
+    }
+
+    private static bool IsMfgKey(IniOverride x) => x.Section.Trim().Equals(MfgConfig.Section, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The standalone's keys: the <c>[RenoDX.MFGUnlock]</c> part of the ReShade.ini profile (template and overrides; the add-on reads them
+    /// from the core's ini there, ReShadeGetConfigValue with no runtime), and "Load MFG Unlock early" as <c>[MFGUNLOCK] EarlyLoad=1</c>,
+    /// which 1.13.0's DllMain reads. ReShade's LoadFromDllMain is never written there: in the core's ini it named a stale file.
+    /// </summary>
+    internal static List<IniOverride> MfgCoreProfile(InstallOptions o, string? mfgTag)
+    {
+        var layered = ConfigProfile.Layer(o.ReShadeTemplate, o.ReShadeOverrides);
+        var profile = layered.Where(x => IsMfgKey(x) && MfgConfig.Reads(x.Key, mfgTag)).ToList();
+        if (layered.Any(x => x.Id.Equals("ADDON/LoadFromDllMain", StringComparison.OrdinalIgnoreCase)
+                             && x.Value.Split(',', StringSplitOptions.TrimEntries).Contains(ComponentStore.MfgFile, StringComparer.OrdinalIgnoreCase)))
+            profile.Add(new(MfgRoute.CoreSection, MfgRoute.EarlyLoadKey, "1"));
+        return profile;
+    }
+
+    /// <summary>
+    /// MFGUnlock-Core.ini beside the exe, merged like ReShade.ini (<see cref="WriteReShadeIni"/>): a value the add-on's panel or the user set
+    /// wins unless it is still the one we wrote; keys we wrote that the profile dropped go while they hold our value.
+    /// </summary>
+    private static void WriteMfgCoreIni(Ctx ctx, InstallOptions o, string? mfgTag)
+    {
+        var path = Path.Combine(ctx.Target, MfgRoute.CoreIni);
+        var rel = ctx.Rel(path);
+        var exists = File.Exists(path);
+        var original = exists ? File.ReadAllText(path) : null;
+        var profile = MfgCoreProfile(o, mfgTag);
+        var wanted = profile.Select(x => x.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var cleaned = IniFile.Parse(original ?? "");
+        var hadStale = DropWrittenKeys(cleaned, ctx.M.MfgCoreIni, MfgConfig.Section, k => !wanted.Contains($"{MfgConfig.Section}/{k}"));
+        hadStale |= DropWrittenKeys(cleaned, ctx.M.MfgCoreIni, MfgRoute.CoreSection, k => !wanted.Contains($"{MfgRoute.CoreSection}/{k}"));
+        if (profile.Count == 0 && ctx.M.MfgCoreIni.Count == 0 && !hadStale) return;
+
+        var current = hadStale ? cleaned.ToString() : original;
+        var merged = ConfigProfile.Merge(current ?? "", current, profile, carryOver: true, ctx.M.MfgCoreIni, overwrite: o.OverwriteIni || !o.CarryOverIni);
+        if (original == merged.Text) { ctx.M.MfgCoreIni = merged.Applied; return; }
+
+        if (exists && !ctx.M.Owns(rel) && ctx.M.BackupOf(rel) is null) Backup(ctx, path, "file", copy: true);
+        if (!exists) RecordNew(ctx, rel);
+        FileUtil.AtomicWriteText(path, merged.Text);
+        ctx.M.MfgCoreIni = merged.Applied;
     }
 
     /// <summary>OptiScaler mode without ReShade any more: take out the ReShade64.dll we placed (restoring what it replaced).</summary>
@@ -1221,6 +1330,13 @@ public sealed partial class Installer(ComponentStore store)
         foreach (var name in OptiSources.All.SelectMany(x => x.ExtraFiles).Distinct())
             RemoveOwned(ctx, Path.Combine(ctx.Target, name));
         if (m.Opti || m.DlssNr) Log.Info($"  {OptiSources.NameOf(m.OptiTag)} removed (ReShade + add-ons mode)");
+        // Next to OptiScaler, ReShade is the ReShade64.dll that just went; a run that installs ReShade records it again.
+        if (m.Mode == InstallMode.OptiScaler && m.ReShade)
+        {
+            m.ReShade = false;
+            m.ReShadeSha = null;
+            m.ReShadeId = null;
+        }
         m.Opti = false;
         m.OptiTag = null;
         m.OptiIni.Clear();

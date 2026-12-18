@@ -48,24 +48,26 @@ public static class ComponentTable
     /// The rows that follow when row <paramref name="id"/> goes on or off in <paramref name="mode"/>, by hand or from a card. An NR add-on
     /// needs ReShade and the NR runtime. MFG Unlock is a ReShade add-on (next to OptiScaler, OptiScaler loads ReShade64.dll through
     /// LoadReshade), so it brings the ReShade row on. Unticking ReShade takes off what can't load without it: MFG Unlock, and in
-    /// ReShade-only mode the NR add-ons too.
+    /// ReShade-only mode the NR add-ons too. <paramref name="standaloneOk"/>: MFG Unlock can run as its standalone in this game
+    /// (<see cref="MfgRoute.Availability"/>); then, with OptiScaler off, it neither brings ReShade nor goes with it.
     /// </summary>
-    public static IReadOnlyList<(string Id, bool On)> Follow(string id, bool on, InstallMode mode)
+    public static IReadOnlyList<(string Id, bool On)> Follow(string id, bool on, InstallMode mode, bool standaloneOk = false)
     {
+        var standalone = standaloneOk && mode == InstallMode.ReShadeOnly;
         if (on && NrAddonIds.Contains(id, StringComparer.OrdinalIgnoreCase)) return [(ComponentRegistry.DlssNr, true), (ComponentRegistry.ReShade, true)];
-        if (on && id.Equals(ComponentRegistry.MfgUnlock, StringComparison.OrdinalIgnoreCase)) return [(ComponentRegistry.ReShade, true)];
+        if (on && id.Equals(ComponentRegistry.MfgUnlock, StringComparison.OrdinalIgnoreCase)) return standalone ? [] : [(ComponentRegistry.ReShade, true)];
         if (!on && id.Equals(ComponentRegistry.ReShade, StringComparison.OrdinalIgnoreCase))
-            return mode == InstallMode.OptiScaler
-                ? [(ComponentRegistry.MfgUnlock, false)]
+            return mode == InstallMode.OptiScaler ? [(ComponentRegistry.MfgUnlock, false)]
+                : standalone ? [.. NrAddonIds.Select(a => (a, false))]
                 : [(ComponentRegistry.MfgUnlock, false), .. NrAddonIds.Select(a => (a, false))];
         return [];
     }
 
     /// <summary>The rows <paramref name="ids"/> bring on with them in <paramref name="mode"/> (<see cref="Follow"/>), the ids themselves first.</summary>
-    public static IReadOnlyList<string> WithFollowers(IEnumerable<string> ids, InstallMode mode)
+    public static IReadOnlyList<string> WithFollowers(IEnumerable<string> ids, InstallMode mode, bool standaloneOk = false)
     {
         var list = ids.ToList();
-        return list.Concat(list.SelectMany(id => Follow(id, true, mode)).Where(f => f.On).Select(f => f.Id))
+        return list.Concat(list.SelectMany(id => Follow(id, true, mode, standaloneOk)).Where(f => f.On).Select(f => f.Id))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
     }
 }
@@ -109,11 +111,11 @@ public static class MethodMatch
     /// used, and the other NR add-ons when the card brings one (one neural consumer). A row the card needs, or an add-on that stays on
     /// (<paramref name="addOnsOn"/>, with what it brings in the card's mode, such as ReShade for MFG Unlock next to OptiScaler), stays on.
     /// </summary>
-    public static IReadOnlyList<string> TurnsOff(MethodOption next, MethodOption? previous, IEnumerable<MethodOption> addOnsOn, InstallMode mode)
+    public static IReadOnlyList<string> TurnsOff(MethodOption next, MethodOption? previous, IEnumerable<MethodOption> addOnsOn, InstallMode mode, bool standaloneOk = false)
     {
         var cardMode = next.Mode ?? mode;
-        var keep = new HashSet<string>(ComponentTable.WithFollowers(next.Components, cardMode), StringComparer.OrdinalIgnoreCase);
-        foreach (var a in addOnsOn) keep.UnionWith(ComponentTable.WithFollowers(a.Components, cardMode));
+        var keep = new HashSet<string>(ComponentTable.WithFollowers(next.Components, cardMode, standaloneOk), StringComparer.OrdinalIgnoreCase);
+        foreach (var a in addOnsOn) keep.UnionWith(ComponentTable.WithFollowers(a.Components, cardMode, standaloneOk));
         var off = new List<string>(previous?.Components ?? []);
         if (next.Components.Any(id => ComponentTable.NrAddonIds.Contains(id, StringComparer.OrdinalIgnoreCase))) off.AddRange(ComponentTable.NrAddonIds);
         return [.. off.Where(id => !keep.Contains(id)).Distinct(StringComparer.OrdinalIgnoreCase)];
@@ -123,10 +125,10 @@ public static class MethodMatch
     /// The card's "Turns on: ..." line with the table's names: its rows and the rows they bring in the card's mode (ReShade for MFG Unlock
     /// next to OptiScaler), and the OptiScaler row going off for a card that needs ReShade + add-ons. Empty for a card that can't be picked.
     /// </summary>
-    public static string TurnsOnText(MethodOption m, InstallMode mode, Func<string, string>? nameOf = null)
+    public static string TurnsOnText(MethodOption m, InstallMode mode, Func<string, string>? nameOf = null, bool standaloneOk = false)
     {
         if (!m.Selectable) return "";
-        var text = Loc.T("Turns_on") + Names(ComponentTable.WithFollowers(m.Components, m.Mode ?? mode), nameOf);
+        var text = Loc.T("Turns_on") + Names(ComponentTable.WithFollowers(m.Components, m.Mode ?? mode, standaloneOk), nameOf);
         return m.Mode == InstallMode.ReShadeOnly ? Loc.F("Turns_off", text, (nameOf ?? ComponentTable.NameOf)(ComponentRegistry.OptiScaler)) : text;
     }
 

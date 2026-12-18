@@ -49,6 +49,11 @@ public static partial class SettingsOptions
             C(Loc.T("Game_default"), null, Loc.T("Keep_the_game_s_own_over")),
             C(Loc.T("Prefer_local_files"), "1", Loc.T("Disable_OTA_so_the_DLLs_installed")),
             C(Loc.T("Force_NVIDIA_OTA"), "2", Loc.T("Force_NVIDIA_s_downloaded_runtime_even"))).About("runtime-selection"),
+        new IniOptionViewModel(Loc.T("Frame_generation_preset"), Loc.T("MFG_Unlock_1_12_2_or_newer_FG_preset"), MfgConfig.Section, MfgConfig.FgPresetKey, rs,
+            C(Loc.T("Game_setting"), null, Loc.T("Keep_the_preset_of_the_game")),
+            C(Loc.T("Preset_A"), "1", Loc.T("NVIDIA_s_runtime_logs_that_A")),
+            C(Loc.T("Preset_B"), "2", Loc.T("NVIDIA_s_runtime_logs_that_B")),
+            C(Loc.T("Preset_C"), "3", Loc.T("Preset_C_what_it_changes_is"))).About("mfg-fg-preset"),
         new IniOptionViewModel(Loc.T("HDR_compatibility"), Loc.T("Workarounds_when_FG_breaks_HDR_UI"), MfgConfig.Section, "HDRCompatibilityMode", rs,
             C(Loc.T("Native"), null, Loc.T("No_workaround_Use_when_HDR_looks")),
             C(Loc.T("UI_Composition"), "1", Loc.T("Handle_the_HUD_separately_from_the")),
@@ -451,6 +456,10 @@ public static partial class SettingsOptions
             C(Loc.T("Opt_gpu_wait_1"), "1", Loc.T("Opt_gpu_wait_1_desc")),
             C(Loc.T("Opt_gpu_wait_2"), "2", Loc.T("Opt_gpu_wait_default_desc")),
             C(Loc.T("Opt_gpu_wait_3"), "3", Loc.T("Opt_gpu_wait_3_desc"))).About("f5-gpu-wait"),
+        new IniOptionViewModel(Loc.T("Opt_motion_fill"), Loc.T("Opt_motion_fill_hint"), "DlssNr", "NativeMotionFill", o,
+            C(Loc.T("Default_on"), null, Loc.T("Opt_motion_fill_on_desc")),
+            C(Loc.T("On"), "true", Loc.T("Opt_motion_fill_on_desc")),
+            C(Loc.T("Off"), "false", Loc.T("Opt_motion_fill_off_desc"))).About("f5-motion-fill"),
         new IniOptionViewModel(Loc.T("Passes"), Loc.T("Model_layers_per_frame"), "DlssNr", "Passes", o,
             C(Loc.T("Default_1"), null, Loc.T("One_model_pass_Normal")),
             C("1", "1", Loc.T("One_model_pass_Normal")),
@@ -487,6 +496,14 @@ public static partial class SettingsOptions
             C(Loc.T("Default_follow"), null, Loc.T("Same_as_local_structure")),
             C(Loc.T("Follow_structure"), F(-1), Loc.T("Same_as_local_structure")),
             C("0", F(0), Loc.T("No_added_skin_detail_smooth_skin")), C("0.5", F(0.5), Loc.T("Reduced_skin_detail")), C("1.0", F(1.0), Loc.T("Full_skin_detail"))).About("nr-strengths"),
+        // From the F5 build OptiSources.F5's VersionedKeys name (0.1.41).
+        IniOptionViewModel.Toggle(Loc.T("Opt_skin_model"), Loc.T("Opt_skin_model_hint"), "DlssNr", "ModelSkinMask", "true", o).About("f5-skin"),
+        new IniOptionViewModel(Loc.T("Opt_skin_source"), Loc.T("Opt_skin_source_hint"), "DlssNr", "SkinMaskSource", o,
+            C(Loc.T("Default_auto_2"), null, Loc.T("Opt_skin_source_auto_desc")),
+            C(Loc.T("Opt_skin_colour_test"), "1", Loc.T("Opt_skin_colour_test_desc")),
+            C(Loc.T("Opt_skin_model_mask"), "2", Loc.T("Opt_skin_model_mask_desc"))).About("f5-skin"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_region_look"), Loc.T("Opt_region_look_hint"), "DlssNr", "RegionLookMode", "1", o).About("f5-skin"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_skin_scatter"), Loc.T("Opt_skin_scatter_hint"), "DlssNr", "SkinScatter", "true", o).About("f5-skin"),
         new IniOptionViewModel(Loc.T("Colour_strength"), Loc.T("Whether_the_model_s_colour_comes"), "DlssNr", "ColourStrength", o,
             C(Loc.T("Default_1_0"), null, Loc.T("Model_s_colour_fully")),
             C("0", F(0), Loc.T("Keep_the_game_s_hues_exactly")),
@@ -571,9 +588,14 @@ public static partial class SettingsOptions
             C(Loc.T("Default_on"), null, Loc.T("OptiScaler_takes_the_scene_depth_and")),
             C(Loc.T("On"), "true", Loc.T("OptiScaler_takes_the_scene_depth_and")),
             C(Loc.T("Off"), "false", Loc.T("Leave_the_plugin_s_data_alone"))).About("f5-unreal-xess"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_edges_smooth"), Loc.T("Opt_edges_smooth_hint"), "DlssNr", "SpatialSmoothCurve", "true", o).About("f5-edges"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_edges_area"), Loc.T("Opt_edges_area_hint"), "DlssNr", "SpatialAreaPacking", "true", o).About("f5-edges"),
     ];
 
-    /// <summary>F5 0.1.40's picture adjustments ([DlssNr] PostLut*): each is neutral at 0, so the choices step away from it.</summary>
+    /// <summary>
+    /// F5 0.1.40's picture adjustments ([DlssNr] PostLut*): each is neutral at 0, so the choices step away from it. Then F5 0.1.41's sharpening
+    /// after neural rendering and 0.1.42's Fake HDR, which sit with them because they change the picture too.
+    /// </summary>
     public static IniOptionViewModel[] Picture(ObservableCollection<IniOverride> o)
     {
         static string Step(double v) => v.ToString("+0.##;-0.##", CultureInfo.InvariantCulture);
@@ -592,10 +614,12 @@ public static partial class SettingsOptions
             Grade("contrast", Unit).About("f5-postlut"),
             Grade("temperature", Unit).About("f5-postlut"),
             Grade("saturation", Unit).About("f5-postlut"),
+            IniOptionViewModel.Toggle(Loc.T("Opt_fakehdr"), Loc.T("Opt_fakehdr_hint"), "FakeHDR", "Enabled", "true", o).About("f5-fakehdr"),
+            IniOptionViewModel.Toggle(Loc.T("Opt_sharpen_after_nr"), Loc.T("Opt_sharpen_after_nr_hint"), "Sharpness", "AfterNeuralRendering", "true", o).About("f5-sharpen-nr"),
         ];
     }
 
-    /// <summary>F5 0.1.40's temperature, power and load rows of the FPS overlay ([Menu] FpsOverlayShow*, all off by default).</summary>
+    /// <summary>F5's FPS overlay rows ([Menu] FpsOverlayShow*, 0.1.40 sensors, 0.1.42 clocks) and the 0.1.41 clock line (FpsOverlayClock), all off by default.</summary>
     public static IniOptionViewModel[] Overlay(ObservableCollection<IniOverride> o) =>
     [
         IniOptionViewModel.Toggle(Loc.T("Opt_overlay_gpu_temp"), Loc.T("Opt_overlay_gpu_temp_hint"), "Menu", "FpsOverlayShowGpuTemp", "true", o).About("f5-overlay"),
@@ -605,6 +629,24 @@ public static partial class SettingsOptions
         IniOptionViewModel.Toggle(Loc.T("Opt_overlay_cpu_temp"), Loc.T("Opt_overlay_cpu_temp_hint"), "Menu", "FpsOverlayShowCpuTemp", "true", o).About("f5-overlay"),
         IniOptionViewModel.Toggle(Loc.T("Opt_overlay_cpu_hotspot"), Loc.T("Opt_overlay_cpu_hotspot_hint"), "Menu", "FpsOverlayShowCpuHotspot", "true", o).About("f5-overlay"),
         IniOptionViewModel.Toggle(Loc.T("Opt_overlay_cpu_usage"), Loc.T("Opt_overlay_cpu_usage_hint"), "Menu", "FpsOverlayShowCpuUsage", "true", o).About("f5-overlay"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_overlay_gpu_clock"), Loc.T("Opt_overlay_gpu_clock_hint"), "Menu", "FpsOverlayShowGpuClock", "true", o).About("f5-overlay"),
+        IniOptionViewModel.Toggle(Loc.T("Opt_overlay_cpu_clock"), Loc.T("Opt_overlay_cpu_clock_hint"), "Menu", "FpsOverlayShowCpuClock", "true", o).About("f5-overlay"),
+        new IniOptionViewModel(Loc.T("Opt_overlay_clock"), Loc.T("Opt_overlay_clock_hint"), "Menu", "FpsOverlayClock", o,
+            C(Loc.T("Default_off"), null, Loc.T("Opt_overlay_clock_off_desc")),
+            C(Loc.T("Opt_overlay_clock_12"), "1", Loc.T("Opt_overlay_clock_12_desc")),
+            C(Loc.T("Opt_overlay_clock_24"), "2", Loc.T("Opt_overlay_clock_24_desc"))).About("f5-overlay"),
+    ];
+
+    /// <summary>F5 0.1.41's Vulkan present mode ([V-Sync] VulkanPresentMode, a VkPresentModeKHR value).</summary>
+    public static IniOptionViewModel[] Present(ObservableCollection<IniOverride> o) =>
+    [
+        new IniOptionViewModel(Loc.T("Opt_vk_present"), Loc.T("Opt_vk_present_hint"), "V-Sync", "VulkanPresentMode", o,
+            C(Loc.T("Opt_default_game_vectors"), null, Loc.T("Opt_vk_present_default_desc")),
+            C(Loc.T("Opt_vk_immediate"), "0", Loc.T("Opt_vk_immediate_desc")),
+            C(Loc.T("Opt_vk_mailbox"), "1", Loc.T("Opt_vk_mailbox_desc")),
+            C(Loc.T("Opt_vk_fifo"), "2", Loc.T("Opt_vk_fifo_desc")),
+            C(Loc.T("Opt_vk_fifo_relaxed"), "3", Loc.T("Opt_vk_fifo_relaxed_desc")),
+            C(Loc.T("Opt_vk_fifo_latest"), "1000361000", Loc.T("Opt_vk_fifo_latest_desc"))).About("f5-vk-present"),
     ];
 
     public static IniOptionViewModel[] Tonemap(ObservableCollection<IniOverride> o) =>

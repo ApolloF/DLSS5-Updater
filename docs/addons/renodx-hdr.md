@@ -34,7 +34,9 @@ Component id `renodx-hdr` (`ComponentRegistry.RenoDxHdr`), recorded the generic 
    instead. A catalog `ueExtendedOptOut` makes the plain add-on the default for that game (the user can still switch Unreal
    Extended on, with the catalog's warning shown). Both Unreal add-ons are 64-bit only: a 32-bit Unreal game gets nothing.
 5. **Unity, no named mod:** the generic Unity add-on in the game's bitness (`.addon32` only when the catalog has one).
-6. **Unreal Engine 3 and older, RE Engine, unknown engines:** nothing, with the reason.
+6. **Unreal Engine 3 and older, RE Engine, unknown engines:** nothing, with the reason. A game the scan took for Unreal Engine 3
+   or couldn't place, but which the wiki's Unreal Extended or generic Unreal table lists under its exact normalised name, takes
+   the Unreal path of step 4 instead (a stray `.u`/`.upk` file makes a UE4/5 game look like UE3).
 
 The engine, bitness and Unreal version come from the game scan (`GameInfo.Tech`). The wiki's per-engine tables
 (`engineGames`) add the Unreal Extended method and a note per game; a game is matched by its normalised name, exactly or as
@@ -63,7 +65,7 @@ Source for the add-on side: `src/games/ue-extended/addon.cpp` and `src/utils/set
 
 | Key | Meaning (C = from the add-on source) | App writes |
 |---|---|---|
-| `Set_Path` | C: 0 "Off: fix native or Engine.ini HDR", 1 "On: upgrade SDR to HDR"; default 1; global | Unreal Extended: `0` for the native and ini methods, `1` for upgrade. No wiki entry: UE4 and unknown Unreal version `1`, UE5 `0`. |
+| `Set_Path` | C: 0 "Off: fix native or Engine.ini HDR", 1 "On: upgrade SDR to HDR"; default 1; global | Unreal Extended: `0` for the native and ini methods, `1` for upgrade and for a wiki row without a method (the "SDR to HDR" rows). No wiki entry: UE4 and unknown Unreal version `1`, UE5 `0`. |
 | `Upgrade_<FORMAT>` | C: 0 Off, 1 Output size, 2 Output ratio, 3 Any size; default 0; global | Empty placeholder; the one or two formats the wiki entry names get their mode (`1`/`2`/`3`). |
 | `Upgrade_CopyDestinations` | C: 0 Off, 1 On; default 0 | `0` when the wiki entry says to switch it off. |
 | `Upgrade_SwapChainCompatibility`, `Upgrade_UseSCRGB` | C: exist, global | Empty placeholder. |
@@ -83,14 +85,16 @@ placeholders, so it is assumed.
 
 ## `Engine.ini` for Unreal Extended
 
-Only for the **ini** method (the wiki says "Engine.ini", or no wiki entry and Unreal 5). Not for native, upgrade, the
-generic add-ons, UE4 without a wiki entry, or Unity.
+Only for the **ini** method (the wiki says "Engine.ini", or no wiki entry and Unreal 5). Not for native, upgrade, a wiki row
+without a method, the generic add-ons, UE4 without a wiki entry, or Unity.
 
 - **Where** (`EngineIniLocator`): the catalog's per-game path (a folder or an `.ini`, relative to `%LOCALAPPDATA%`; only inside
-  AppData, Documents or the game); else the first existing `%LocalAppData%\<Project>\Saved\Config\{WinGDK, Windows,
-  WindowsNoEditor}` (also tried with the game folder's name); then `Documents\My Games\<Game>\Saved\Config\...`; then
-  `<Project>\Saved\Config\...` inside the game and its sibling projects; if none exists, `%LocalAppData%\<Project>\Saved\Config\Windows`
-  (`WinGDK` for a Game Pass layout) is created. `<Project>` is the folder above `Binaries`.
+  AppData, Documents or the game); else the first existing `%LocalAppData%\<Project>\Saved\Config\<platform>` (also tried with
+  the game folder's name); then `Documents\My Games\<Game>\Saved\Config\<platform>`; then `<Project>\Saved\Config\<platform>`
+  inside the game and its sibling projects; if none exists, `%LocalAppData%\<Project>\Saved\Config\Windows` (`WinGDK` for a
+  Game Pass layout) is created. `<Project>` is the folder above `Binaries`. The platform folder follows the copy, because a game
+  played from two stores has both: a GDK build (`Binaries\WinGDK`) only reads `WinGDK`; another copy from the Xbox app tries
+  `WinGDK`, `Windows`, `WindowsNoEditor`; every other copy `Windows`, `WindowsNoEditor`, `WinGDK`.
 - **Keys** (research section 3.2): `[SystemSettings] r.AllowHDR=1, r.HDR.EnableHDROutput=1, r.HDR.Display.OutputDevice=3,
   r.HDR.Display.ColorGamut=2, r.HDR.UI.CompositeMode=1` and `[/Script/Engine.RendererSettings] r.LUT.UpdateEveryFrame=1`.
   A game whose wiki entry names its own keys (`engineIni` in the catalog, for example Black Myth: Wukong's single
@@ -106,7 +110,11 @@ One global setting (Settings, nits, 80 to 10000, empty = off). When set it is wr
 `[renodx-preset2]` and `[renodx-preset3]` (C: the add-on's presets are the sections `renodx-preset1..3`, and `ToneMapPeakNits` is a
 per-preset setting with default 203). It replaces what the presets hold (it is the user's own choice in this app), the previous
 values come back on remove or when the setting is cleared, and changing it makes installed games show "settings changed" as an update.
-Whether every named mod uses `ToneMapPeakNits` (it is RenoDX's common key) was not checked per mod.
+The key's spelling matters: ReShade looks keys up case-sensitively (C: `ini_file.hpp`, `std::unordered_map<std::string, ...>`).
+The generic Unreal and Unreal Extended add-ons read `ToneMapPeakNits`; the generic Unity add-on reads `toneMapPeakNits` (C:
+`src/games/unityengine/addon.cpp` of NotVoosh/renodx-unity, read 2026-12-16). For a named or imported add-on the app reads the
+add-on file and uses the spelling it holds; with both or neither it writes `ToneMapPeakNits`. A game installed before this
+(3.4.x) keeps its capitalised key until the mod is removed and installed again: the app's ini edits match keys case-insensitively.
 
 ## Unverified or undecided
 
@@ -114,7 +122,8 @@ Whether every named mod uses `ToneMapPeakNits` (it is RenoDX's common key) was n
 - `PreventFullscreen`, `DumpLUTShaders`, `FxUpgradeRender` values and the Unity placeholders (above).
 - "Upgrade Path: Off" in the wiki notes is taken as the native method (`Set_Path=0`, no Engine.ini).
 - Wiki notes are free text; the generator turns the ones it recognises into `method`, `upgrades`, `copyDestinations` and `engineIni`.
-  A note it doesn't recognise leaves `method` empty, and the UE4-upgrade / UE5-ini defaults apply.
+  A row it gives no method is taken as the upgrade path with its `upgrades` (every such row in the 2026-12 catalog says "SDR to HDR");
+  the UE4-upgrade / UE5-ini defaults are only for games the wiki doesn't list.
 
 ## Checked builds (catalog, 2026-10-21)
 
@@ -131,3 +140,31 @@ The mirror's release notes carry each mirrored file's licence and copyright noti
 
 - Games installed with OptiScaler but without ReShade are refused until ReShade is switched on in the main install.
 - Unreal project folders and Engine.ini locations beyond the order above (custom launchers, Xbox `WindowsApps` paths that can't be read) fall back to the new-file path.
+- `r.LUT.UpdateEveryFrame=1` (the wiki: real-time sliders from UE 5.3) is only written with the Engine.ini method. Writing it for every
+  Unreal 5 game would make many more Engine.ini files read-only, so it waits for a per-game switch on the game page.
+
+## Compared with RHI 2.9.6.10
+
+[RHI](https://github.com/RankFTW/RHI) (ReShade HDR Installer, GPL-3.0) installs the same add-ons. Its behaviour was read in its
+docs and code in December 2026 to check ours; nothing of it is copied (this app is MIT).
+
+| Case | RHI | Here |
+|---|---|---|
+| Which mod | Named wiki mod, else generic Unreal (Unreal Extended by default) or Unity; a curated list of native-HDR games takes Unreal Extended even over a named mod | Same order and default. No "over the named mod" list: the catalog has no such data |
+| Matching | User name mappings, exact normalised name, "game contains entry", "entry starts with game" with a sequel guard | The same, plus Steam AppID and catalog overrides first, and length guards on "contains" |
+| Engine from data | Unknown or UE3 scan + listed in its Unreal database → Unreal | Same, from the wiki's Unreal tables, exact name only (fixed here) |
+| Wiki row without a method | Upgrade path (`Set_Path=1`), its upgrades, no Engine.ini | Same (fixed here: UE5 games got `Set_Path=0` and Engine.ini HDR, and their upgrades were dropped) |
+| No wiki entry | UE4 upgrade; UE5 and unknown version native + Engine.ini | UE4 and unknown version upgrade, UE5 native + Engine.ini: no Engine.ini edit on a guess |
+| Engine.ini folder | Follows the copy's store (Game Pass `WinGDK` only, else `Windows` first) | Same (fixed here: `WinGDK` came first for every copy) |
+| `r.LUT.UpdateEveryFrame` | Written for every Unreal game, with a per-game switch | Only with the Engine.ini method (Known gaps) |
+| Peak brightness | Spelling per add-on, read from the add-on file | Same (fixed here: the Unity add-on never saw `ToneMapPeakNits`) |
+| 32/64-bit | 32-bit file when the game is 32-bit; an add-on32-only mod is offered as the main file | 32-bit file only for a 32-bit game; no cross-bitness install |
+| Blocked | Wiki unlinks, external-only links, non-game blacklist | Catalog blocklist; no add-on at all in anti-cheat games |
+| Other add-ons in the folder | Duplicate downloads ("(1)") deleted | Warned about; files the app didn't place are never deleted |
+| Updates | Size or SHA-256 of the author's snapshot URL | Catalog SHA-256 (hash-checked download) |
+| Remove | Whole `[renodx]` section | Exactly the keys written, previous values back |
+| Luma | Exact or tolerant name (edition words and brackets dropped, year guard); generic Unreal for any DirectX 11 Unreal game below UE5 | Exact normalised name ("Resident Evil 4" must not take the 2005 mod); generic Unreal on its own only for games on the Luma wiki's Unreal table, any other by hand |
+
+Not here yet: per-game `[renodx]` values for Unity games and forced per-game keys (the catalog has only free-text notes for them),
+the Source engine add-on and zip packages such as Batman: Arkham City (each a new install route), and the per-game Unreal version,
+bitness and engine corrections RHI keeps in its manifest (here the user sets them on the game page).

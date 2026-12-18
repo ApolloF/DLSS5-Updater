@@ -62,18 +62,21 @@ public sealed class MfgConfigTests : IDisposable
     [InlineData("1.11.0", false)]
     [InlineData("1.12.0", false)]
     [InlineData("1.12.1", false)]
-    [InlineData("1.12.2", true)]
-    [InlineData("1.13.0", true)]
+    [InlineData("1.12.2", false)]
+    [InlineData("1.13.0", false)]
+    [InlineData("1.13.1", true)]
+    [InlineData("1.14.0", true)]
     [InlineData("local", false)]
     [InlineData(null, false)]
     public void TestedVersion_WarnsOnlyForNewerTags(string? tag, bool warns)
     {
-        Assert.Equal("1.12.1", MfgConfig.TestedVersion);
+        Assert.Equal("1.13.0", MfgConfig.TestedVersion);
         Assert.Equal(warns, MfgConfig.Warning(tag) is not null);
     }
 
-    // The [RenoDX.MFGUnlock] table of docs/settings.md at 1.12.1 (identical at 1.11.0 and 1.12.0, and at 1.9.0 but for two legacy keys).
-    private static readonly string[] Documented1121 =
+    // The [RenoDX.MFGUnlock] table of docs/settings.md at 1.13.0: the one of 1.12.1 (identical at 1.11.0 and 1.12.0, and at 1.9.0 but for two
+    // legacy keys) plus DlssFrameGenerationPreset (1.12.2).
+    private static readonly string[] Documented1130 =
     [
         "Enabled", "MaxCount", "ForceFlipMeteringOff", "TemporalFix", "BlackwellFrameworkKernels", "ExperimentalAdaptiveQuality", "AdaptiveQualityProfile",
         "AdaptiveQualityV3Photometric", "AdaptiveQualityV3DirectionalBorder", "AdaptiveQualityV3OrientedGeometry", "AdaptiveQualityV3StabilityMode",
@@ -81,17 +84,32 @@ public sealed class MfgConfigTests : IDisposable
         "BoundaryArtifactMitigationMode", "ForceMultiplier", "DynamicMFG", "DynamicTargetFPS", "DynamicMaxMultiplier", "ReflexSourceFpsCap",
         "ReflexModeOverride", "ReflexPacingMethod", "ReflexVrrHeadroomEnabled", "ReflexVrrHeadroomBasisPoints", "DynamicReflexSourceCap",
         "FixedOutputFpsCap", "RaiseFrameCeiling", "RuntimeSelectionMode", "HDRCompatibilityMode", "DlssSuperResolutionPreset",
-        "DlssRayReconstructionPreset", "DepthEdgeGuardLevel", "Rtx50QualityFixes",
+        "DlssRayReconstructionPreset", "DepthEdgeGuardLevel", "Rtx50QualityFixes", "DlssFrameGenerationPreset",
     ];
 
     [Fact]
-    public void EveryOfferedKey_IsInMfgUnlocksIniTableOf1121()
+    public void EveryOfferedKey_IsInMfgUnlocksIniTableOf1130()
     {
         foreach (var o in SettingsOptions.Mfg([]))
         {
             Assert.Equal(MfgConfig.Section, o.Section);
-            Assert.Contains(o.Key, Documented1121);
+            Assert.Contains(o.Key, Documented1130);
         }
+    }
+
+    [Theory]
+    [InlineData("1.12.1", false)]
+    [InlineData("1.12.2", true)]
+    [InlineData("1.13.0", true)]
+    [InlineData("local", true)]
+    [InlineData(null, true)]
+    public void FgPreset_IsReadFrom1122_AndAnImportGetsIt(string? tag, bool reads)
+    {
+        Assert.Equal(reads, MfgConfig.Reads(MfgConfig.FgPresetKey, tag));
+        Assert.True(MfgConfig.Reads("ForceMultiplier", tag));
+        var option = SettingsOptions.Mfg([]).Single(o => o.Key == MfgConfig.FgPresetKey);
+        Assert.Contains("1.12.2", option.Hint);
+        Assert.Equal(["1", "2", "3"], option.Choices.Where(c => c.Value is not null).Select(c => c.Value));
     }
 
     [Fact]
@@ -159,7 +177,9 @@ public sealed class MfgConfigTests : IDisposable
         Assert.Equal("MFG-1.12.1", File.ReadAllText(Path.Combine(target, ComponentStore.MfgFile)));
         Assert.Equal("1.12.1", InstallManifest.Read(target)!.MfgTag);
         var ini = IniFile.Load(Path.Combine(target, "ReShade.ini"));
-        Assert.All(picks, p => Assert.Equal(p.Value, ini.Get(p.Section, p.Key)));
+        Assert.All(picks.Where(p => p.Key != MfgConfig.FgPresetKey), p => Assert.Equal(p.Value, ini.Get(p.Section, p.Key)));
+        // 1.12.1 doesn't read the frame generation preset (1.12.2): it is not written.
+        Assert.Null(ini.Get(MfgConfig.Section, MfgConfig.FgPresetKey));
         Assert.False(File.Exists(Path.Combine(target, MfgConfig.AddonIni)));
         Assert.False(ini.HasSection("DLSS5"));
         Assert.Null(ini.Get("DLSS5", "Enabled"));

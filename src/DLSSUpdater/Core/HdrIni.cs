@@ -34,7 +34,12 @@ public static class HdrIni
     ];
 
     public const int MinPeakNits = 80, MaxPeakNits = 10000;
-    public const string PeakKey = "ToneMapPeakNits";
+
+    /// <summary>
+    /// The peak brightness key as most RenoDX add-ons spell it (generic Unreal, Unreal Extended). ReShade's ini lookup is
+    /// case-sensitive, and the generic Unity add-on and the mods built on it read <see cref="PeakKeyLower"/> instead.
+    /// </summary>
+    public const string PeakKey = "ToneMapPeakNits", PeakKeyLower = "toneMapPeakNits";
     public static readonly IReadOnlyList<string> PeakSections = ["renodx-preset1", "renodx-preset2", "renodx-preset3"];
     private static readonly string[] ToggleKeys = new[] { "DumpLUTShaders", "ForceBorderless", "PreventFullscreen", "SettingsMode" };
     private static readonly string[] UnityKeys =
@@ -82,8 +87,52 @@ public static class HdrIni
             ? ue.EngineIni.Count > 0 ? ue.EngineIni : EngineHdrKeys
             : [];
 
-    public static IReadOnlyList<(string Section, string Key, string Value)> PeakKeys(int? nits) =>
-        nits is { } n ? PeakSections.Select(s => (s, PeakKey, n.ToString())).ToList() : [];
+    public static IReadOnlyList<(string Section, string Key, string Value)> PeakKeys(int? nits, string key = PeakKey) =>
+        nits is { } n ? PeakSections.Select(s => (s, key, n.ToString())).ToList() : [];
+
+    /// <summary>
+    /// How the add-on spells the peak brightness key: known for the generic add-ons, else read from the add-on file itself (the
+    /// key is an ASCII string in it). A file with neither or both spellings gets the usual one.
+    /// </summary>
+    public static string PeakKeyFor(HdrKind kind, string? addonFile) => kind switch
+    {
+        HdrKind.UnityGeneric => PeakKeyLower,
+        HdrKind.UeExtended or HdrKind.UnrealGeneric => PeakKey,
+        _ => addonFile is null ? PeakKey : PeakKeyIn(addonFile) ?? PeakKey,
+    };
+
+    /// <summary>The spelling the file holds when it holds only one of the two; null when it holds neither, both, or can't be read.</summary>
+    internal static string? PeakKeyIn(string addonFile)
+    {
+        // The two spellings differ only in the first letter: find the rest, then look at the byte before it.
+        var tail = "oneMapPeakNits"u8.ToArray();
+        bool lower = false, upper = false;
+        try
+        {
+            using var fs = File.OpenRead(addonFile);
+            var buffer = new byte[1 << 20];
+            var kept = 0;
+            int read;
+            while ((read = fs.Read(buffer, kept, buffer.Length - kept)) > 0)
+            {
+                var span = buffer.AsSpan(0, kept + read);
+                for (var at = 1; at < span.Length;)
+                {
+                    var i = span[at..].IndexOf(tail);
+                    if (i < 0) break;
+                    i += at;
+                    if (span[i - 1] == 't') lower = true;
+                    else if (span[i - 1] == 'T') upper = true;
+                    at = i + 1;
+                }
+                // Keep the end of this block (a match cut in two, plus the byte before it) for the next one.
+                kept = Math.Min(tail.Length + 1, span.Length);
+                span[^kept..].CopyTo(buffer);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        return lower == upper ? null : lower ? PeakKeyLower : PeakKey;
+    }
 
     public static int? ClampPeak(int? nits) => nits is { } n ? Math.Clamp(n, MinPeakNits, MaxPeakNits) : null;
 

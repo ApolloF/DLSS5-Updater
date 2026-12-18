@@ -40,6 +40,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         NrOptions = SettingsOptions.Nr(Overrides);
         PictureOptions = SettingsOptions.Picture(Overrides);
         OverlayOptions = SettingsOptions.Overlay(Overrides);
+        PresentOptions = SettingsOptions.Present(Overrides);
         TonemapOptions = SettingsOptions.Tonemap(Overrides);
         HdrOptions = SettingsOptions.HdrOutput(Overrides);
 
@@ -72,9 +73,10 @@ public sealed partial class SettingsViewModel : ObservableObject
     public IReadOnlyList<IniOptionViewModel> NrOptions { get; }
     public IReadOnlyList<IniOptionViewModel> PictureOptions { get; }
     public IReadOnlyList<IniOptionViewModel> OverlayOptions { get; }
+    public IReadOnlyList<IniOptionViewModel> PresentOptions { get; }
     public IReadOnlyList<IniOptionViewModel> TonemapOptions { get; }
     public IReadOnlyList<IniOptionViewModel> HdrOptions { get; }
-    public IEnumerable<IniOptionViewModel> AllOptions => ReShadeOptions.Concat(MfgOptions).Concat(RenoDxOptions).Concat(LecramOptions).Concat(UpliftOptions).Concat(NrOptions).Concat(PictureOptions).Concat(OverlayOptions).Concat(TonemapOptions).Concat(HdrOptions);
+    public IEnumerable<IniOptionViewModel> AllOptions => ReShadeOptions.Concat(MfgOptions).Concat(RenoDxOptions).Concat(LecramOptions).Concat(UpliftOptions).Concat(NrOptions).Concat(PictureOptions).Concat(OverlayOptions).Concat(PresentOptions).Concat(TonemapOptions).Concat(HdrOptions);
     [SuppressMessage("Performance", "CA1822", Justification = "bound from XAML through the view model instance; WPF bindings cannot target static members")]
     public IReadOnlyList<OptionChoice> IniModes => SettingsOptions.IniModes;
 
@@ -333,9 +335,9 @@ public sealed partial class SettingsViewModel : ObservableObject
         // Newest follows the latest release; unknown before the first check, which means the tested build.
         var tag = Settings.OptiTag ?? _main.S.Store.Opti?.Tag;
         var source = OptiSources.OfTag(tag);
-        var shared = GameOptionViewModel.Definitions.Nr.Concat(GameOptionViewModel.Definitions.Picture).Concat(GameOptionViewModel.Definitions.Overlay)
+        var shared = GameOptionViewModel.Definitions.Nr.Concat(GameOptionViewModel.Definitions.Picture).Concat(GameOptionViewModel.Definitions.Overlay).Concat(GameOptionViewModel.Definitions.Present)
             .Concat(GameOptionViewModel.Definitions.Tonemap).Concat(GameOptionViewModel.Definitions.HdrOutput);
-        foreach (var o in NrOptions.Concat(PictureOptions).Concat(OverlayOptions).Concat(TonemapOptions).Concat(HdrOptions).Concat(shared))
+        foreach (var o in NrOptions.Concat(PictureOptions).Concat(OverlayOptions).Concat(PresentOptions).Concat(TonemapOptions).Concat(HdrOptions).Concat(shared))
             o.ApplySource(source, tag);
     }
 

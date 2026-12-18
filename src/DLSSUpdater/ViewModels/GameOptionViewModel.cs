@@ -25,6 +25,7 @@ public sealed partial class GameOptionViewModel : ObservableObject
         public static readonly IReadOnlyList<IniOptionViewModel> Nr = SettingsOptions.Nr([]);
         public static readonly IReadOnlyList<IniOptionViewModel> Picture = SettingsOptions.Picture([]);
         public static readonly IReadOnlyList<IniOptionViewModel> Overlay = SettingsOptions.Overlay([]);
+        public static readonly IReadOnlyList<IniOptionViewModel> Present = SettingsOptions.Present([]);
         public static readonly IReadOnlyList<IniOptionViewModel> Tonemap = SettingsOptions.Tonemap([]);
         public static readonly IReadOnlyList<IniOptionViewModel> HdrOutput = SettingsOptions.HdrOutput([]);
     }
@@ -35,13 +36,16 @@ public sealed partial class GameOptionViewModel : ObservableObject
     private readonly string _gameId;
     private readonly Func<AddonBuild?>? _lecram;
     private readonly Func<(OptiSource Source, string? Tag)>? _opti;
+    private readonly Func<bool>? _shown;
     private OptionChoice _inherit = null!;
 
     /// <param name="lecram">For Lecram's options: the build this game uses, whose generation and label decide availability, hint and choices.</param>
     /// <param name="opti">For OptiScaler's options: the build this game installs, which decides availability, hint and choices.</param>
+    /// <param name="shown">For an option shown in one of two groups (MFG Unlock's early load): whether this copy is the one shown now.</param>
     public GameOptionViewModel(IniOptionViewModel definition, bool reShade, AppSettings settings, string gameId, Func<AddonBuild?>? lecram = null,
-        Func<(OptiSource Source, string? Tag)>? opti = null)
+        Func<(OptiSource Source, string? Tag)>? opti = null, Func<bool>? shown = null)
     {
+        _shown = shown;
         _lecram = lecram;
         _opti = opti;
         _def = definition;
@@ -64,7 +68,7 @@ public sealed partial class GameOptionViewModel : ObservableObject
         Rebuild();
     }
 
-    public bool IsAvailable => OwnView?.IsAvailable ?? _def.IsAvailable;
+    public bool IsAvailable => (_shown?.Invoke() ?? true) && (OwnView?.IsAvailable ?? _def.IsAvailable);
 
     public string Label => _def.Label;
     public string Hint => OwnView?.Hint ?? _def.Hint;

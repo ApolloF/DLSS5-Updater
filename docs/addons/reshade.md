@@ -1,7 +1,7 @@
 # ReShade (crosire)
 
 Open source (BSD-3-Clause, https://github.com/crosire/reshade). The app downloads it, keeps every build in a library and
-installs it as the loader for the add-ons or as the proxy dll. Checked 2026-10-21; **C** = read from the upstream source
+installs it as the loader for the add-ons or as the proxy dll. Checked 2026-10-21 (6.9.0: 2026-12-18); **C** = read from the upstream source
 or a real build, **I** = inference.
 
 ## Component model (docs/design.md section 2)
@@ -37,6 +37,7 @@ The setup exe is a PE stub with a zip appended; `ReShade64.dll`, `ReShade32.dll`
 
 | Version | Channel | Notes |
 |---|---|---|
+| 6.9.0 (64: 6.9.0.2243 add-on / 6.9.0.2245 plain; 32: 6.9.0.2242 add-on) | Stable, Stable without add-ons | Checked 2026-12-18. Same setup layout and version resource as 6.8.0; add-on DLLs unsigned, plain DLL signed with the same `CN=ReShade` certificate. Add-on API 21 (6.8.0: 20); ReShade still loads add-ons built for an older API of the same major (`ReShadeRegisterAddon`, **C**). Strings `BasePath` and `KeyFrametime` are gone from the DLL; the app writes neither. **C**: the in-game "An update is available!" notice is gone: 6.8.0 imports WinINet and queries `https://api.github.com/repos/crosire/reshade/tags` at startup, 6.9.0 has neither (only the unused translated string is left). There is no ini key to turn that check off in 6.8.0, so a game stops showing the notice only once it has 6.9.0 or newer. |
 | 6.8.0 (64: 6.8.0.2155 add-on / 6.8.0.2158 plain) | Stable, Stable without add-ons | Version resource: ProductName `ReShade`, CompanyName `crosire`, OriginalFilename `ReShade64.dll` / `ReShade32.dll`. |
 | 6.7.3, 6.5.1 | Legacy | Setups download from the same URL pattern. |
 | main @ 7bf9de8 (2026-09-24) | Nightly | Digests of both artifacts match. |

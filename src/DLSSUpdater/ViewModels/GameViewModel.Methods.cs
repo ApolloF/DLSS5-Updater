@@ -194,17 +194,23 @@ public sealed partial class GameViewModel
         {
             m.IsPicked = ReferenceEquals(m.Option, picked);
             m.AlsoOn = m.IsPicked ? also : null;
-            m.TurnsOn = MethodMatch.TurnsOnText(m.Option, Mode, RowName);
+            m.TurnsOn = MethodMatch.TurnsOnText(m.Option, Mode, RowName, CardsMayDropReShade);
         }
         foreach (var a in AddOns)
         {
             a.IsPicked = AddOnOn(a);
-            a.TurnsOn = MethodMatch.TurnsOnText(a.Option, Mode, RowName);
+            a.TurnsOn = MethodMatch.TurnsOnText(a.Option, Mode, RowName, CardsMayDropReShade);
         }
         CustomSelection = picked is null ? also : null;
     }
 
     private void SyncPick() => SyncPick(Methods.FirstOrDefault(m => m.IsPicked)?.Option);
+
+    /// <summary>
+    /// The cards treat MFG Unlock as able to run without ReShade only while no ReShade of ours is in the game: switching cards never takes an
+    /// installed ReShade (and what the user added to it) out for the standalone; only unticking the ReShade row does.
+    /// </summary>
+    private bool CardsMayDropReShade => MfgStandaloneOk && Manifest?.ReShade != true;
 
     private Dictionary<string, TableRow> Table()
     {
@@ -228,7 +234,7 @@ public sealed partial class GameViewModel
     private void SelectMethod(MethodRow row, MethodRow? previous)
     {
         if (!row.IsSelectable) return;
-        var off = MethodMatch.TurnsOff(row.Option, ReferenceEquals(previous, row) ? null : previous?.Option, AddOns.Where(AddOnOn).Select(a => a.Option), Mode);
+        var off = MethodMatch.TurnsOff(row.Option, ReferenceEquals(previous, row) ? null : previous?.Option, AddOns.Where(AddOnOn).Select(a => a.Option), Mode, CardsMayDropReShade);
         if (row.Option.Mode is { } mode && mode != Mode) Mode = mode;
         foreach (var id in row.Option.Components)
             if (EditableRow(id) is { } component) component.Enabled = true;

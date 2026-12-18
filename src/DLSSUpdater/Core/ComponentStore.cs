@@ -50,6 +50,8 @@ public sealed partial class ComponentStore
     public const string DlssNrFile = "nvngx_dlssnr.dll";
     public const string ReShadeFile = "ReShade64.dll";
     public const string MfgFile = "renodx-mfgunlock.addon64";
+    /// <summary>MFG Unlock 1.12.2+: ReShade's core with the add-on inside, one dll placed under a proxy name in games without ReShade (<see cref="MfgRoute"/>).</summary>
+    public const string MfgStandaloneFile = "mfgunlock-standalone.dll";
     /// <summary>ShortFuse's DLSS add-on with neural rendering; downloaded from the catalog, import works too.</summary>
     public const string RenoDxFile = "renodx-dlss.addon64";
     /// <summary>Other ShortFuse-family add-ons that also inject NR or replaced the add-on earlier; never installed by this app.</summary>
@@ -304,6 +306,8 @@ public sealed partial class ComponentStore
             if (!Accept(r)) continue;
             var addon = r.Assets.FirstOrDefault(a => a.Name.Equals(MfgFile, StringComparison.OrdinalIgnoreCase));
             if (addon is null) continue;
+            // 1.12.2 and newer also publish the standalone; older releases have the add-on only.
+            var standalone = r.Assets.FirstOrDefault(a => a.Name.Equals(MfgStandaloneFile, StringComparison.OrdinalIgnoreCase));
             return new ReleaseInfo
             {
                 Tag = r.TagName,
@@ -311,7 +315,7 @@ public sealed partial class ComponentStore
                 Published = r.PublishedAt,
                 Notes = r.Body,
                 Stale = r.Stale,
-                Files = [(MfgFile, addon.Url, addon.Sha256)],
+                Files = standalone is null ? [(MfgFile, addon.Url, addon.Sha256)] : [(MfgFile, addon.Url, addon.Sha256), (MfgStandaloneFile, standalone.Url, standalone.Sha256)],
             };
         }
         return null;
@@ -522,7 +526,8 @@ public sealed partial class ComponentStore
 
     /// <summary>
     /// Returns the path of the MFG Unlock addon. <paramref name="tag"/> null means the newest release, "local" the
-    /// imported file; another tag must already be cached.
+    /// imported file; another tag must already be cached. A release that has the standalone brings it into the same tag folder
+    /// before the folder counts as complete; a tag cached before the app knew the standalone gets it on the next online call.
     /// </summary>
     public async Task<string> EnsureMfgAsync(string? tag, IProgress<TransferProgress>? progress, CancellationToken ct)
     {
@@ -537,17 +542,51 @@ public sealed partial class ComponentStore
         await _locks[Component.MfgUnlock].WaitAsync(ct);
         try
         {
-            if (IsCached(Component.MfgUnlock, r.Tag)) return file;
+            var standalone = r.FromCache ? default : r.Files.FirstOrDefault(f => f.Name.Equals(MfgStandaloneFile, StringComparison.OrdinalIgnoreCase));
+            var standalonePath = Path.Combine(dir, MfgStandaloneFile);
+            if (IsCached(Component.MfgUnlock, r.Tag))
+            {
+                if (standalone.Name is not null && !File.Exists(standalonePath))
+                    await TryDownloadStandaloneAsync(standalone, standalonePath, r.Tag, progress, ct);
+                return file;
+            }
             if (r.FromCache) throw new InvalidOperationException(Loc.T("Cached_MFG_Unlock_is_incomplete"));
 
-            var (_, url, sha) = r.Files[0];
-            await _gh.DownloadAsync(url, file, Loc.F("MFG_Unlock_3", r.Tag), progress, ct);
-            await VerifyAsync(file, sha, ct);
+            await DownloadMfgFileAsync(r.Files[0], file, r.Tag, progress, ct);
+            if (standalone.Name is not null) await TryDownloadStandaloneAsync(standalone, standalonePath, r.Tag, progress, ct);
             MarkComplete(Component.MfgUnlock, r);
             Log.Info($"Cached MFG Unlock {r.Tag}");
             return file;
         }
         finally { _locks[Component.MfgUnlock].Release(); }
+    }
+
+    /// <summary>Downloads and verifies the asset under a temporary name; only a verified file ever takes <paramref name="path"/>.</summary>
+    private async Task DownloadMfgFileAsync((string Name, string Url, string? Sha256) asset, string path, string tag, IProgress<TransferProgress>? progress, CancellationToken ct)
+    {
+        var unverified = path + ".unverified";
+        try
+        {
+            await _gh.DownloadAsync(asset.Url, unverified, Loc.F("MFG_Unlock_3", tag), progress, ct);
+            await VerifyAsync(unverified, asset.Sha256, ct);
+            File.Move(unverified, path, true);
+        }
+        finally { FileUtil.TryDeleteFile(unverified); }
+    }
+
+    /// <summary>
+    /// Only the standalone route needs the standalone: a failed download or check leaves the add-on usable (the route falls back to it) and a
+    /// later online call fetches it again. Cancelling still cancels.
+    /// </summary>
+    private async Task TryDownloadStandaloneAsync((string Name, string Url, string? Sha256) asset, string path, string tag, IProgress<TransferProgress>? progress, CancellationToken ct)
+    {
+        try
+        {
+            await DownloadMfgFileAsync(asset, path, tag, progress, ct);
+            Log.Info($"Cached the MFG Unlock {tag} standalone");
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested && ex is HttpRequestException or IOException or InvalidDataException or TaskCanceledException)
+        { Log.Warn($"MFG Unlock {tag}: the standalone could not be downloaded ({ex.Message}); the add-on works without it"); }
     }
 
     /// <summary>Tag recorded for an MFG Unlock add-on the user imported instead of a release.</summary>
@@ -556,6 +595,33 @@ public sealed partial class ComponentStore
     /// <summary>True when that MFG Unlock version can be installed without a download.</summary>
     public static bool HasMfg(string tag) =>
         tag == LocalMfgTag ? File.Exists(Path.Combine(AppPaths.Components, MfgFile)) : IsCached(Component.MfgUnlock, tag);
+
+    /// <summary>The MFG Unlock build an install with <paramref name="tag"/> uses: that tag, else the newest release, else the imported file.</summary>
+    public string? EffectiveMfgTag(string? tag) =>
+        tag ?? Mfg?.Tag ?? (File.Exists(Path.Combine(AppPaths.Components, MfgFile)) ? LocalMfgTag : null);
+
+    /// <summary>The standalone of that MFG Unlock build on disk (the cached release's, or the one imported beside the add-on); null when there is none.</summary>
+    public string? MfgStandalonePath(string? tag)
+    {
+        var effective = EffectiveMfgTag(tag);
+        if (effective is null) return null;
+        if (effective == LocalMfgTag)
+            return Path.Combine(AppPaths.Components, MfgStandaloneFile) is var imported && File.Exists(imported) ? imported : null;
+        var path = Path.Combine(TagDir(Component.MfgUnlock, effective), MfgStandaloneFile);
+        return IsCached(Component.MfgUnlock, effective) && File.Exists(path) ? path : null;
+    }
+
+    /// <summary>
+    /// Whether that MFG Unlock build has a standalone: on disk, or listed by the release GitHub just returned (the install downloads it).
+    /// Offline only what is on disk counts.
+    /// </summary>
+    public bool MfgHasStandalone(string? tag)
+    {
+        if (MfgStandalonePath(tag) is not null) return true;
+        var effective = EffectiveMfgTag(tag);
+        return Mfg is { FromCache: false } r && effective is not null && r.Tag.Equals(effective, StringComparison.OrdinalIgnoreCase)
+               && r.Files.Any(f => f.Name.Equals(MfgStandaloneFile, StringComparison.OrdinalIgnoreCase));
+    }
 
     private static ReleaseInfo? CachedOrNewest(Component c, string? tag, ReleaseInfo? newest, string label)
     {
@@ -713,6 +779,15 @@ public sealed partial class ComponentStore
         Directory.CreateDirectory(AppPaths.Components);
         FileUtil.AtomicCopy(source, Path.Combine(AppPaths.Components, fileName));
         Log.Info($"Imported {fileName} from {source}");
+        // The release's standalone comes along when it sits beside the add-on; an import replaces the previous one, standalone included.
+        var standalone = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(source))!, MfgStandaloneFile);
+        var imported = Path.Combine(AppPaths.Components, MfgStandaloneFile);
+        if (File.Exists(standalone))
+        {
+            FileUtil.AtomicCopy(standalone, imported);
+            Log.Info($"Imported {MfgStandaloneFile} from {standalone}");
+        }
+        else FileUtil.DeleteFile(imported);
     }
 
     /// <summary>First run: pick up nvngx_dlssnr.dll / ReShade64.dll lying next to the exe.</summary>

@@ -128,9 +128,10 @@ public sealed partial class GameViewModel : ObservableObject
             // install shows as it is.
             var id = ComponentTable.Rows.First(r => r.Key == c.Key).Id;
             if (!_loading || ComponentTable.NrAddonIds.Contains(id))
-                foreach (var (follower, on) in ComponentTable.Follow(id, c.Enabled, Mode))
+                foreach (var (follower, on) in ComponentTable.Follow(id, c.Enabled, Mode, MfgStandaloneOk))
                     Components.First(r => r.Key == ComponentTable.KeyOf(follower)).Enabled = on;
             OnPropertyChanged(nameof(AnyEnabled));
+            if (c.Key is "mfg" or "reshade" or "opti") NotifyMfgRoute();
             OnPropertyChanged(nameof(RenoDxEnabled));
             OnPropertyChanged(nameof(LecramEnabled));
             OnPropertyChanged(nameof(BothAddonsEnabled));
@@ -167,9 +168,92 @@ public sealed partial class GameViewModel : ObservableObject
     private InstallMode _mode;
 
     public bool IsReShadeOnly => Mode == InstallMode.ReShadeOnly;
-    public string ProxyHint => IsReShadeOnly
+    public string ProxyHint => MfgStandaloneRoute ? Loc.F("MFG_Unlock_s_standalone_goes_next", string.Join(", ", MfgRoute.ProxyNames))
+        : IsReShadeOnly
         ? Loc.T("Files_go_next_to_the_game")
         : Loc.T("Files_go_next_to_the_game_2");
+
+    private MfgRoute.Choice? _mfgRoute;
+
+    /// <summary>
+    /// Whether MFG Unlock could run as its standalone here, whatever the ticks (<see cref="MfgRoute.Availability"/> for this install folder
+    /// and the MFG Unlock build installs take, the newest cached one while offline), with the file name it would take. Worked out when first
+    /// asked after a refresh: it reads the dlls beside the exe.
+    /// </summary>
+    public MfgRoute.Choice MfgRouteChoice => _mfgRoute ??= SelectedTarget is null ? new(null, Loc.T("MFG_standalone_no_folder"))
+        : MfgRoute.Availability(SelectedTarget.Dir, Manifest, _s.Store.MfgHasStandalone(null), _s.Store.EffectiveMfgTag(null), MfgProxyOverride);
+
+    /// <summary>With OptiScaler off, MFG Unlock neither needs ReShade nor goes with it (<see cref="ComponentTable.Follow"/>).</summary>
+    public bool MfgStandaloneOk => IsReShadeOnly && MfgRouteChoice.Standalone;
+
+    /// <summary>The ticks take the standalone route: MFG Unlock on, OptiScaler and ReShade off, and the standalone possible here.</summary>
+    public bool MfgStandaloneRoute => IsReShadeOnly && On("mfg") && !On("reshade") && MfgStandaloneOk;
+
+    /// <summary>The line under the component table that says how MFG Unlock goes in (ReShade + add-ons mode), and why not standalone.</summary>
+    public string? MfgRouteText
+    {
+        get
+        {
+            // Next to OptiScaler there is one route, as before: no line.
+            if (!On("mfg") || !IsReShadeOnly) return null;
+            if (!On("reshade"))
+                return MfgStandaloneOk ? Loc.F("MFG_Unlock_standalone_as", MfgRouteChoice.Proxy) : Loc.F("MFG_Unlock_needs_ReShade_here", MfgRouteChoice.Reason);
+            return MfgStandaloneOk ? Loc.T("MFG_Unlock_ReShade_add_on_untick") : Loc.F("MFG_Unlock_ReShade_add_on_no_standalone", MfgRouteChoice.Reason);
+        }
+    }
+
+    public bool HasMfgRouteText => MfgRouteText is not null;
+    public bool MfgRouteWarns => On("mfg") && IsReShadeOnly && !On("reshade") && !MfgStandaloneOk;
+
+    private string? MfgProxyOverride => _s.Settings.Games.GetValueOrDefault(Id)?.MfgStandaloneProxy;
+
+    /// <summary>The standalone's file name for this game: "Auto · dxgi.dll" first, then each name with no other file beside the exe.</summary>
+    public IReadOnlyList<DlssChoice> MfgProxyChoices
+    {
+        get
+        {
+            var dir = SelectedTarget?.Dir;
+            var auto = dir is null ? null : MfgRoute.PickProxy(dir, Manifest, null).Proxy;
+            var list = new List<DlssChoice> { new(null, Loc.F("Auto_4", auto ?? Loc.T("none_free"))) };
+            foreach (var name in MfgRoute.ProxyNames)
+                if (dir is not null && MfgRoute.After(dir, Manifest, name) is null) list.Add(new(name, name));
+                else if (name.Equals(MfgProxyOverride, StringComparison.OrdinalIgnoreCase)) list.Add(new(name, Loc.F("in_use_2", name)));
+            return list;
+        }
+    }
+
+    public DlssChoice MfgProxyChoice
+    {
+        get => MfgProxyChoices.FirstOrDefault(c => string.Equals(c.Tag, MfgProxyOverride, StringComparison.OrdinalIgnoreCase)) ?? MfgProxyChoices[0];
+        set
+        {
+            if (value is null || _loading || string.Equals(value.Tag, MfgProxyOverride, StringComparison.OrdinalIgnoreCase)) return;
+            _s.Settings.For(Id).MfgStandaloneProxy = value.Tag;
+            _s.Settings.Save();
+            RefreshMfgRoute();
+        }
+    }
+
+    /// <summary>
+    /// Works the route out again (the folder, the record, the MFG Unlock build or the file name changed). When the standalone stops being
+    /// possible while the ticks take it, ReShade comes back on, as <see cref="ComponentTable.Follow"/> would have done; the route line says so.
+    /// </summary>
+    private void RefreshMfgRoute()
+    {
+        var was = _mfgRoute?.Standalone == true;
+        _mfgRoute = null;
+        if (was && !_loading && IsReShadeOnly && On("mfg") && !On("reshade") && !MfgStandaloneOk)
+            Components.First(c => c.Key == "reshade").Enabled = true;
+        NotifyMfgRoute();
+    }
+
+    private void NotifyMfgRoute()
+    {
+        foreach (var name in new[] { nameof(MfgRouteChoice), nameof(MfgStandaloneOk), nameof(MfgStandaloneRoute), nameof(MfgRouteText), nameof(HasMfgRouteText),
+                     nameof(MfgRouteWarns), nameof(MfgProxyChoices), nameof(MfgProxyChoice), nameof(ProxyHint), nameof(ShowProxyReset) })
+            OnPropertyChanged(name);
+        if (_rowsBuilt) RefreshConfigRows();
+    }
 
     partial void OnModeChanged(InstallMode value)
     {
@@ -198,13 +282,15 @@ public sealed partial class GameViewModel : ObservableObject
 
     [ObservableProperty] private TargetOption? _selectedTarget;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ProxyDiffersFromAuto))]
+    [NotifyPropertyChangedFor(nameof(ProxyDiffersFromAuto), nameof(ShowProxyReset))]
     private string _proxy = "dxgi.dll";
 
     /// <summary>The proxy name the app would pick: from the graphics API in ReShade-only mode, else the default of the settings.</summary>
     private string AutoProxy => IsReShadeOnly ? AutoReShadeProxy : _s.Settings.DefaultProxy;
     public string ProxyAutoText => Loc.F("Auto_4", AutoProxy);
     public bool ProxyDiffersFromAuto => !Proxy.Equals(AutoProxy, StringComparison.OrdinalIgnoreCase);
+    /// <summary>The reset button of the proxy name; the standalone's own name resets through its "Auto" entry.</summary>
+    public bool ShowProxyReset => ProxyDiffersFromAuto && !MfgStandaloneRoute;
 
     [RelayCommand]
     private void ResetProxy() => Proxy = AutoProxy;
@@ -487,9 +573,10 @@ public sealed partial class GameViewModel : ObservableObject
     public ObservableCollection<GameOptionViewModel> NrRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> PictureRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> OverlayRows { get; } = [];
+    public ObservableCollection<GameOptionViewModel> PresentRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> TonemapRows { get; } = [];
     public ObservableCollection<GameOptionViewModel> HdrRows { get; } = [];
-    private IEnumerable<GameOptionViewModel> ConfigRows => ReShadeRows.Concat(MfgRows).Concat(RenoDxRows).Concat(LecramRows).Concat(UpliftRows).Concat(NrRows).Concat(PictureRows).Concat(OverlayRows).Concat(TonemapRows).Concat(HdrRows);
+    private IEnumerable<GameOptionViewModel> ConfigRows => ReShadeRows.Concat(MfgRows).Concat(RenoDxRows).Concat(LecramRows).Concat(UpliftRows).Concat(NrRows).Concat(PictureRows).Concat(OverlayRows).Concat(PresentRows).Concat(TonemapRows).Concat(HdrRows);
     private bool _rowsBuilt;
 
     /// <summary>Built when the Game config tab first opens: most games never need them.</summary>
@@ -497,7 +584,12 @@ public sealed partial class GameViewModel : ObservableObject
     {
         if (_rowsBuilt) return;
         _rowsBuilt = true;
-        Fill(ReShadeRows, GameOptionViewModel.Definitions.ReShade, true);
+        // "Load MFG Unlock early" is ReShade's LoadFromDllMain on the add-on route and [MFGUNLOCK] EarlyLoad in MFGUnlock-Core.ini on the
+        // standalone route: one stored override, shown in the group of the route the ticks take.
+        var early = GameOptionViewModel.Definitions.ReShade.Single(d => d.Key == "LoadFromDllMain");
+        foreach (var d in GameOptionViewModel.Definitions.ReShade)
+            ReShadeRows.Add(new GameOptionViewModel(d, true, _s.Settings, Id, shown: d == early ? () => !MfgStandaloneRoute : null));
+        MfgRows.Add(new GameOptionViewModel(early, true, _s.Settings, Id, shown: () => MfgStandaloneRoute));
         Fill(MfgRows, GameOptionViewModel.Definitions.Mfg, true);
         Fill(RenoDxRows, GameOptionViewModel.Definitions.RenoDx, true);
         Fill(LecramRows, GameOptionViewModel.Definitions.Lecram, true, () => _s.Store.LecramBuildFor(EffectiveLecramId));
@@ -505,6 +597,7 @@ public sealed partial class GameViewModel : ObservableObject
         Fill(NrRows, GameOptionViewModel.Definitions.Nr, false, opti: () => OptiBuildForRows);
         Fill(PictureRows, GameOptionViewModel.Definitions.Picture, false, opti: () => OptiBuildForRows);
         Fill(OverlayRows, GameOptionViewModel.Definitions.Overlay, false, opti: () => OptiBuildForRows);
+        Fill(PresentRows, GameOptionViewModel.Definitions.Present, false, opti: () => OptiBuildForRows);
         Fill(TonemapRows, GameOptionViewModel.Definitions.Tonemap, false, opti: () => OptiBuildForRows);
         Fill(HdrRows, GameOptionViewModel.Definitions.HdrOutput, false, opti: () => OptiBuildForRows);
 
@@ -880,8 +973,9 @@ public sealed partial class GameViewModel : ObservableObject
     {
         _loading = true;
         Manifest = SelectedTarget is null ? null : Demo.Active ? Demo.ManifestAt(SelectedTarget.Dir) : InstallManifest.Load(SelectedTarget.Dir);
+        _mfgRoute = null;
         var over = _s.Settings.Games.GetValueOrDefault(Id);
-        Mode = Manifest is { } im && (im.Opti || im.ReShade) ? im.Mode : over?.Mode ?? _s.Settings.DefaultMode;
+        Mode = Manifest is { } im && (im.Opti || im.ReShade || im.MfgStandalone is not null) ? im.Mode : over?.Mode ?? _s.Settings.DefaultMode;
         Proxy = Manifest?.Proxy ?? _s.Settings.Games.GetValueOrDefault(Id)?.Proxy ?? ExistingOptiProxy() ?? (IsReShadeOnly ? AutoReShadeProxy : _s.Settings.DefaultProxy);
 
         var m = Manifest;
@@ -914,6 +1008,7 @@ public sealed partial class GameViewModel : ObservableObject
     public void RefreshStatus()
     {
         RefreshConflicts();
+        RefreshMfgRoute();
         var m = Manifest;
         var store = _s.Store;
 
@@ -1039,7 +1134,7 @@ public sealed partial class GameViewModel : ObservableObject
     private string? ReShadeLatest()
     {
         var store = _s.Store;
-        if (store.ReShadeBuildFor(ReShadeChoice?.Tag) is { } build) return build.Version;
+        if (store.ReShadeBuildFor(ReShadeChoice?.Tag) is { } build) return store.ReShadeNewerOnline(ReShadeChoice?.Tag) ?? build.Version;
         return _s.Settings.AutoDownloadReShade && store.ReShade is { } r ? r.Tag : null;
     }
 
@@ -1050,9 +1145,7 @@ public sealed partial class GameViewModel : ObservableObject
         {
             var same = want.Matches(m.ReShadeId) || (m.ReShadeId is null && (want.Sha64 == m.ReShadeSha || want.Sha32 == m.ReShadeSha));
             // The default follows the newest Stable build: one reshade.me has but the library doesn't yet is newer than what's installed.
-            var newerOnline = ReShadePick.ChannelOf(_s.Store.EffectiveReShadePick(ReShadeChoice?.Tag)) == ReShadeChannel.Stable
-                              && _s.Store.ReShade?.Version is { } online && want.ParsedVersion is { } have && Trim(have) < Trim(online);
-            return same && !newerOnline;
+            return same && _s.Store.ReShadeNewerOnline(ReShadeChoice?.Tag) is null;
         }
         // Auto download not fetched yet: compare the installed file with the release version.
         var installed = SelectedTarget is null ? null : FileUtil.ReadVersion(Path.Combine(SelectedTarget.Dir, ReShadeInstalledName(m)));
@@ -1110,6 +1203,7 @@ public sealed partial class GameViewModel : ObservableObject
         AntiCheatConfirmed = acConfirmed,
         ConfirmedConflict = confirmedConflict,
         OptiTag = EffectiveOptiTag,
+        MfgStandaloneProxy = MfgProxyOverride,
     };
 
     /// <summary>Options that reproduce what is installed, for "Update all".</summary>
@@ -1141,6 +1235,7 @@ public sealed partial class GameViewModel : ObservableObject
         AntiCheatConfirmed = m.AntiCheatConfirmed,
         ConfirmedConflict = m.ConfirmedConflict,
         OptiTag = EffectiveOptiTag,
+        MfgStandaloneProxy = MfgProxyOverride,
     };
 
     private string IniMode => GameConfig.EffectiveIniMode(_s.Settings, Id);

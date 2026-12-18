@@ -92,6 +92,19 @@ public sealed partial class ComponentStore
     }
 
     /// <summary>
+    /// The reshade.me release a pick that follows Stable downloads at its next install, when the library's newest Stable build is
+    /// older; else null (another channel, a pinned build, nothing known online, or no Stable build in the library yet).
+    /// </summary>
+    public string? ReShadeNewerOnline(string? pick)
+    {
+        if (ReShadePick.ChannelOf(EffectiveReShadePick(pick)) != ReShadeChannel.Stable) return null;
+        if (ReShade is not { Version: { } online } release || ReShadeBuildFor(pick)?.ParsedVersion is not { } have) return null;
+        return Release(have) < Release(online) ? release.Tag : null;
+
+        static Version Release(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
+    }
+
+    /// <summary>
     /// The build a default pick uses now. With automatic download off and no default chosen, only an imported build counts (the
     /// old setting: download only when nothing was imported); null when there is none.
     /// </summary>

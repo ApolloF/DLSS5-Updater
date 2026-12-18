@@ -128,7 +128,14 @@ public static class LegacyComponents
             var uplift = Add(ComponentRegistry.Uplift, m.UpliftTag, m.UpliftTag, f => Beside(f, ComponentStore.UpliftFiles));
             Edits(uplift, m.ReShadeIni, "ReShade.ini", s => s.Equals(UpliftConfig.Section, StringComparison.OrdinalIgnoreCase));
         }
-        if (m.Mfg) Add(ComponentRegistry.MfgUnlock, m.MfgTag, m.MfgTag, f => Beside(f, ComponentStore.MfgFile));
+        if (m.Mfg)
+        {
+            // The add-on route places the .addon64, the standalone route one dll under a proxy name with its own ini.
+            var mfg = Add(ComponentRegistry.MfgUnlock, m.MfgTag, m.MfgTag,
+                f => Beside(f, m.MfgStandalone is { } standalone ? [ComponentStore.MfgFile, standalone, MfgRoute.CoreIni] : [ComponentStore.MfgFile]));
+            Edits(mfg, m.MfgCoreIni, MfgRoute.CoreIni);
+            if (m.MfgStandalone is not null) mfg.Extras["Standalone"] = m.MfgStandalone;
+        }
         if (m.Streamline || m.Backups.Any(b => b.Kind == "streamline"))
         {
             var sl = Add(ComponentRegistry.Streamline, m.StreamlineTag, m.StreamlineTag,

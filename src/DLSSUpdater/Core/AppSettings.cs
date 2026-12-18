@@ -23,6 +23,8 @@ public sealed partial class GameOverride
     public string? OptiTag { get; set; }
     /// <summary>GITC Uplift build (release tag) chosen for this game; null follows the default.</summary>
     public string? UpliftTag { get; set; }
+    /// <summary>The file name MFG Unlock's standalone goes in as (<see cref="MfgRoute.ProxyNames"/>); null = the first free one.</summary>
+    public string? MfgStandaloneProxy { get; set; }
     /// <summary>Config preset used for this game; null uses the current settings.</summary>
     public string? Preset { get; set; }
     /// <summary>OptiScaler or ReShade-only for this game; null follows the default.</summary>

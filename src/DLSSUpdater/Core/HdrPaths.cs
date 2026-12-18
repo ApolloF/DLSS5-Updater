@@ -8,7 +8,17 @@ public sealed record EngineIniTarget(string Path, bool Exists, string Source);
 /// <summary>Finds the game's Engine.ini. Pure apart from looking at folders; the roots are passed in so tests use temp folders.</summary>
 public static class EngineIniLocator
 {
-    private static readonly string[] Platforms = ["WinGDK", "Windows", "WindowsNoEditor"];
+    /// <summary>
+    /// The config folders a copy reads, in order. A game played from two stores has both: a Game Pass (GDK) build only reads WinGDK,
+    /// so it never takes the Steam copy's Windows folder; any other build prefers Windows and takes WinGDK last.
+    /// </summary>
+    private static string[] Platforms(GameInfo game) =>
+        IsGdkBuild(game) ? ["WinGDK"]
+        : game.Source.Equals("Xbox", StringComparison.OrdinalIgnoreCase) ? ["WinGDK", "Windows", "WindowsNoEditor"]
+        : ["Windows", "WindowsNoEditor", "WinGDK"];
+
+    private static bool IsGdkBuild(GameInfo game) =>
+        game.Effective.ModFolder is { } m && System.IO.Path.GetFileName(m.TrimEnd('\\', '/')).Equals("WinGDK", StringComparison.OrdinalIgnoreCase);
 
     /// <param name="overridePath">The catalog's hint for this game: a folder or an .ini file, relative to %LOCALAPPDATA% unless rooted; %VARIABLES% are expanded.</param>
     public static EngineIniTarget? Resolve(GameInfo game, string? overridePath, string localAppData, string documents)
@@ -17,25 +27,26 @@ public static class EngineIniLocator
 
         var project = game.Effective.UeProject;
         if (string.IsNullOrWhiteSpace(project)) return null;
+        var platforms = Platforms(game);
 
         // The folder above Binaries is the project; some games keep their AppData folder under the game folder's name instead.
         var names = new[] { project, System.IO.Path.GetFileName(game.Root.TrimEnd('\\', '/')) }
             .Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var name in names)
-            if (FirstConfigDir(System.IO.Path.Combine(localAppData, name)) is { } dir) return At(dir, "AppData");
+            if (FirstConfigDir(System.IO.Path.Combine(localAppData, name), platforms) is { } dir) return At(dir, "AppData");
 
         var stripped = game.Name.Replace("™", "").Replace("®", "").Replace("©", "").Trim();
         foreach (var gameName in new[] { game.Name, stripped }.Distinct(StringComparer.OrdinalIgnoreCase))
-            if (FirstConfigDir(System.IO.Path.Combine(documents, "My Games", gameName)) is { } dir) return At(dir, "Documents");
+            if (FirstConfigDir(System.IO.Path.Combine(documents, "My Games", gameName), platforms) is { } dir) return At(dir, "Documents");
 
         var projectDir = game.Effective.ModFolder is { } mod ? System.IO.Path.GetDirectoryName(System.IO.Path.GetDirectoryName(mod)) : null;
-        if (projectDir is not null && FirstConfigDir(projectDir) is { } inGame) return At(inGame, Loc.T("game_folder_2"));
+        if (projectDir is not null && FirstConfigDir(projectDir, platforms) is { } inGame) return At(inGame, Loc.T("game_folder_2"));
         if (Directory.Exists(game.Root))
             foreach (var sibling in SafeDirectories(game.Root))
-                if (FirstConfigDir(sibling) is { } other) return At(other, Loc.T("game_folder_2"));
+                if (FirstConfigDir(sibling, platforms) is { } other) return At(other, Loc.T("game_folder_2"));
 
         // Nothing yet: the game creates its config where the engine puts it, which is AppData.
-        var platform = game.Effective.ModFolder is { } m && System.IO.Path.GetFileName(m).Equals("WinGDK", StringComparison.OrdinalIgnoreCase) ? "WinGDK" : "Windows";
+        var platform = IsGdkBuild(game) ? "WinGDK" : "Windows";
         return new EngineIniTarget(System.IO.Path.Combine(localAppData, project, "Saved", "Config", platform, "Engine.ini"), false, Loc.T("new_in_AppData"));
     }
 
@@ -63,10 +74,10 @@ public static class EngineIniLocator
         return allowed ? new EngineIniTarget(file, File.Exists(file), Loc.T("the_path_set_for_this_game")) : null;
     }
 
-    private static string? FirstConfigDir(string projectRoot)
+    private static string? FirstConfigDir(string projectRoot, string[] platforms)
     {
         var config = System.IO.Path.Combine(projectRoot, "Saved", "Config");
-        foreach (var p in Platforms)
+        foreach (var p in platforms)
         {
             var dir = System.IO.Path.Combine(config, p);
             if (Directory.Exists(dir)) return dir;
