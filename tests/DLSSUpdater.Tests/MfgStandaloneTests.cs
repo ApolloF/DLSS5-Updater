@@ -443,8 +443,16 @@ public sealed class MfgStandaloneTests : IDisposable
         Write(Path.Combine(_target, ComponentStore.MfgFile), "ADDON");
         new InstallManifest
         {
-            Mode = InstallMode.OptiScaler, Opti = true, OptiTag = "v0.1.30-f5", Proxy = "dxgi.dll", ReShade = true, ReShadeSha = "abc", ReShadeId = "abc",
-            Mfg = true, MfgTag = "1.13.0", Files = ["Game\\Binaries\\Win64\\dxgi.dll", "Game\\Binaries\\Win64\\ReShade64.dll", "Game\\Binaries\\Win64\\" + ComponentStore.MfgFile],
+            Mode = InstallMode.OptiScaler,
+            Opti = true,
+            OptiTag = "v0.1.30-f5",
+            Proxy = "dxgi.dll",
+            ReShade = true,
+            ReShadeSha = "abc",
+            ReShadeId = "abc",
+            Mfg = true,
+            MfgTag = "1.13.0",
+            Files = ["Game\\Binaries\\Win64\\dxgi.dll", "Game\\Binaries\\Win64\\ReShade64.dll", "Game\\Binaries\\Win64\\" + ComponentStore.MfgFile],
             RootRel = "..\\..\\..",
         }.Save(_target);
 
