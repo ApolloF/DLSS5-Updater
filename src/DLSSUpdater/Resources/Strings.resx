@@ -8934,7 +8934,7 @@ Nothing was saved.</value>
     <value>offline checks passed, in-game validation pending</value>
   </data>
   <data name="MFG_Unlock_only_works_in_games" xml:space="preserve">
-    <value>MFG Unlock only works in games that ship DLSS Frame Generation through Streamline (sl.dlss_g.dll); this game has none.</value>
+    <value>The app installs MFG Unlock only in games that ship DLSS Frame Generation through Streamline (sl.dlss_g.dll); this game has none. MFG Unlock 2.0 and newer have an experimental switch for such games, which the app doesn't set up.</value>
   </data>
   <data name="The_game_has_no_nvngx_dlssg" xml:space="preserve">
     <value>The game has no nvngx_dlssg.dll, so MFG Unlock depends on the one NVIDIA's driver supplies. Turn on DLSS updates to install one.</value>

@@ -10,7 +10,7 @@ namespace DLSSUpdater.Core;
 /// </summary>
 public static class MfgConfig
 {
-    public const string TestedVersion = "1.13.0";
+    public const string TestedVersion = "2.1.1";
     public const string Section = "RenoDX.MFGUnlock";
     public const string AddonIni = "MFGAdaUnlock.ini";
 

@@ -8934,7 +8934,7 @@
     <value>офлайн-проверки пройдены, проверка в игре ожидается</value>
   </data>
   <data name="MFG_Unlock_only_works_in_games" xml:space="preserve">
-    <value>MFG Unlock работает только в играх, поставляющих DLSS Frame Generation через Streamline (sl.dlss_g.dll); в этой игре её нет.</value>
+    <value>Приложение устанавливает MFG Unlock только в игры, поставляющие DLSS Frame Generation через Streamline (sl.dlss_g.dll); в этой игре её нет. В MFG Unlock 2.0 и новее есть экспериментальный переключатель для таких игр, приложение его не настраивает.</value>
   </data>
   <data name="The_game_has_no_nvngx_dlssg" xml:space="preserve">
     <value>В игре нет nvngx_dlssg.dll, поэтому MFG Unlock зависит от того, что поставляет драйвер NVIDIA. Включите обновления DLSS, чтобы установить его.</value>

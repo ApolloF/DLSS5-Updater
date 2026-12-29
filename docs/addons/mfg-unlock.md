@@ -3,7 +3,7 @@
 ReShade add-on by mavismmg that unlocks multi frame generation (DLSS-G on RTX 40, Intel XeMFG on RTX 20/30).
 Open source (MIT, https://github.com/mavismmg/MFGAdaUnlock-RenoDx). Facts below come from the release notes, `README.md`,
 `docs/settings.md` and the source (`src/addons/mfgunlock/addon.cpp`, `addon_dlss5.inl`, `nr_runtime.hpp`, and for the standalone
-`src/addons/mfgunlock/standalone/standalone_main.cpp` and `prepare_core.py`) at tags 1.9.0, 1.11.0, 1.12.0, 1.12.1 and 1.13.0; there is
+`src/addons/mfgunlock/standalone/standalone_main.cpp` and `prepare_core.py`) at tags 1.9.0, 1.11.0, 1.12.0, 1.12.1, 1.13.0 and 2.1.1; there is
 nothing to probe. Re-check them for every new release.
 
 ## Checked builds
@@ -21,9 +21,10 @@ builds keep working.
 | 1.12.1 | 2026-11-26 | `fc5afd831c1fea5b6c0ecc7a47b0a14b37d78a0f0eecbbfba72459f14a061977` | `[DLSS5] Budget` and `Silhouettes`; `[RenoDX.MFGUnlock]` table unchanged |
 | 1.12.2 | 2026-12-10 | add-on `196de436b739c9099eb0f1b05471daab2a9e03c9f6a64fbda06db844eedf285c`, standalone `477d04ff2d4a8281a7ff708f01404cc31a3fee4b72f25e09862d00ca12edf2b4` | new `[RenoDX.MFGUnlock] DlssFrameGenerationPreset`; `RuntimeSelectionMode` also answers the NVIDIA app's Streamline override (same values); the standalone; floating panel (`[Panel]`), `[DLSSG] LiveSwitch`, `StreamlineFolder`, `[DLSS5] Pass2*`/`Pass3*` in `MFGAdaUnlock.ini` |
 | 1.13.0 | 2026-12-15 | add-on `2495b4079892217435fad32ca70e9d86ece1fb158e8d396e30cbafe8994177dd`, standalone `6f9a1ce1ab0c8dcdc46e39f7b8af5e71c647c8cc5f77866cacab53820857725f` | `[RenoDX.MFGUnlock]` table unchanged; the standalone reads `[MFGUNLOCK] EarlyLoad` from `MFGUnlock-Core.ini` and sets it itself on RTX 20/30; Frame Warp (`[FrameWarp]`), `[Panel] WindowScale`, panel in Russian, all in `MFGAdaUnlock.ini` |
+| 2.0.0, 2.1.0, 2.1.1 | 2026-12-23, 12-24 | 2.1.1: add-on `a1dcce16fad1a1abab30256109b55304cda0eb1ea44b5a898078b321814f3dc4`, standalone `5e632336e8fb909e8fbc01d6ee4452f80b21800b0c7721aa79f73173e029af87` | `[RenoDX.MFGUnlock]` keys and defaults unchanged; frame generation and DLSS for games without DLSS (`[DLSSG] AddFrameGeneration`, `[SceneFeed]`, `MFGAdaUnlock.ini`, off by default, not set up by the app); 32-bit games (`mfgunlock-32bit.zip`, not downloaded). Upstream says Windows Defender may block the standalone (`Program:Win32/Contebrew.A!ml`) |
 
-`MfgConfig.TestedVersion` is 1.13.0. A newer build logs "newer than the tested" when it is installed. SHA-256 of 1.12.2 and 1.13.0 checked
-against GitHub's published digests on 2026-12-16.
+`MfgConfig.TestedVersion` is 2.1.1. A newer build logs "newer than the tested" when it is installed. SHA-256 of 1.12.2 and 1.13.0 checked
+against GitHub's published digests on 2026-12-16, of 2.1.1 on 2026-12-29. 2.x was not run in a game.
 
 ## Two routes (`MfgRoute`)
 
