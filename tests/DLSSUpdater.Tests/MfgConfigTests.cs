@@ -64,13 +64,15 @@ public sealed class MfgConfigTests : IDisposable
     [InlineData("1.12.1", false)]
     [InlineData("1.12.2", false)]
     [InlineData("1.13.0", false)]
-    [InlineData("1.13.1", true)]
-    [InlineData("1.14.0", true)]
+    [InlineData("2.0.0", false)]
+    [InlineData("2.1.1", false)]
+    [InlineData("2.1.2", true)]
+    [InlineData("2.2.0", true)]
     [InlineData("local", false)]
     [InlineData(null, false)]
     public void TestedVersion_WarnsOnlyForNewerTags(string? tag, bool warns)
     {
-        Assert.Equal("1.13.0", MfgConfig.TestedVersion);
+        Assert.Equal("2.1.1", MfgConfig.TestedVersion);
         Assert.Equal(warns, MfgConfig.Warning(tag) is not null);
     }
 
